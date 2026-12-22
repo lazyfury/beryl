@@ -125,10 +125,12 @@ New significant decisions require a new ADR under `docs/architecture/decisions/`
 
 ## 8. Current Phase
 
-Milestone 1 is **accepted**. Phase 2 is **implemented and pending visual acceptance**:
+Milestone 1 is **accepted**. Phase 2 is **implemented and visually accepted on macOS**:
 Milestone 2A added `Engine.Scene` (Entity/Component/Transform/Scene, 24 tests); Milestone 2B added
 backend-agnostic graphics resources + OpenGL implementations + `Camera2D`/`SpriteRenderer`/`Renderer2D`
 + `Engine.Assets` image loader (StbImageSharp) + `IApplication.OnRender` (see
 `docs/phase-2-plan.md`, ADR-006). Build/unit tests/smoke run pass (59 tests, exit code 0 on macOS).
-Next: visual acceptance of the 2D demo, then Phase 3 (input, assets/caching, audio, editor, 3D
-renderer) as prioritized. See `README.md` for the roadmap.
+Phase 3 is **proposed** (input system + interactive camera; see `docs/phase-3-plan.md` and ADR-007,
+owner approval pending) and requires no changes to Scene/Rendering/Core. After Phase 3, the remaining
+roadmap items (assets/caching, animation, audio, physics, editor, 3D renderer) are prioritized next.
+See `README.md` for the roadmap.

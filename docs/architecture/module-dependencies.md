@@ -61,7 +61,9 @@ Added only when the corresponding project is created in its milestone:
 | `Engine.Runtime` → `Engine.Scene` | later | Only if/when the runtime integrates scene systems (not needed in 2B; Scene is composition-root owned) |
 | `Engine.Scene` → `Engine.Core`, `Engine.Mathematics` | later | Only when the Scene API actually needs them (currently no refs) |
 | `Engine.Assets` → `Engine.Graphics`, `Engine.Mathematics` | later | Texture/asset contracts when asset handles/caching are introduced |
-| `Engine.Input` as separate project (Platform keeps Silk.NET input integration until then) | later | — |
+| `Engine.Input` as separate project (Platform keeps Silk.NET input integration until then) | Phase 3 — **proposed** | See `docs/phase-3-plan.md` / ADR-007; owner approval pending |
+| `Engine.Platform` → `Engine.Input` | Phase 3 — **proposed** | Platform implements `SilkInputSource` exposed via `IPlatformWindow.CreateInputSource()` |
+| `Engine.Runtime` → `Engine.Input` | Phase 3 — **proposed** | Runtime advances the injected input system after event processing |
 | `Engine.Editor` → `Engine.Runtime`, backends | later | Composition root for the editor |
 
 Before adding any new edge, update this document and verify acyclicity.
