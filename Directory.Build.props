@@ -1,0 +1,18 @@
+<Project>
+
+  <!--
+    Repository-wide build settings for every project in MyGameEngine.
+    Individual .csproj files intentionally omit TargetFramework/Nullable/ImplicitUsings
+    so that these values have a single source of truth.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <!-- Keep disabled during early development; enable once the baseline is stable. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+</Project>

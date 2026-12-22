@@ -1,0 +1,80 @@
+# Lifecycle, Ownership and Game Loop
+
+This document defines the required startup/shutdown order, resource ownership rules, and frame phases. Code must make these relationships explicit — no hidden ordering assumptions.
+
+## 1. Startup Order
+
+1. **Create application** — the game/sandbox constructs its application object (which is also the composition root).
+2. **Initialize platform/window** — `Engine.Platform` creates the desktop window and registers event handlers.
+3. **Create graphics context** — the window integration creates and owns the OpenGL 3.3 Core Profile context. The context must be current on the thread that will use it.
+4. **Initialize graphics backend** — `Engine.Graphics.OpenGL` binds to the active context (resolves GL entry points / validates version) and exposes a graphics device implementing `Engine.Graphics` contracts.
+5. **Initialize engine systems** — `Engine.Runtime` initializes runtime services (core systems, rendering coordinator, future scene and input systems) with the injected abstractions.
+6. **Start application** — transition to running state; application-level `OnStart` hooks run.
+7. **Run game loop** — process events and frames until a quit request (window close or explicit exit).
+8. **Stop game systems** — runtime stops systems in reverse initialization order and releases CPU-side state.
+9. **Dispose GPU resources** — all graphics resources owned by rendering/scene/backend are disposed while the context is current.
+10. **Dispose graphics backend** — backend releases its own state.
+11. **Destroy window/context** — platform destroys the context (if it owns it) and the window.
+12. **Exit application** — final cleanup; unmanaged resources released.
+
+**Invariant:** no GPU resource is disposed or created after step 11 begins.
+
+Shutdown must be idempotent-safe: a normal close, an exception in the loop, and an explicit exit request all go through the same orderly teardown path (steps 8–12).
+
+## 2. Ownership Model
+
+| Resource | Owner | Lifetime / Rules |
+| --- | --- | --- |
+| Window | `Engine.Platform` (platform window implementation) | Created in step 2, destroyed in step 11. |
+| OpenGL context | Platform/window integration | Created in step 3, current for steps 4–10, destroyed in step 11. |
+| Graphics device / backend state | `Engine.Graphics.OpenGL` | Created in step 4, disposed in step 10. |
+| GPU resources (buffers, shaders, textures, VAOs, framebuffers) | Created and disposed by their owning graphics objects; CPU-side descriptions belong to the caller | Created/disposed between steps 4 and 9 while context is current. |
+| Runtime services / render coordinator | `Engine.Runtime` | Created in step 5, stopped in step 8. |
+| Scene entities and components (future) | `Engine.Scene` via runtime | Updated in loop; disposed in step 8 (CPU-side); GPU handles released in step 9. |
+| Application/game state | Sandbox or game application | Orchestrates the lifecycle; owns the composition root. |
+
+Rules:
+
+- Exactly one owner per resource; no shared disposal.
+- Modules receive dependencies through constructors (explicit ownership/injection), not global statics.
+- `IDisposable` is used for deterministic cleanup; finalizers are not a substitute.
+- Order of disposal is reverse of creation where dependencies exist.
+
+## 3. Shutdown Order and Error Paths
+
+- Reverse of startup for steps 8–12.
+- If initialization fails partway (e.g., no OpenGL 3.3 support), teardown still runs for the resources already created, in reverse order.
+- The loop catches or reports fatal errors, requests stop, and still executes teardown before rethrowing/exiting with a non-zero code.
+- Disposal must tolerate partially initialized state (a null/uninitialized resource is a no-op).
+
+## 4. Frame Phases
+
+Each iteration of the game loop runs in this order:
+
+1. **Event processing** — poll/dispatch window and input events (resize, close, keyboard/mouse). A close request sets the stop flag; the current frame still completes predictably.
+2. **Fixed update** — advance simulation in fixed increments (`fixedDeltaTime`, e.g. 1/60 s) using an accumulator:
+   - `accumulator += elapsedTime`
+   - while `accumulator >= fixedDeltaTime` and `steps < maxCatchUpSteps`: run fixed update, `accumulator -= fixedDeltaTime`
+   - If the catch-up cap is reached, discard or clamp excess accumulator time to avoid a runaway spiral (documented policy in Core).
+3. **Variable update** — run variable update with elapsed frame time (for non-simulation logic).
+4. **Render** — build render data and submit draw work through `Engine.Graphics` / `Engine.Rendering`. Rendering may interpolate between previous/current fixed states using the accumulator remainder.
+5. **Present** — swap buffers on the window/context.
+
+Simulation correctness must not depend on rendering frame rate.
+
+## 5. Time
+
+- `Engine.Core` owns time measurement and exposes elapsed frame time, fixed delta, and frame/interpolation data to systems.
+- Time calculations must be unit-testable without a real window or clock (inject or abstract the time source).
+- `GameLoop` accepts the time source and timing configuration so fixed-step behavior can be tested deterministically.
+
+## 6. Milestone 1 Lifecycle Scope
+
+Milestone 1 must demonstrate steps 1–12 with:
+
+- a desktop window,
+- an explicitly requested OpenGL 3.3 Core context,
+- a working game loop with event processing,
+- a configurable clear color rendered and presented each frame,
+- clean exit on window close,
+- GPU/backend resources released before the context is destroyed.

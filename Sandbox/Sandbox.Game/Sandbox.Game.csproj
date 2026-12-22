@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <!--
+    Composition root: the only project allowed to reference concrete backends
+    (Engine.Graphics.OpenGL) so it can wire them to the engine abstractions.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\Engine\Engine.Core\Engine.Core.csproj" />
+    <ProjectReference Include="..\..\Engine\Engine.Graphics\Engine.Graphics.csproj" />
+    <ProjectReference Include="..\..\Engine\Engine.Graphics.OpenGL\Engine.Graphics.OpenGL.csproj" />
+    <ProjectReference Include="..\..\Engine\Engine.Platform\Engine.Platform.csproj" />
+    <ProjectReference Include="..\..\Engine\Engine.Runtime\Engine.Runtime.csproj" />
+  </ItemGroup>
+
+</Project>

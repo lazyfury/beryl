@@ -1,0 +1,106 @@
+# MyGameEngine
+
+A modular, desktop, 2D-first custom game engine written in C# on .NET 10, built on Silk.NET with an OpenGL 3.3 Core Profile backend.
+
+> **Status — Phase 0 complete.** The repository contains the solution skeleton, build configuration, dependency graph and architecture documentation. Phase 1 (Engine Core + OpenGL window) has not started; no engine implementation exists yet.
+
+## Goals
+
+- 2D-first rendering that preserves a clean architectural path to 3D.
+- Desktop support on Windows, Linux and macOS.
+- Explicit module boundaries, ownership and deterministic resource lifetime.
+- Learn and implement engine internals instead of wrapping an existing engine.
+- Prefer working, testable implementations over speculative abstractions.
+
+## Technology baseline
+
+| Area | Decision |
+| --- | --- |
+| Language | C# (latest) |
+| Runtime / TFM | .NET 10 / `net10.0` (SDK pinned in `global.json`) |
+| Graphics API | OpenGL 3.3 Core Profile, GLSL 330 Core |
+| Bindings | Silk.NET 2.23.0 (`Windowing`, `Input`, `OpenGL`) |
+| Math | `System.Numerics` (right-handed, +Y up, -Z forward) |
+| Architecture | Component-Based, future path to data-oriented ECS |
+| Rendering | Single-threaded; 2D first, 3D later |
+| Packaging | NuGet Central Package Management (`Directory.Packages.props`) |
+
+## Repository layout
+
+```
+MyGameEngine/
+├── MyGameEngine.sln
+├── Directory.Build.props          # shared compiler settings (net10.0, nullable, ...)
+├── Directory.Packages.props       # central pinned package versions
+├── global.json                    # .NET SDK pin
+├── AGENTS.md                      # working rules for contributors / agents
+├── README.md
+├── docs/
+│   ├── project-context.md         # authoritative project background
+│   └── architecture/
+│       ├── overview.md
+│       ├── module-dependencies.md
+│       ├── lifecycle.md
+│       ├── rendering.md
+│       └── decisions/             # ADRs
+├── Engine/
+│   ├── Engine.Core/
+│   ├── Engine.Mathematics/
+│   ├── Engine.Platform/
+│   ├── Engine.Graphics/
+│   ├── Engine.Graphics.OpenGL/
+│   ├── Engine.Rendering/
+│   └── Engine.Runtime/
+├── Sandbox/
+│   └── Sandbox.Game/              # composition root / sample game
+├── Tests/
+│   ├── Engine.Core.Tests/
+│   └── Engine.Mathematics.Tests/
+└── Assets/                        # Textures, Shaders, Fonts, Audio
+```
+
+Future modules (`Engine.Scene`, `Engine.Assets`, `Engine.Input`, `Engine.Audio`, `Engine.Physics`, `Engine.Animation`, `Editor/Engine.Editor`) are created incrementally when their milestone begins.
+
+## Prerequisites
+
+- .NET SDK `10.0.405` (or a compatible 10.0 feature band; see `global.json`)
+- Git
+- An OpenGL 3.3 capable driver (only needed to run the Sandbox in Phase 1)
+
+Verify:
+
+```bash
+dotnet --info
+dotnet --list-sdks
+```
+
+## Build and test
+
+```bash
+dotnet restore
+dotnet build
+dotnet test
+```
+
+The current baseline is expected to restore, build and report zero tests (no test code exists yet).
+
+## Documentation
+
+- [`docs/project-context.md`](docs/project-context.md) — project background and confirmed decisions.
+- [`docs/architecture/overview.md`](docs/architecture/overview.md) — layers, principles and module responsibilities.
+- [`docs/architecture/module-dependencies.md`](docs/architecture/module-dependencies.md) — project reference graph and rules.
+- [`docs/architecture/lifecycle.md`](docs/architecture/lifecycle.md) — initialization/shutdown order, ownership and game loop phases.
+- [`docs/architecture/rendering.md`](docs/architecture/rendering.md) — rendering layer responsibilities and Milestone 1 scope.
+- [`docs/architecture/decisions/`](docs/architecture/decisions/) — Architecture Decision Records.
+- [`AGENTS.md`](AGENTS.md) — rules for contributors and AI agents.
+
+## Roadmap
+
+| Phase | Content | Status |
+| --- | --- | --- |
+| 0 | Architecture definition, repository bootstrap, documentation | Done |
+| 1 | Engine Core + Platform window + OpenGL context + game loop + clear/present | Next |
+| 2 | Component-based Scene, Transform hierarchy, SpriteBatch 2D renderer | Planned |
+| 3+ | Assets, input, audio, physics, editor, 3D renderer | Planned |
+
+Milestone 1 is accepted only when the Sandbox builds, opens a window with an OpenGL 3.3 Core context, renders a configurable clear color through a controlled game loop, and shuts down deterministically.

@@ -1,0 +1,39 @@
+# Architecture Decision Records (ADRs)
+
+Significant architectural decisions are recorded here. Do not silently reverse a decision — create a new ADR or supersede an existing one, and request owner approval before implementing a breaking change.
+
+## Index
+
+| ADR | Title | Status |
+| --- | --- | --- |
+| [ADR-001](ADR-001-graphics-api.md) | Graphics API and bindings: OpenGL 3.3 Core Profile via Silk.NET | Accepted |
+| [ADR-002](ADR-002-component-architecture.md) | Component-based object model with ECS migration path | Accepted |
+| [ADR-003](ADR-003-resource-ownership.md) | Single-thread context ownership and deterministic GPU disposal | Accepted |
+
+## Template
+
+```markdown
+# ADR-NNN: Title
+
+- **Status:** Proposed | Accepted | Superseded by ADR-NNN | Deprecated
+- **Date:** YYYY-MM-DD
+- **Owner approval:** Pending | Approved
+
+## Context
+What situation and constraints make this decision necessary?
+
+## Problem
+What specific question must be answered?
+
+## Considered alternatives
+Option A — pros/cons.
+Option B — pros/cons.
+Option C — pros/cons.
+
+## Decision
+The chosen option and the scope of the decision.
+
+## Consequences
+Positive, negative and follow-up implications. What becomes easier or harder?
+What must future contributors know?
+```

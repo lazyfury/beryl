@@ -1,0 +1,103 @@
+# Module Dependencies
+
+This document is the authoritative description of the project reference graph.
+`AGENTS.md` states the rules; this file states the concrete edges.
+
+## 1. Current Reference Graph (Bootstrap)
+
+```
+                        Sandbox.Game  (composition root, Exe)
+                       /   |      |       |        \
+                      ▼    ▼      ▼       ▼         ▼
+            Engine.Core  Engine.Platform  Engine.Graphics.OpenGL  Engine.Graphics  Engine.Runtime
+                 │            │   │                  │                    │              │
+                 │            │   └──────► Engine.Core                 │              │
+                 │            ▼                                          │              │
+                 └────► Engine.Mathematics  ◄───────────────────────────┘              │
+                                                                                        │
+   Engine.Runtime ──► Engine.Core, Engine.Platform, Engine.Graphics, Engine.Rendering    │
+   Engine.Rendering ──► Engine.Graphics, Engine.Mathematics                             │
+   Engine.Graphics.OpenGL ──► Engine.Graphics, Engine.Platform                         │
+```
+
+### 1.1 Project references
+
+| Project | References | Packages |
+| --- | --- | --- |
+| `Engine.Mathematics` | *(none)* | — |
+| `Engine.Core` | `Engine.Mathematics` | — |
+| `Engine.Platform` | `Engine.Core`, `Engine.Mathematics` | `Silk.NET.Windowing`, `Silk.NET.Input` |
+| `Engine.Graphics` | `Engine.Core`, `Engine.Mathematics` | — |
+| `Engine.Graphics.OpenGL` | `Engine.Graphics`, `Engine.Platform` | `Silk.NET.OpenGL` |
+| `Engine.Rendering` | `Engine.Graphics`, `Engine.Mathematics` | — |
+| `Engine.Runtime` | `Engine.Core`, `Engine.Platform`, `Engine.Graphics`, `Engine.Rendering` | — |
+| `Sandbox.Game` | `Engine.Core`, `Engine.Graphics`, `Engine.Graphics.OpenGL`, `Engine.Platform`, `Engine.Runtime` | — |
+| `Tests/Engine.Core.Tests` | `Engine.Core` | xUnit test tooling |
+| `Tests/Engine.Mathematics.Tests` | `Engine.Mathematics` | xUnit test tooling |
+
+### 1.2 Edges intentionally NOT present
+
+| Forbidden edge | Reason |
+| --- | --- |
+| `Engine.Runtime` → `Engine.Graphics.OpenGL` | Runtime depends on abstractions only; the composition root injects the concrete backend. |
+| `Engine.Graphics` → `Engine.Graphics.OpenGL` | Abstractions must not depend on an implementation. |
+| `Engine.Core` → `Engine.Rendering` | Core knows nothing about rendering. |
+| `Engine.Scene` → OpenGL / Platform | Scene state is backend-neutral. |
+| `Sandbox.Game` → `Silk.NET.OpenGL` *(directly)* | Game code must not call OpenGL; it only wires backend types. |
+| any → `Sandbox.Game`, `Tests/*` | Leaves of the graph. |
+
+## 2. Planned Edges (Future Modules)
+
+Added only when the corresponding project is created in its milestone:
+
+| Future edge | Milestone |
+| --- | --- |
+| `Engine.Runtime` → `Engine.Scene` | Phase 2 |
+| `Engine.Scene` → `Engine.Core`, `Engine.Mathematics` | Phase 2 |
+| `Engine.Rendering` → `Engine.Scene` (read-only render data contracts, if needed) | Phase 2 |
+| `Engine.Assets` → `Engine.Graphics`, `Engine.Mathematics` | Phase 3 |
+| `Engine.Atomic` `Engine.Input` separate project (Platform keeps Silk.NET input integration until then) | later |
+| `Engine.Editor` → `Engine.Runtime`, backends | later |
+
+Before adding any new edge, update this document and verify acyclicity.
+
+## 3. Layering Rules
+
+1. **Downward only.** Higher layers depend on lower layers; never the reverse.
+2. **Backends are leaves** (except for contracts they implement).
+3. **Game/sandbox is the composition root**: it may reference concrete backends, nothing references it.
+4. **Mathematics is the foundation** and depends on no engine module.
+5. **No circular references**, direct or transitive.
+6. **One owner per module**, and public contracts are coordinated by the architecture owner before parallel implementation.
+
+## 4. Notes on Deviations from the Initial Bootstrap Draft
+
+The bootstrap instructions proposed `Engine.Runtime → Engine.Graphics.OpenGL` and `Engine.Runtime → Engine.Scene`. The implementation deviates deliberately and per the later "Dependency Architecture" task:
+
+1. **`Engine.Runtime` does not reference `Engine.Graphics.OpenGL`.** The task requires the runtime to depend on abstractions, with `Sandbox.Game` acting as composition root. This keeps the runtime testable and backend-agnostic. If a separate bootstrap project is introduced later, the OpenGL reference moves there.
+2. **`Engine.Scene` does not exist yet.** Per "create projects incrementally", the project and its references are deferred to Phase 2.
+3. **`Engine.Runtime` directly references `Engine.Graphics`** so it can talk to graphics contracts when coordinating render (this is an abstraction, not a backend).
+4. **`Sandbox.Game` references `Engine.Platform` and `Engine.Graphics.OpenGL`** so it can construct the window and the OpenGL backend and inject them into the runtime.
+5. **`Directory.Build.props` is the single source of truth for `TargetFramework`, `Nullable` and `ImplicitUsings`.** Individual `.csproj` files omit them.
+6. **`Directory.Packages.props` centralizes test tooling versions too.** With Central Package Management enabled, every `PackageReference` must be versionless and declared there.
+
+## 5. Verifying the Reference Graph
+
+- `dotnet build` fails on missing references; circular references are rejected by MSBuild at evaluation time.
+- To audit the graph, inspect `.csproj` `<ProjectReference>` items (`rg "ProjectReference" --glob '*.csproj'`) or run:
+
+```bash
+dotnet list MyGameEngine.sln reference
+```
+
+- A CI/dependency check should assert the forbidden edges in section 1.2 are absent.
+
+## 6. Package Version Policy
+
+- All Silk.NET packages must share the same version (currently `2.23.0`).
+- Versions are pinned centrally in `Directory.Packages.props`.
+- Upgrading Silk.NET or any other dependency requires:
+  1. Build on all three desktop platforms.
+  2. Runtime verification when graphics are involved.
+  3. An ADR or an explicit note in the task report if the change is significant.
+- Prefer stable releases; no pre-release packages without approval.

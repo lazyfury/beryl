@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Engine.Runtime depends only on engine abstractions.
+    Concrete backends (Engine.Graphics.OpenGL) are assembled by the composition root
+    (Sandbox.Game), which injects them into the runtime.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Engine.Core\Engine.Core.csproj" />
+    <ProjectReference Include="..\Engine.Graphics\Engine.Graphics.csproj" />
+    <ProjectReference Include="..\Engine.Platform\Engine.Platform.csproj" />
+    <ProjectReference Include="..\Engine.Rendering\Engine.Rendering.csproj" />
+  </ItemGroup>
+
+</Project>

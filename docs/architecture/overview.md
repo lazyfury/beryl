@@ -1,0 +1,127 @@
+# Architecture Overview
+
+MyGameEngine is a modular, layered, 2D-first desktop game engine targeting .NET 10 with an OpenGL 3.3 Core Profile backend provided by Silk.NET.
+
+This document is a map. Detailed rules live in:
+
+- [`module-dependencies.md`](module-dependencies.md) — project reference graph and dependency constraints.
+- [`lifecycle.md`](lifecycle.md) — startup/shutdown order, ownership and game loop phases.
+- [`rendering.md`](rendering.md) — graphics abstraction, backend and rendering layers.
+- [`decisions/`](decisions/) — ADRs recording why decisions were made.
+
+## 1. Architectural Principles
+
+1. **Silk.NET is an implementation detail.** It must never appear in the public engine API, in `Engine.Core`, `Engine.Scene` or `Engine.Rendering`.
+2. **Game code never calls OpenGL.** Only `Engine.Graphics.OpenGL` contains OpenGL calls.
+3. **Separate what is drawn from how it is drawn.** `Engine.Rendering` decides *what* to render through `Engine.Graphics` contracts; `Engine.Graphics.OpenGL` decides *how*.
+4. **Explicit ownership.** Every resource has exactly one owner with a deterministic disposal order. GPU resources are always released while their context is still alive.
+5. **Single rendering thread initially.** All context-dependent calls happen on the thread that owns the graphics context.
+6. **Modular and acyclic.** Project references form a DAG verified at every integration.
+7. **No premature abstraction.** Interfaces exist only at real module boundaries or where substitution/testing requires them.
+8. **Working and verifiable beats speculative.** Each phase must be runnable and tested before the next begins.
+
+## 2. Layered Model
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ Game / Samples                                                │
+│   Sandbox.Game  (composition root: wires abstractions to     │
+│                   concrete backends, hosts the app)           │
+└───────────────────────────┬──────────────────────────────────┘
+                            │
+┌───────────────────────────▼──────────────────────────────────┐
+│ Orchestration                                                 │
+│   Engine.Runtime  (init/shutdown sequence, system coordination)│
+│   Engine.Rendering (render orchestration, cameras, queues)     │
+└───────────────┬───────────────────────────┬──────────────────┘
+                │                           │
+┌───────────────▼────────────┐  ┌───────────▼──────────────────┐
+│ Abstractions               │  │ Simulation (future)           │
+│   Engine.Core              │  │   Engine.Scene                │
+│   Engine.Graphics          │  │   Engine.Assets / Physics /   │
+│   Engine.Platform          │  │   Audio / Animation           │
+│   Engine.Mathematics       │  │                               │
+└───────────────┬────────────┘  └──────────────────────────────┘
+                │ implemented by
+┌───────────────▼──────────────────────────────────────────────┐
+│ Backends                                                      │
+│   Engine.Platform            (Silk.NET window + input)        │
+│   Engine.Graphics.OpenGL     (OpenGL 3.3 Core implementation) │
+└──────────────────────────────────────────────────────────────┘
+```
+
+Dependency direction is always downward (or sideways within the same layer when explicitly allowed); see [`module-dependencies.md`](module-dependencies.md).
+
+## 3. Module Responsibilities
+
+| Module | Responsibility | Status |
+| --- | --- | --- |
+| `Engine.Mathematics` | Shared math helpers built on `System.Numerics`; no engine dependencies. | Created (empty) |
+| `Engine.Core` | Application lifecycle contracts, game loop, time management, logging. | Created (empty) |
+| `Engine.Platform` | Window abstraction, platform/OS services, Silk.NET window + input implementation. | Created (empty) |
+| `Engine.Graphics` | Backend-independent graphics contracts: device, GPU resources, shaders, render targets. | Created (empty) |
+| `Engine.Graphics.OpenGL` | OpenGL 3.3 Core implementation of graphics contracts, context-dependent resources, state. | Created (empty) |
+| `Engine.Rendering` | Render orchestration, cameras, render queue, Renderer2D, future Renderer3D. | Created (empty) |
+| `Engine.Runtime` | Coordinates engine systems, owns runtime initialization/shutdown, drives scene update + render. | Created (empty) |
+| `Sandbox.Game` | Composition root and sample application. | Created (placeholder) |
+| `Engine.Scene` | Scene, Entity, Component, Transform, component lifecycle. | Future (Phase 2) |
+| `Engine.Assets` | Asset loading, handles, cache, lifetime. | Future |
+| `Engine.Input` | Input abstraction beyond the initial Silk.NET integration in Platform. | Future |
+| `Engine.Audio` / `Engine.Physics` / `Engine.Animation` | Domain systems. | Future |
+| `Editor/Engine.Editor` | Scene editor. | Future |
+
+## 4. Key Boundaries
+
+### 4.1 Core vs Rendering
+`Engine.Core` describes application lifecycle, timing and logging. It knows nothing about graphics or rendering. `Engine.Runtime` coordinates both.
+
+### 4.2 Graphics vs Graphics.OpenGL
+`Engine.Graphics` contains only backend-agnostic contracts and CPU-side descriptions. `Engine.Graphics.OpenGL` contains the only code that calls OpenGL. No OpenGL handle (`uint` names, Silk.NET GL types) may leak into `Engine.Graphics`, `Engine.Rendering`, `Engine.Scene` or game code.
+
+### 4.3 Rendering vs Scene
+`Engine.Rendering` consumes render data (draw items, cameras, transforms). `Engine.Scene` owns entity/component state. They exchange data through stable interfaces or data-transfer records; neither depends on a concrete backend. `Engine.Runtime` mediates the coordination.
+
+### 4.4 Platform vs Graphics
+`Engine.Platform` owns the window and creates/owns the OpenGL context through the window integration. `Engine.Graphics.OpenGL` consumes the context handle exposed by Platform (via an abstraction owned by Platform/Graphics) and performs all GL work on the owning thread.
+
+### 4.5 Composition Root
+`Sandbox.Game` (and later `Engine.Editor`) is the only place allowed to reference concrete backends and wire them to abstractions. `Engine.Runtime` itself depends only on `Engine.Graphics`, not on `Engine.Graphics.OpenGL`.
+
+## 5. Coordinate System and Math Conventions
+
+Right-handed coordinate system:
+
+- **Up:** +Y
+- **Forward:** −Z
+- **Right:** +X
+- **2D plane:** XY
+- **Transform:** `Vector3` position, `Quaternion` rotation, `Vector3` scale (3D mathematics from the start)
+- **Matrices:** `System.Numerics.Matrix4x4` (row-vector convention; projection/view conventions must be documented before any renderer is written)
+
+See [`rendering.md`](rendering.md) for how the conventions map onto clip space and projection.
+
+## 6. Runtime Flow (Summary)
+
+High-level startup and shutdown order is defined in [`lifecycle.md`](lifecycle.md). Every frame is divided into distinct phases:
+
+1. Event processing
+2. Fixed-step simulation updates (accumulator with max catch-up)
+3. Variable update (elapsed time)
+4. Rendering
+5. Presentation (buffer swap)
+
+Simulation correctness must never depend on rendering frame rate.
+
+## 7. Architecture Decision Records
+
+| ADR | Decision |
+| --- | --- |
+| [ADR-001](decisions/ADR-001-graphics-api.md) | OpenGL 3.3 Core Profile via Silk.NET as the graphics API and bindings |
+| [ADR-002](decisions/ADR-002-component-architecture.md) | Component-based object model with a migration path to data-oriented ECS |
+| [ADR-003](decisions/ADR-003-resource-ownership.md) | Single-thread context ownership and deterministic GPU resource disposal |
+
+New significant decisions require a new ADR under `docs/architecture/decisions/` and owner approval before implementation.
+
+## 8. Current Phase
+
+Phase 0 (architecture + bootstrap) is complete. Phase 1 (Engine Core + Platform window + OpenGL context + game loop + clear/present + orderly shutdown) is next. See `README.md` for the roadmap.

@@ -1,0 +1,363 @@
+# AGENTS.md
+
+## Project Identity
+
+You are working on MyGameEngine, a modular C# game engine built with Silk.NET and OpenGL 3.3 Core Profile.
+
+The engine is 2D-first but must preserve a clean extension path toward 3D.
+
+The project prioritizes:
+
+- Correct architecture.
+- Explicit module boundaries.
+- Low-level graphics understanding.
+- Deterministic resource ownership.
+- Cross-platform desktop support.
+- Incremental, verifiable development.
+
+Read this file before making changes.
+
+## Where to find things
+
+| Document | Purpose |
+| --- | --- |
+| `AGENTS.md` (this file) | How to work in this repository. |
+| `docs/project-context.md` | What the project is and the confirmed decisions. |
+| `docs/architecture/overview.md` | Layer map and module responsibilities. |
+| `docs/architecture/module-dependencies.md` | Allowed/forbidden project references. |
+| `docs/architecture/lifecycle.md` | Startup/shutdown order, ownership, game loop. |
+| `docs/architecture/rendering.md` | Rendering layers and Milestone 1 rendering scope. |
+| `docs/architecture/decisions/` | Architecture Decision Records (ADRs). |
+
+---
+
+## 1. Mandatory Technical Constraints
+
+- Target framework: `net10.0`.
+- Language: C#.
+- Graphics API: OpenGL 3.3 Core Profile.
+- Graphics binding: Silk.NET.
+- Math foundation: System.Numerics.
+- Initial architecture: Component-Based.
+- Initial rendering: 2D.
+- Coordinate system: right-handed, +Y up, -Z forward.
+- Initial rendering model: single-threaded.
+
+Do not change these decisions without explicit approval.
+
+Pin package versions and keep all Silk.NET package versions compatible with each other.
+
+Do not assume a package version is compatible merely because NuGet allows installation. Verify compilation and runtime behavior.
+
+---
+
+## 2. Architecture Rules
+
+### 2.1 Layer Separation
+
+The engine must preserve these conceptual boundaries:
+
+- Core: lifecycle, time, logging, game loop.
+- Platform: windows, input integration, OS services.
+- Graphics: backend-independent graphics contracts.
+- Graphics.OpenGL: OpenGL-specific implementation.
+- Rendering: render orchestration and rendering algorithms.
+- Scene: entities, components, transforms and scenes.
+- Runtime: coordinates engine systems.
+- Game: consumes public engine APIs.
+
+### 2.2 Dependency Direction
+
+- Mathematics must not depend on engine modules.
+- Core must not depend on Rendering.
+- Scene must not depend on OpenGL.
+- Graphics must not depend on a concrete graphics backend.
+- Graphics.OpenGL may depend on Graphics and Platform.
+- Rendering must not expose OpenGL-specific types.
+- Game code must not directly use Silk.NET OpenGL APIs.
+
+The authoritative reference graph is `docs/architecture/module-dependencies.md`.
+
+Avoid circular project references.
+
+If two modules need to communicate, prefer a small interface or a data-transfer contract over a direct dependency in both directions.
+
+### 2.3 No Premature Abstraction
+
+Do not create interfaces merely because a class exists.
+
+Introduce abstractions when:
+
+- A real module boundary exists.
+- Multiple implementations are expected.
+- Backend isolation is required.
+- Testing benefits from substitutability.
+
+Do not build a complete Vulkan-ready abstraction in the first milestone.
+
+---
+
+## 3. Coding Standards
+
+- Enable nullable reference types.
+- Use clear, descriptive names.
+- Prefer explicit ownership.
+- Use readonly for immutable state where appropriate.
+- Use IDisposable for deterministic resource cleanup.
+- Avoid unnecessary static mutable state.
+- Avoid hidden global dependencies.
+- Avoid unnecessary reflection.
+- Avoid unnecessary third-party packages.
+- Keep methods focused.
+- Keep public APIs small and intentional.
+- Document non-obvious architectural decisions.
+
+Do not suppress compiler warnings without understanding their cause.
+
+---
+
+## 4. Graphics and OpenGL Rules
+
+- OpenGL calls belong exclusively in the OpenGL backend.
+- Do not leak OpenGL handles into public engine APIs.
+- OpenGL resources must be disposed while a valid owning context is available.
+- All GPU resource operations must respect context/thread ownership.
+- Do not assume OpenGL calls are thread-safe.
+- Request OpenGL 3.3 Core Profile explicitly.
+- Use GLSL 330 Core shaders.
+- Avoid APIs that require OpenGL 4.x.
+- Handle shader compilation and linking failures with useful diagnostics.
+- Handle framebuffer incompleteness.
+- Avoid unnecessary OpenGL state changes.
+- Keep CPU-side resource data and GPU-side resource ownership conceptually separate.
+
+Initially, use a single rendering thread.
+
+Do not introduce asynchronous GPU uploads or multiple rendering contexts in the first milestone.
+
+---
+
+## 5. Lifecycle and Ownership
+
+The engine must have an explicit initialization and shutdown order.
+
+Expected high-level lifecycle:
+
+1. Create application.
+2. Initialize platform/window.
+3. Create graphics context.
+4. Initialize graphics backend.
+5. Initialize engine systems.
+6. Start application.
+7. Run game loop.
+8. Stop game systems.
+9. Dispose GPU resources.
+10. Dispose graphics backend.
+11. Destroy window/context.
+12. Exit application.
+
+The actual ownership relationships must be explicit in code.
+
+Never dispose GPU resources after their owning context has been destroyed.
+
+Do not let multiple modules independently own the same resource.
+
+See `docs/architecture/lifecycle.md` for the detailed contract.
+
+---
+
+## 6. Game Loop Rules
+
+The runtime must distinguish:
+
+- Event processing.
+- Fixed update.
+- Variable update.
+- Rendering.
+- Presentation.
+
+Use a fixed timestep for fixed simulation updates.
+
+Use elapsed time for variable updates.
+
+The fixed update loop must support an accumulator and a maximum catch-up policy to avoid a runaway update spiral.
+
+Rendering may interpolate between simulation states when appropriate.
+
+Do not make simulation correctness dependent on rendering FPS.
+
+---
+
+## 7. Component Architecture Rules
+
+The initial design is Component-Based, not a complete Archetype ECS.
+
+Keep the following concepts distinct:
+
+- Entity: identity.
+- Component: object data and state.
+- System: processing logic.
+- Scene: ownership and organization of entities.
+
+Components must have a defined ownership and lifecycle policy.
+
+Do not allow arbitrary components to independently control the global game loop.
+
+Transform must support:
+
+- Vector3 position.
+- Quaternion rotation.
+- Vector3 scale.
+- Parent-child hierarchy.
+- Local and world transformations.
+
+Avoid implementing a complicated ECS storage system before the first working scene implementation.
+
+---
+
+## 8. Testing Requirements
+
+For each task:
+
+1. Build affected projects.
+2. Run relevant automated tests.
+3. Check nullable and compiler warnings.
+4. Verify project references.
+5. Verify resource cleanup where applicable.
+
+Prefer unit tests for:
+
+- Time calculations.
+- Transform mathematics.
+- Entity identity.
+- Component lifecycle.
+- Scene behavior.
+- Resource state management.
+
+Graphics integration tests may require an actual desktop environment and valid graphics context.
+
+Clearly distinguish:
+
+- Tests executed and passed.
+- Tests not executed.
+- Tests blocked by environment limitations.
+
+Never claim a test passed if it was not run.
+
+---
+
+## 9. Agent Collaboration Rules
+
+Before working:
+
+- Read the repository instructions.
+- Inspect the existing implementation.
+- Identify the authoritative interface contracts.
+- Check for existing changes by other agents.
+
+During work:
+
+- Only modify files within the assigned scope.
+- Do not overwrite another agent's changes.
+- Do not change public interfaces without coordination.
+- Do not introduce conflicting implementations.
+- Keep commits or changes focused.
+
+If multiple agents are working:
+
+- One agent owns each module.
+- Shared contracts are coordinated by the architecture owner.
+- Integration is performed after individual module builds succeed.
+
+After work, report:
+
+1. Summary of implementation.
+2. Files created or modified.
+3. Public API changes.
+4. Project dependencies added or changed.
+5. Build results.
+6. Test results.
+7. Known limitations.
+8. Recommended next task.
+
+---
+
+## 10. Decision Management
+
+Architectural decisions must be documented.
+
+For significant changes, create or update an Architecture Decision Record (ADR).
+
+Suggested location:
+
+`docs/architecture/decisions/`
+
+Suggested naming:
+
+`ADR-001-graphics-backend.md`
+
+Each ADR should contain:
+
+- Context.
+- Problem.
+- Considered alternatives.
+- Decision.
+- Consequences.
+
+Do not silently reverse an existing architectural decision.
+
+If requirements conflict with existing decisions, explain the conflict and request approval.
+
+---
+
+## 11. Current Milestone
+
+Milestone 1: Engine Core and OpenGL Window.
+
+Required deliverables:
+
+- .NET 10 solution.
+- Modular project structure.
+- Application entry point.
+- Silk.NET window integration.
+- OpenGL 3.3 Core context.
+- Basic game loop.
+- Event processing.
+- Framebuffer clearing.
+- Buffer swapping.
+- Deterministic shutdown.
+
+Out of scope:
+
+- SpriteBatch.
+- Scene editor.
+- Full ECS.
+- Physics engine.
+- Audio engine.
+- Vulkan backend.
+- Full 3D renderer.
+
+The milestone is complete only when the Sandbox application builds, starts, renders a clear color, and exits cleanly.
+
+### Current status
+
+- Phase 0 (architecture definition + repository bootstrap): **done**.
+- Phase 1 (Engine Core / Platform / Graphics implementation): **not started**.
+- Only build configuration, empty projects and documentation exist at this point.
+- `Sandbox/Sandbox.Game/Program.cs` is still the SDK template placeholder and will be replaced in Phase 1.
+
+---
+
+## 12. Definition of Done
+
+A task is complete only if:
+
+- Its implementation matches the assigned scope.
+- Its project builds.
+- Relevant tests pass.
+- Resource ownership is clear.
+- No unintended architectural dependency is introduced.
+- Public APIs are documented where necessary.
+- The result can be integrated without undocumented manual steps.
+
+Working code and verifiable behavior take priority over theoretical completeness.
