@@ -2,7 +2,7 @@
 
 A modular, desktop, 2D-first custom game engine written in C# on .NET 10, built on Silk.NET with an OpenGL 3.3 Core Profile backend.
 
-> **Status — Phase 7 accepted.** Milestone 1 is accepted; Phase 2 (Scene foundation + 2D renderer) is visually accepted; Phases 3–7 (input, assets, sprite animation, 2D physics, audio) are accepted. Build 0 warnings, 187 unit tests pass, macOS smoke run exit 0, visual animation/physics verified, OpenAL device/playback verified. Phase 8 (asset database with stable UUID `.meta` sidecars) is proposed in [`docs/phase-8-plan.md`](docs/phase-8-plan.md). See [`docs/phase-1-plan.md`](docs/phase-1-plan.md), [`docs/phase-2-plan.md`](docs/phase-2-plan.md), [`docs/phase-3-plan.md`](docs/phase-3-plan.md), [`docs/phase-4-plan.md`](docs/phase-4-plan.md), [`docs/phase-5-plan.md`](docs/phase-5-plan.md), [`docs/phase-6-plan.md`](docs/phase-6-plan.md) and [`docs/phase-7-plan.md`](docs/phase-7-plan.md).
+> **Status — Sandbox capability demos (Phase 8+ paused).** Milestone 1 and Phases 2–7 are accepted. Build 0 warnings, 187 unit tests pass; three Sandbox demos (`showcase`, `physics`, `stress`) pass smoke runs and visual checks on macOS — see [`docs/demos.md`](docs/demos.md). Future feature phases (starting with the Phase 8 asset-database/UUID proposal) are paused pending demo/capability evaluation. See [`docs/phase-1-plan.md`](docs/phase-1-plan.md) through [`docs/phase-7-plan.md`](docs/phase-7-plan.md) and [`docs/phase-8-plan.md`](docs/phase-8-plan.md) (paused).
 
 ## Goals
 
@@ -113,7 +113,8 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 - [`docs/phase-5-plan.md`](docs/phase-5-plan.md) — Phase 5 plan: sprite animation system and texture regions (accepted).
 - [`docs/phase-6-plan.md`](docs/phase-6-plan.md) — Phase 6 plan: 2D physics via wrapped Aether.Physics2D (accepted).
 - [`docs/phase-7-plan.md`](docs/phase-7-plan.md) — Phase 7 plan: audio via wrapped Silk.NET.OpenAL (accepted).
-- [`docs/phase-8-plan.md`](docs/phase-8-plan.md) — Phase 8 plan: asset database and stable asset UUID `.meta` sidecars (proposed).
+- [`docs/phase-8-plan.md`](docs/phase-8-plan.md) — Phase 8 plan: asset database and stable asset UUID `.meta` sidecars (paused/backlog).
+- [`docs/demos.md`](docs/demos.md) — Sandbox capability demos (`--demo=showcase|physics|stress`) and capability evaluation results/gaps.
 - [`docs/learning/phase-1-concepts.md`](docs/learning/phase-1-concepts.md) — knowledge/concepts needed for Phase 1.
 - [`AGENTS.md`](AGENTS.md) — rules for contributors and AI agents.
 
@@ -129,7 +130,7 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 | 5 | Sprite animation system and texture regions | Accepted (`docs/phase-5-plan.md`, ADR-009) |
 | 6 | 2D physics via wrapped Aether.Physics2D: rigidbody, colliders, `PhysicsSystem` | Accepted (`docs/phase-6-plan.md`, ADR-010) |
 | 7 | Audio via wrapped Silk.NET.OpenAL: device, sources, WAV clips | Accepted (`docs/phase-7-plan.md`, ADR-011) |
-| 8 | Asset database + stable asset UUID `.meta` sidecars | Plan proposed (`docs/phase-8-plan.md`, ADR-012); approval pending |
-| 9+ | Scene serialization/editor, 3D renderer | Planned |
+| 8 | Asset database + stable asset UUID `.meta` sidecars | Paused/deferred (proposal in `docs/phase-8-plan.md`, ADR-012) |
+| 9+ | Demo evaluation next steps: 3D rendering, serialization/editor, UI/text, audio/physics extensions | Paused pending capability review (`docs/demos.md`) |
 
 Milestone 1 is accepted only when the Sandbox builds, opens a window with an OpenGL 3.3 Core context, renders a configurable clear color through a controlled game loop, and shuts down deterministically.

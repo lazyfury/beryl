@@ -1,6 +1,6 @@
 # ADR-012: Asset Database and Stable Asset UUIDs (`.meta` Sidecars)
 
-- **Status:** Proposed
+- **Status:** Deferred (proposed; Phase 8 paused)
 - **Date:** 2026-12-23
 - **Owner approval:** Pending
 

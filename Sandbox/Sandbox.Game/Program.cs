@@ -8,17 +8,18 @@ using Engine.Input;
 using Engine.Mathematics;
 using Engine.Platform;
 using Engine.Runtime;
-using Engine.Scene;
 using Sandbox.Game;
+using Sandbox.Game.Demos;
 
 var logger = new ConsoleLogger(LogLevel.Information);
-logger.LogInformation("MyGameEngine Sandbox — Phase 7 (2D + input + assets + animation + physics + audio)");
-
 var exitAfterFrames = ParseExitAfterFrames(args, logger);
+var demoName = ParseDemoName(args, logger);
+logger.LogInformation($"MyGameEngine Sandbox — Demo '{demoName}' (engine capability demo)");
+logger.LogInformation($"Available demos: {string.Join(", ", DemoFactory.AvailableNames)} (use --demo=<name>).");
 
 var windowOptions = new WindowOptions
 {
-    Title = "MyGameEngine Sandbox — 2D Renderer + Input + Assets + Animation + Physics + Audio",
+    Title = $"MyGameEngine Sandbox — {demoName} demo",
     Width = 750,
     Height = 450,
     VSync = true,
@@ -41,8 +42,7 @@ var exitCode = 0;
 
 try
 {
-    // Steps 1–3: create the application world (scene), native window, and OpenGL 3.3 Core context.
-    var scene = new Scene("Sandbox");
+    // Steps 1–3: create the native window and OpenGL 3.3 Core context.
     window = new SilkPlatformWindow(windowOptions, logger);
     window.Initialize();
 
@@ -81,7 +81,8 @@ try
     }
 
     // Steps 5–8: runtime system initialization, application start, game loop, application stop.
-    application = new SandboxApplication(device, scene, inputSystem, assetManager, audioDevice, logger, exitAfterFrames, () => runtime?.RequestStop());
+    var demo = DemoFactory.Create(demoName);
+    application = new SandboxApplication(device, demo, inputSystem, assetManager, audioDevice, logger, exitAfterFrames, () => runtime?.RequestStop());
     runtime = new EngineRuntime(window, device, application, runtimeOptions, logger, inputSystem);
     runtime.Run();
 }
@@ -167,6 +168,29 @@ finally
 }
 
 return exitCode;
+
+static string ParseDemoName(string[] arguments, ILogger logger)
+{
+    const string prefix = "--demo=";
+
+    foreach (var argument in arguments)
+    {
+        if (!argument.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            continue;
+        }
+
+        var name = argument[prefix.Length..].Trim().ToLowerInvariant();
+        if (name.Length > 0)
+        {
+            return name;
+        }
+
+        logger.LogWarning($"Ignoring invalid demo argument '{argument}'.");
+    }
+
+    return DemoFactory.DefaultName;
+}
 
 static int? ParseExitAfterFrames(string[] arguments, ILogger logger)
 {

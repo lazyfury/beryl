@@ -65,7 +65,7 @@ Dependency direction is always downward (or sideways within the same layer when 
 | `Engine.Runtime` | Coordinates engine systems, owns runtime initialization/shutdown, drives frame phases. | Implemented (`EngineRuntime`, `OnRender` + input advance hooks) |
 | `Sandbox.Game` | Composition root and sample application. | Implemented (2D renderer demo) |
 | `Engine.Scene` | Scene, Entity, Component, Transform, component lifecycle. | Implemented (Milestone 2A) |
-| `Engine.Assets` | Asset loading, paths, handles, cache, texture assets, lifetime, asset database/UUIDs. | Implemented (Phase 4) + Phase 8 proposed asset database |
+| `Engine.Assets` | Asset loading, paths, handles, cache, texture assets, lifetime. | Implemented (Phase 4); asset database/UUID proposal deferred (`docs/phase-8-plan.md`) |
 | `Engine.Input` | Backend-agnostic input contracts and deterministic frame-state logic (`InputSystem`). | Implemented (Phase 3) |
 | `Engine.Animation` | Sprite animation clips, animator component, animation system. | Implemented (Phase 5) |
 | `Engine.Physics` | 2D rigidbodies/colliders and `PhysicsSystem` wrapping Aether.Physics2D. | Implemented (Phase 6) |
@@ -160,6 +160,8 @@ and visual physics verified and owner-accepted. Phase 7 is **implemented** (audi
 Silk.NET.OpenAL 2.23.0; see `docs/phase-7-plan.md` and ADR-011): `AudioClip`, `WavLoader`,
 `IAudioDevice`/`IAudioSource`, `OpenALAudioDevice`/`OpenALAudioSource`, Sandbox Space-triggered tone;
 187 tests pass, build 0 warnings, smoke run + programmatic OpenAL playback verified and owner-accepted.
-Phase 8 (asset database + stable UUID `.meta` sidecars) is **proposed** in `docs/phase-8-plan.md` and
-ADR-012, pending owner approval. Remaining roadmap items (scene serialization/editor, 3D renderer)
-follow. See `README.md` for the roadmap.
+Phase 8+ feature work is **paused**: three Sandbox capability demos (`--demo=showcase|physics|stress`)
+were added under `Sandbox/Sandbox.Game/Demos` and evaluated (see `docs/demos.md` for results and gaps
+such as missing text/HUD rendering, screen-to-world mouse helper, collision events, scene serialization
+and render stats). Next direction will be chosen after reviewing the demo results. See `README.md` for
+the roadmap.

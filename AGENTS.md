@@ -397,9 +397,15 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `Aether.Physics2D 2.2.0` package (MS-PL, wrapped internally; no Aether types in public APIs); added
   in 7 `Engine.Audio → Engine.Assets`, `Engine.Audio.OpenAL → Engine.Audio` (+ `Silk.NET.OpenAL 2.23.0`
   package), `Sandbox.Game → Engine.Audio, Engine.Audio.OpenAL`, and `Tests/Engine.Audio.Tests`.
-- Next: Phase 8 (asset database and stable asset IDs/UUID `.meta` sidecars) is proposed in
-  `docs/phase-8-plan.md` and ADR-012, pending owner approval. Remaining roadmap after that: scene
-  serialization/editor, 3D renderer.
+- Sandbox capability demos (current focus): `Sandbox/Sandbox.Game/Demos` adds `showcase`, `physics`
+  and `stress` demos selectable with `--demo=<name>`; smoke runs (`--exit-after-frames=60`) all exit 0,
+  build 0 warnings, 187 engine tests unchanged; visual checks pass for physics/stress on macOS. Results
+  and capability gaps (no text/HUD, no screen-to-world mouse helper, no collision events, no scene
+  serialization/reset, no render stats, minimal audio, Windows/Linux unverified) recorded in
+  `docs/demos.md`.
+- Phase 8+ feature work is **paused** pending demo/capability evaluation; the Phase 8 asset-database/UUID
+  proposal remains deferred in `docs/phase-8-plan.md` and ADR-012. Next direction to be chosen from the
+  demo findings (3D rendering, serialization/editor, text/UI + render stats, audio/physics extensions).
 
 ---
 

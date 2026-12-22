@@ -17,7 +17,7 @@ Significant architectural decisions are recorded here. Do not silently reverse a
 | [ADR-009](ADR-009-sprite-animation.md) | Sprite animation, texture regions, and animation system placement | Accepted (Phase 5, implemented) |
 | [ADR-010](ADR-010-physics-foundations.md) | 2D physics via wrapped Aether.Physics2D backend | Accepted (Phase 6, implemented) |
 | [ADR-011](ADR-011-audio-foundations.md) | Audio foundation via wrapped Silk.NET.OpenAL backend | Accepted (Phase 7, implemented) |
-| [ADR-012](ADR-012-asset-database.md) | Asset database and stable asset UUID `.meta` sidecars | Proposed (Phase 8, owner approval pending) |
+| [ADR-012](ADR-012-asset-database.md) | Asset database and stable asset UUID `.meta` sidecars | Deferred (proposed; Phase 8 paused for demo/capability evaluation) |
 
 ## Template
 

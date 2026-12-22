@@ -1,5 +1,8 @@
 # Phase 8 Plan — Asset Database and Stable Asset UUIDs (`.meta` Sidecars)
 
+**Status: Paused (deferred)** — owner paused future feature phases to build capability demos and
+re-evaluate priorities (`docs/demos.md`). Plan/ADR kept as a proposal for later; not implemented.
+
 Phase 8 follows Phase 7 (audio; accepted). It introduces stable asset identities for editor and
 serialization workflows: a `Guid`-backed `AssetId`, per-asset `.meta` sidecar files, and an
 `AssetDatabase` that scans a content root and maps IDs to paths.

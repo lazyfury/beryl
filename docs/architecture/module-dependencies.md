@@ -180,12 +180,12 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
 - Asset identity is `(Type, AssetPath)`; no global UUIDs were added (editor GUIDs deferred to the
   serialization/editor phase per ADR-008).
 
-### Phase 8 proposal (asset database)
+### Phase 8 proposal (asset database — paused/deferred)
 
-- No new projects, reference edges or packages: `AssetId`, `AssetDatabase` and
-  `AssetDatabaseException` are added to `Engine.Assets` using BCL `System.Text.Json`/`Guid`; `Sandbox`
-  adds committed `.meta` sidecars and uses the `Assets` output directory as shared content root
-  (ADR-012 / `docs/phase-8-plan.md`, owner approval pending).
+- Paused pending demo/capability evaluation (`docs/demos.md`); no edges/packages changed by the
+  proposal. If resumed: `AssetId`, `AssetDatabase`, `AssetDatabaseException` in `Engine.Assets` using
+  BCL `System.Text.Json`/`Guid`, `.meta` sidecars and `Assets` content root in Sandbox
+  (ADR-012 / `docs/phase-8-plan.md`).
 
 ### Phase 7 note (audio)
 
