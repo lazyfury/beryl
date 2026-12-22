@@ -108,7 +108,7 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 - [`docs/architecture/decisions/`](docs/architecture/decisions/) — Architecture Decision Records (ADR-001…006).
 - [`docs/phase-1-plan.md`](docs/phase-1-plan.md) — Phase 1 contract baseline, wave plan, and acceptance record.
 - [`docs/phase-2-plan.md`](docs/phase-2-plan.md) — Phase 2 plan: Scene foundation and 2D rendering (implemented).
-- [`docs/phase-3-plan.md`](docs/phase-3-plan.md) — Phase 3 plan: input system and interactive camera (proposed).
+- [`docs/phase-3-plan.md`](docs/phase-3-plan.md) — Phase 3 plan: input system and interactive camera (implemented; manual interactive checks pending).
 - [`docs/learning/phase-1-concepts.md`](docs/learning/phase-1-concepts.md) — knowledge/concepts needed for Phase 1.
 - [`AGENTS.md`](AGENTS.md) — rules for contributors and AI agents.
 
@@ -119,7 +119,7 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 | 0 | Architecture definition, repository bootstrap, documentation | Done |
 | 1 | Engine Core + Platform window + OpenGL context + game loop + clear/present | Accepted on macOS |
 | 2 | Component-based Scene, Transform hierarchy, SpriteBatch 2D renderer | Implemented (2A Scene, 2B 2D renderer); 2B visual acceptance fixed and verified on macOS |
-| 3 | Input system and interactive camera | Plan proposed (`docs/phase-3-plan.md`, ADR-007); approval pending |
+| 3 | Input system and interactive camera | Implemented (`docs/phase-3-plan.md`, ADR-007); automated checks pass, manual interactive checks pending |
 | 4+ | Asset handles/caching, animation, audio, physics, editor, 3D renderer | Planned |
 
 Milestone 1 is accepted only when the Sandbox builds, opens a window with an OpenGL 3.3 Core context, renders a configurable clear color through a controlled game loop, and shuts down deterministically.

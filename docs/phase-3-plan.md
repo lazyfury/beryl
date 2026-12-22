@@ -5,8 +5,7 @@ verified on macOS). It introduces backend-agnostic input, the first engine syste
 frame phases, and an interactive Sandbox demo.
 
 Rules from [`AGENTS.md`](../AGENTS.md) and ADRs 001–006 apply unchanged. The input decisions are recorded
-in [ADR-007](architecture/decisions/ADR-007-input-abstraction.md) (Proposed — owner approval required
-before implementation).
+in [ADR-007](architecture/decisions/ADR-007-input-abstraction.md) (Accepted — owner approved, implemented).
 
 ## 1. Scope
 
@@ -28,9 +27,9 @@ Out of scope (unchanged from roadmap):
 - Asset handles/caching, audio, physics, animation, editor, 3D renderer, render targets, asynchronous
   uploads, multiple rendering threads, Vulkan.
 
-## 2. Proposed Architecture (owner approval)
+## 2. Architecture (owner approved)
 
-See [ADR-007](architecture/decisions/ADR-007-input-abstraction.md). Summary of owner decisions needed:
+See [ADR-007](architecture/decisions/ADR-007-input-abstraction.md). Summary of the decisions:
 
 1. **New `Engine.Input` project** (contracts + deterministic state logic, no engine project references;
    uses `System.Numerics.Vector2`). `Engine.Platform` references `Engine.Input` and implements the
@@ -41,13 +40,14 @@ See [ADR-007](architecture/decisions/ADR-007-input-abstraction.md). Summary of o
    `WasKeyPressed`, `WasKeyReleased`, `IsMouseButtonDown`, `WasMouseButtonPressed`,
    `WasMouseButtonReleased`, mouse position/delta, and scroll delta, then resets the source's
    frame-scoped deltas.
-3. **Platform exposure:** `IPlatformWindow.CreateInputSource()` creates and returns an
-   `IInputSource?` (disposable, non-null only after `Initialize()`). The composition root owns the
-   source and disposes it before the window/context.
-4. **Runtime hook:** `EngineRuntime` accepts an optional injected input system; `ProcessEvents()` calls
+3. **Platform exposure:** `IPlatformWindow.CreateInputSource()` creates and returns an `IInputSource`
+   (disposable; throws if the window is not initialized). The composition root owns the source and
+   disposes it before the window/context.
+4. **Runtime hook:** `EngineRuntime` accepts an optional injected `IInputSystem`; `ProcessEvents()` calls
    `IPlatformWindow.DoEvents()` and then advances the input system exactly once. The runtime does not
    expose input to game code; the composition root shares the same `InputSystem` instance with the
-   application. `Engine.Core`, `Engine.Scene` and `Engine.Rendering` stay input-free.
+   application as `IInputState` (read-only). `Engine.Core`, `Engine.Scene` and `Engine.Rendering` stay
+   input-free.
 5. **Key model:** backend-agnostic `Key` and `MouseButton` enums in `Engine.Input`; the Platform backend
    maps Silk.NET key/button values and aggregates input across connected devices. Unknown/unhandled
    keys are ignored, never exposed as raw Silk types.
@@ -59,13 +59,13 @@ See [ADR-007](architecture/decisions/ADR-007-input-abstraction.md). Summary of o
 
 ## 3. Milestone 3 Waves
 
-| Wave | Work package | Key deliverables |
-| --- | --- | --- |
-| 1 | Architecture contracts | Finalize/approve ADR-007; create `Engine.Input` project with `Key`, `MouseButton`, `IInputSource`, `InputSystem` public contracts; add `IPlatformWindow.CreateInputSource()`; add optional input hook to `EngineRuntime`; update `module-dependencies.md`, `lifecycle.md`, `overview.md`, `README.md` |
-| 2 | Input logic + tests | Implement `InputSystem` state/edge/delta bookkeeping; add `Tests/Engine.Input.Tests` with a fake `IInputSource` (deterministic, no window) |
-| 3 | Silk input backend | Implement `SilkInputSource` in `Engine.Platform`: create `IInputContext` from the initialized window, map keys/buttons, aggregate devices, track wheel accumulation, clear state on focus loss, dispose context deterministically |
-| 4 | Runtime + Sandbox | Wire input in `EngineRuntime.ProcessEvents()`; construct source/system in `Sandbox.Game` (composition root) and share with app; WASD/arrows pan camera, wheel zooms with clamped `OrthographicSize`, Escape calls `RequestStop()`; keep smoke mode and existing 2B demo |
-| 5 | QA | Build 0 warnings; full unit test run; dependency audit (no Silk/GL types in public contracts; no forbidden edges); smoke run `--exit-after-frames=60` exit code 0; manual interactive checks listed below; docs status update |
+| Wave | Work package | Key deliverables | Status |
+| --- | --- | --- | --- |
+| 1 | Architecture contracts | Finalize/approve ADR-007; create `Engine.Input` project with `Key`, `MouseButton`, `IInputSource`, `IInputState`, `IInputSystem`, `InputSystem` public contracts; add `IPlatformWindow.CreateInputSource()`; add optional input hook to `EngineRuntime`; update `module-dependencies.md`, `lifecycle.md`, `overview.md`, `README.md` | Done |
+| 2 | Input logic + tests | Implement `InputSystem` state/edge/delta bookkeeping; add `Tests/Engine.Input.Tests` with a fake `IInputSource` (deterministic, no window) | Done |
+| 3 | Silk input backend | Implement `SilkInputSource` in `Engine.Platform`: create `IInputContext` from the initialized window, map keys/buttons, aggregate devices, track wheel accumulation, clear state on focus loss, dispose context deterministically | Done |
+| 4 | Runtime + Sandbox | Wire input in `EngineRuntime.ProcessEvents()`; construct source/system in `Sandbox.Game` (composition root) and share with app; WASD/arrows pan camera, wheel zooms with clamped `OrthographicSize`, Escape calls `RequestStop()`; keep smoke mode and existing 2B demo | Done |
+| 5 | QA | Build 0 warnings; full unit test run; dependency audit (no Silk/GL types in public contracts; no forbidden edges); smoke run `--exit-after-frames=60` exit code 0; manual interactive checks listed below; docs status update | Partial — automated checks done; interactive checks pending (see §8) |
 
 ## 4. Acceptance Criteria
 
@@ -96,16 +96,50 @@ Manual (macOS first, Windows/Linux when available):
 
 | Edge | Reason | Status |
 | --- | --- | --- |
-| `Engine.Platform → Engine.Input` | Platform implements `SilkInputSource` and exposes it through `IPlatformWindow` | Proposed (Phase 3) |
-| `Engine.Runtime → Engine.Input` | Runtime advances the injected input system after event processing | Proposed (Phase 3) |
-| `Sandbox.Game → Engine.Input` | Composition root creates/shares the input system and reads input in the demo | Proposed (Phase 3) |
+| `Engine.Platform → Engine.Input` | Platform implements `SilkInputSource` and exposes it through `IPlatformWindow` | Added (Phase 3) |
+| `Engine.Runtime → Engine.Input` | Runtime advances the injected input system after event processing | Added (Phase 3) |
+| `Sandbox.Game → Engine.Input` | Composition root creates/shares the input system and reads input in the demo | Added (Phase 3) |
 
 `Engine.Input` itself has no engine project references initially (uses `System.Numerics` directly, like
 `Engine.Scene`). No new third-party packages: `Silk.NET.Input 2.23.0` is already pinned and referenced
 by `Engine.Platform`. Any new edge is recorded in `docs/architecture/module-dependencies.md` before
 implementation.
 
-## 6. Risks and Notes
+## 6. Delivered (Phase 3)
+
+- `Engine.Input` (no project references): `Key`, `MouseButton`, `IInputSource`, `IInputState`,
+  `IInputSystem`, `InputSystem`.
+- `Engine.Platform`: `SilkInputSource` (key/button mapping, device aggregation, scroll accumulation,
+  focus-loss suppression, deterministic disposal), `IPlatformWindow.CreateInputSource()`.
+- `Engine.Runtime`: optional injected `IInputSystem`, advanced once per frame in `ProcessEvents()` after
+  `DoEvents()`.
+- `Sandbox.Game`: composition root creates `SilkInputSource` + `InputSystem`, shares `IInputState` with
+  `SandboxApplication`, disposes the source before the device/window; WASD/arrows pan, wheel zooms
+  (clamped 2–20), Escape requests stop; startup logs the controls.
+- `Tests/Engine.Input.Tests`: 12 tests covering constructor validation, pre-update state, pressed/released
+  edges, re-press, independent multi-key/multi-button edges, mouse position/delta, scroll capture/reset,
+  reset call count, unknown key handling.
+
+## 7. Verification
+
+Automated (macOS, .NET SDK 10.0.405):
+
+- `dotnet build`: 0 warnings, 0 errors.
+- `dotnet test`: 71 passed, 0 failed (Core 11, Mathematics 4, Scene 24, Rendering 15, Assets 5, Input 12).
+- Sandbox smoke run `--exit-after-frames=30`: exit code 0; window + OpenGL init, input source creation,
+  scene render loop and ordered teardown logs complete without errors.
+- Dependency audit: `Engine.Input` has no project/package references; only `Engine.Platform` references
+  `Silk.NET.Input`; `Engine.Core`/`Engine.Scene`/`Engine.Rendering` have no `Engine.Input` edge; graph is
+  acyclic; no Silk/OpenGL types in public contracts.
+- 2B scene rendering is unchanged by Phase 3; the smoke run clears, renders and presents without errors.
+
+Manual interactive checks (pending — macOS automation permission blocked synthetic key events):
+
+- WASD/arrow panning, mouse-wheel zoom clamps, Escape exit, focus-loss unstuck behavior, and resize
+  rendering still need a human run of the Sandbox window. Windows/Linux runtime input behavior is also
+  unverified.
+
+## 8. Risks and Notes
 
 - **Silk.NET input event timing:** `IInputContext` state is updated when window events are pumped; verify
   on macOS/GLFW that polling after `DoEvents()` reflects the current frame. If scroll or mouse position
@@ -126,7 +160,7 @@ implementation.
   verify the selected windowing provider on macOS at minimum, and report Windows/Linux as unverified if
   they cannot be run.
 
-## 7. Change Control
+## 9. Change Control
 
 - `Engine.Scene`, `Engine.Rendering` and `Engine.Core` public APIs remain unchanged in Phase 3.
 - `IPlatformWindow` gains `CreateInputSource()`; `EngineRuntime` gains an optional input-system

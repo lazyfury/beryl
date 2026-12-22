@@ -1,3 +1,5 @@
+using Engine.Input;
+
 namespace Engine.Platform;
 
 /// <summary>
@@ -42,6 +44,15 @@ public interface IPlatformWindow : IDisposable
 
     /// <summary>Requests that the window close, setting <see cref="IsCloseRequested"/>.</summary>
     void RequestClose();
+
+    /// <summary>
+    /// Creates a new input source bound to this window. The caller owns the returned source and
+    /// must dispose it before disposing the window (the source wraps an input context owned by
+    /// the windowing layer).
+    /// </summary>
+    /// <returns>A raw input source for the current window.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when the window has not been initialized.</exception>
+    IInputSource CreateInputSource();
 
     /// <summary>
     /// Destroys the graphics context and the native window.

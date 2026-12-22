@@ -1,4 +1,5 @@
 using Engine.Core;
+using Engine.Input;
 using Silk.NET.Maths;
 using Silk.NET.Windowing;
 using SilkWindowOptions = Silk.NET.Windowing.WindowOptions;
@@ -160,6 +161,20 @@ public sealed class SilkPlatformWindow : IPlatformWindow
 
         _isCloseRequested = true;
         _window?.Close();
+    }
+
+    /// <inheritdoc />
+    public IInputSource CreateInputSource()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        var window = GetWindow();
+        if (!window.IsInitialized)
+        {
+            throw new InvalidOperationException("The window must be initialized before creating an input source.");
+        }
+
+        return SilkInputSource.Create(window);
     }
 
     /// <inheritdoc />

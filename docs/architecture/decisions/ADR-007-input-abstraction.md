@@ -1,8 +1,8 @@
 # ADR-007: Input Abstraction and Frame-Phase Integration
 
-- **Status:** Proposed
+- **Status:** Accepted (implemented in Phase 3)
 - **Date:** 2026-12-23
-- **Owner approval:** Pending
+- **Owner approval:** Approved
 
 ## Context
 
@@ -52,15 +52,16 @@ an engine module and prevents testing with fakes or swapping providers. Rejected
    - backend-agnostic `Key` and `MouseButton` enums;
    - `IInputSource : IDisposable`: raw polled state — key/button down queries, mouse position, wheel
      delta accumulated for the current frame, and a frame-reset operation;
-   - `InputSystem` (or `InputState`): wraps an `IInputSource`, snapshots it in `Update()`, tracks
-     previous/current state, and exposes `IsKeyDown`, `WasKeyPressed`, `WasKeyReleased`,
+   - `IInputState`: read-only query surface (`IsKeyDown`, `WasKeyPressed`, `WasKeyReleased`,
      `IsMouseButtonDown`, `WasMouseButtonPressed`, `WasMouseButtonReleased`, `MousePosition`,
-     `MouseDelta`, `ScrollDelta`; resets source frame-scoped deltas at the end of `Update()`.
+     `MouseDelta`, `ScrollDelta`); `IInputSystem : IInputState` adds `Update()`;
+   - `InputSystem : IInputSystem`: wraps an `IInputSource`, snapshots it in `Update()`, tracks
+     previous/current state, and resets source frame-scoped deltas at the end of `Update()`.
 2. **Platform backend.** `Engine.Platform` references `Engine.Input` and implements `SilkInputSource`
    around `IInputContext` obtained from the initialized window. It maps Silk.NET keys/buttons to engine
    enums, aggregates connected keyboards/mice, normalizes wheel values to a documented unit, and clears
-   held state on focus loss. `IPlatformWindow.CreateInputSource()` returns `IInputSource?` (non-null only
-   after `Initialize()`).
+   held state on focus loss. `IPlatformWindow.CreateInputSource()` returns `IInputSource` and throws if
+   the window has not been initialized.
 3. **Read model: polling.** Game code polls `InputSystem` during `OnFixedUpdate`/`OnUpdate`/`OnRender`.
    Edge flags (`WasKeyPressed`/`WasKeyReleased` and mouse equivalents) are true only in the frame where
    the transition occurred. There are no application input callbacks in Phase 3.

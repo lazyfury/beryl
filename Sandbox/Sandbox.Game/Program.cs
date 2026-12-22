@@ -1,6 +1,7 @@
 using Engine.Core;
 using Engine.Graphics;
 using Engine.Graphics.OpenGL;
+using Engine.Input;
 using Engine.Mathematics;
 using Engine.Platform;
 using Engine.Runtime;
@@ -8,13 +9,13 @@ using Engine.Scene;
 using Sandbox.Game;
 
 var logger = new ConsoleLogger(LogLevel.Information);
-logger.LogInformation("MyGameEngine Sandbox — Phase 2 (Milestone 2B, 2D renderer)");
+logger.LogInformation("MyGameEngine Sandbox — Phase 3 (2D renderer + input)");
 
 var exitAfterFrames = ParseExitAfterFrames(args, logger);
 
 var windowOptions = new WindowOptions
 {
-    Title = "MyGameEngine Sandbox — 2D Renderer",
+    Title = "MyGameEngine Sandbox — 2D Renderer + Input",
     Width = 750,
     Height = 450,
     VSync = true,
@@ -26,6 +27,8 @@ var runtimeOptions = new RuntimeOptions
 };
 
 IPlatformWindow? window = null;
+IInputSource? inputSource = null;
+InputSystem? inputSystem = null;
 IGraphicsDevice? device = null;
 EngineRuntime? runtime = null;
 SandboxApplication? application = null;
@@ -38,6 +41,10 @@ try
     window = new SilkPlatformWindow(windowOptions, logger);
     window.Initialize();
 
+    // Platform input source and engine input system: owned here, advanced by the runtime.
+    inputSource = window.CreateInputSource();
+    inputSystem = new InputSystem(inputSource);
+
     var context = window.GraphicsContext
         ?? throw new InvalidOperationException("The platform window did not expose a graphics context.");
 
@@ -46,8 +53,8 @@ try
     device.Initialize();
 
     // Steps 5–8: runtime system initialization, application start, game loop, application stop.
-    application = new SandboxApplication(device, scene, logger, exitAfterFrames, () => runtime?.RequestStop());
-    runtime = new EngineRuntime(window, device, application, runtimeOptions, logger);
+    application = new SandboxApplication(device, scene, inputSystem, logger, exitAfterFrames, () => runtime?.RequestStop());
+    runtime = new EngineRuntime(window, device, application, runtimeOptions, logger, inputSystem);
     runtime.Run();
 }
 catch (Exception exception)
@@ -75,6 +82,16 @@ finally
     catch (Exception exception)
     {
         logger.LogError("Failed to dispose the sandbox application resources.", exception);
+        exitCode = 1;
+    }
+
+    try
+    {
+        inputSource?.Dispose();
+    }
+    catch (Exception exception)
+    {
+        logger.LogError("Failed to dispose the platform input source.", exception);
         exitCode = 1;
     }
 

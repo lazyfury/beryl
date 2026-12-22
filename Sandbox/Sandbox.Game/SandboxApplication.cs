@@ -2,6 +2,7 @@ using System.Numerics;
 using Engine.Assets;
 using Engine.Core;
 using Engine.Graphics;
+using Engine.Input;
 using Engine.Mathematics;
 using Engine.Rendering;
 using Engine.Scene;
@@ -9,14 +10,21 @@ using Engine.Scene;
 namespace Sandbox.Game;
 
 /// <summary>
-/// Phase 2B demo application: shows a rotating textured sprite, an orbiting child sprite
-/// (transform hierarchy) and static colored quads rendered through <see cref="Renderer2D"/>.
+/// Phase 3 demo application: shows the Phase 2B scene (rotating textured sprite, orbiting child
+/// sprite, static colored quads) rendered through <see cref="Renderer2D"/>, with WASD/arrow-key
+/// camera panning, mouse-wheel zoom, and Escape to request shutdown.
 /// </summary>
 internal sealed class SandboxApplication : IApplication, IDisposable
 {
+    private const float MinOrthographicSize = 2f;
+    private const float MaxOrthographicSize = 20f;
+    private const float ZoomStepPerScrollUnit = 0.5f;
+    private const float PanSpeedFactor = 0.75f;
+
     private readonly IGraphicsDevice _device;
     private readonly ILogger _logger;
     private readonly Scene _scene;
+    private readonly IInputState _input;
     private readonly Renderer2D _renderer;
     private readonly Camera2D _camera = new() { Position = Vector2.Zero, OrthographicSize = 6f };
     private readonly int? _exitAfterFrames;
@@ -32,22 +40,26 @@ internal sealed class SandboxApplication : IApplication, IDisposable
     /// <summary>Creates the sandbox application and its renderer.</summary>
     /// <param name="device">Initialized graphics device (context current).</param>
     /// <param name="scene">Scene owned by the composition root.</param>
+    /// <param name="input">Frame input state advanced by the runtime each frame.</param>
     /// <param name="logger">Logger for lifecycle diagnostics.</param>
     /// <param name="exitAfterFrames">Optional smoke-test frame limit.</param>
     /// <param name="requestStop">Callback used to request runtime stop.</param>
     public SandboxApplication(
         IGraphicsDevice device,
         Scene scene,
+        IInputState input,
         ILogger logger,
         int? exitAfterFrames = null,
         Action? requestStop = null)
     {
         ArgumentNullException.ThrowIfNull(device);
         ArgumentNullException.ThrowIfNull(scene);
+        ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(logger);
 
         _device = device;
         _scene = scene;
+        _input = input;
         _logger = logger;
         _exitAfterFrames = exitAfterFrames;
         _requestStop = requestStop;
@@ -58,6 +70,7 @@ internal sealed class SandboxApplication : IApplication, IDisposable
     public void OnStart()
     {
         _logger.LogInformation("Sandbox application started.");
+        _logger.LogInformation("Controls: WASD/arrows pan, mouse wheel zoom, Escape quit.");
 
         var texturePath = Path.Combine(AppContext.BaseDirectory, "Assets", "sandbox-sprite.png");
         var image = ImageLoader.Load(texturePath);
@@ -105,6 +118,14 @@ internal sealed class SandboxApplication : IApplication, IDisposable
     public void OnUpdate(GameTime time)
     {
         _updateCount++;
+        UpdateCamera(time);
+
+        if (_input.WasKeyPressed(Key.Escape))
+        {
+            _logger.LogInformation("Escape pressed; requesting stop.");
+            _requestStop?.Invoke();
+        }
+
         var seconds = (float)time.TotalTime.TotalSeconds;
 
         if (_pivot is not null)
@@ -163,6 +184,47 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         _spriteTexture = null;
 
         _renderer.Dispose();
+    }
+
+    private void UpdateCamera(GameTime time)
+    {
+        var pan = Vector2.Zero;
+
+        if (_input.IsKeyDown(Key.A) || _input.IsKeyDown(Key.Left))
+        {
+            pan.X -= 1f;
+        }
+
+        if (_input.IsKeyDown(Key.D) || _input.IsKeyDown(Key.Right))
+        {
+            pan.X += 1f;
+        }
+
+        if (_input.IsKeyDown(Key.W) || _input.IsKeyDown(Key.Up))
+        {
+            pan.Y += 1f;
+        }
+
+        if (_input.IsKeyDown(Key.S) || _input.IsKeyDown(Key.Down))
+        {
+            pan.Y -= 1f;
+        }
+
+        if (pan != Vector2.Zero)
+        {
+            pan = Vector2.Normalize(pan);
+            var panSpeed = _camera.OrthographicSize * PanSpeedFactor;
+            _camera.Position += pan * panSpeed * (float)time.DeltaTime.TotalSeconds;
+        }
+
+        var scroll = _input.ScrollDelta.Y;
+        if (scroll != 0f)
+        {
+            _camera.OrthographicSize = Math.Clamp(
+                _camera.OrthographicSize - (scroll * ZoomStepPerScrollUnit),
+                MinOrthographicSize,
+                MaxOrthographicSize);
+        }
     }
 
     private void AddColoredQuad(string name, Vector3 position, Vector2 size, Color color)

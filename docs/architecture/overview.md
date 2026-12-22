@@ -58,15 +58,15 @@ Dependency direction is always downward (or sideways within the same layer when 
 | --- | --- | --- |
 | `Engine.Mathematics` | Shared math helpers built on `System.Numerics`; no engine dependencies. | Implemented (`Color`) |
 | `Engine.Core` | Application lifecycle contracts, game loop, time management, logging. | Implemented |
-| `Engine.Platform` | Window abstraction, platform/OS services, Silk.NET window + input implementation. | Implemented (Milestone 1 scope) |
+| `Engine.Platform` | Window abstraction, platform/OS services, Silk.NET window + context + input backend (`SilkInputSource`). | Implemented (Phase 3 adds input source) |
 | `Engine.Graphics` | Backend-independent graphics contracts: device, shaders, buffers, textures, vertex arrays, render targets. | Implemented (Phase 2B contracts) |
 | `Engine.Graphics.OpenGL` | OpenGL 3.3 Core implementation of graphics contracts, context-dependent resources, state. | Implemented (device + shader/buffer/texture/vertex array) |
 | `Engine.Rendering` | Render orchestration, cameras, Renderer2D/SpriteBatch, future Renderer3D. | Implemented (`Camera2D`, `SpriteRenderer`, `Renderer2D`) |
-| `Engine.Runtime` | Coordinates engine systems, owns runtime initialization/shutdown, drives scene update + render. | Implemented (`EngineRuntime`, `OnRender` hook) |
+| `Engine.Runtime` | Coordinates engine systems, owns runtime initialization/shutdown, drives frame phases. | Implemented (`EngineRuntime`, `OnRender` + input advance hooks) |
 | `Sandbox.Game` | Composition root and sample application. | Implemented (2D renderer demo) |
 | `Engine.Scene` | Scene, Entity, Component, Transform, component lifecycle. | Implemented (Milestone 2A) |
 | `Engine.Assets` | Asset loading, handles, cache, lifetime. | Minimal image loader (Phase 2B, StbImageSharp) |
-| `Engine.Input` | Input abstraction beyond the initial Silk.NET integration in Platform. | Future |
+| `Engine.Input` | Backend-agnostic input contracts and deterministic frame-state logic (`InputSystem`). | Implemented (Phase 3) |
 | `Engine.Audio` / `Engine.Physics` / `Engine.Animation` | Domain systems. | Future |
 | `Editor/Engine.Editor` | Scene editor. | Future |
 
@@ -130,7 +130,9 @@ Milestone 2A added `Engine.Scene` (Entity/Component/Transform/Scene, 24 tests); 
 backend-agnostic graphics resources + OpenGL implementations + `Camera2D`/`SpriteRenderer`/`Renderer2D`
 + `Engine.Assets` image loader (StbImageSharp) + `IApplication.OnRender` (see
 `docs/phase-2-plan.md`, ADR-006). Build/unit tests/smoke run pass (59 tests, exit code 0 on macOS).
-Phase 3 is **proposed** (input system + interactive camera; see `docs/phase-3-plan.md` and ADR-007,
-owner approval pending) and requires no changes to Scene/Rendering/Core. After Phase 3, the remaining
-roadmap items (assets/caching, animation, audio, physics, editor, 3D renderer) are prioritized next.
-See `README.md` for the roadmap.
+Phase 3 is **implemented** (input system + interactive camera; see `docs/phase-3-plan.md` and ADR-007):
+`Engine.Input` contracts + `InputSystem`, `SilkInputSource` in `Engine.Platform`, runtime input advance
+hook, Sandbox pan/zoom/Escape demo, 12 input tests (71 tests total). Automated checks pass (build 0
+warnings, smoke run exit 0); manual interactive input verification is still pending. Scene/Rendering/Core
+were untouched. Next: manual interactive acceptance, then the remaining roadmap items (assets/caching,
+animation, audio, physics, editor, 3D renderer) as prioritized. See `README.md` for the roadmap.

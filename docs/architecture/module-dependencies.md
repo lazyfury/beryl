@@ -26,19 +26,21 @@ This document is the authoritative description of the project reference graph.
 | --- | --- | --- |
 | `Engine.Mathematics` | *(none)* | — |
 | `Engine.Core` | `Engine.Mathematics` | — |
-| `Engine.Platform` | `Engine.Core`, `Engine.Mathematics` | `Silk.NET.Windowing`, `Silk.NET.Input` |
+| `Engine.Platform` | `Engine.Core`, `Engine.Input`, `Engine.Mathematics` | `Silk.NET.Windowing`, `Silk.NET.Input` |
 | `Engine.Graphics` | `Engine.Core`, `Engine.Mathematics` | — |
 | `Engine.Graphics.OpenGL` | `Engine.Graphics`, `Engine.Platform` | `Silk.NET.OpenGL` |
 | `Engine.Rendering` | `Engine.Graphics`, `Engine.Mathematics`, `Engine.Scene` | — |
-| `Engine.Runtime` | `Engine.Core`, `Engine.Platform`, `Engine.Graphics`, `Engine.Rendering` | — |
+| `Engine.Runtime` | `Engine.Core`, `Engine.Platform`, `Engine.Graphics`, `Engine.Input`, `Engine.Rendering` | — |
 | `Engine.Scene` | *(none yet — adds Core/Mathematics when needed)* | — |
+| `Engine.Input` | *(none yet — uses `System.Numerics` directly)* | — |
 | `Engine.Assets` | *(none yet — adds Graphics/Mathematics when needed)* | `StbImageSharp` |
-| `Sandbox.Game` | `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Graphics.OpenGL`, `Engine.Platform`, `Engine.Rendering`, `Engine.Runtime`, `Engine.Scene` | — |
+| `Sandbox.Game` | `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Graphics.OpenGL`, `Engine.Input`, `Engine.Platform`, `Engine.Rendering`, `Engine.Runtime`, `Engine.Scene` | — |
 | `Tests/Engine.Core.Tests` | `Engine.Core` | xUnit test tooling |
 | `Tests/Engine.Mathematics.Tests` | `Engine.Mathematics` | xUnit test tooling |
 | `Tests/Engine.Scene.Tests` | `Engine.Scene` | xUnit test tooling |
 | `Tests/Engine.Rendering.Tests` | `Engine.Core`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | xUnit test tooling |
 | `Tests/Engine.Assets.Tests` | `Engine.Assets` | xUnit test tooling |
+| `Tests/Engine.Input.Tests` | `Engine.Input` | xUnit test tooling |
 
 ### 1.2 Edges intentionally NOT present
 
@@ -48,6 +50,8 @@ This document is the authoritative description of the project reference graph.
 | `Engine.Graphics` → `Engine.Graphics.OpenGL` | Abstractions must not depend on an implementation. |
 | `Engine.Core` → `Engine.Rendering` | Core knows nothing about rendering. |
 | `Engine.Scene` → OpenGL / Platform | Scene state is backend-neutral. |
+| `Engine.Core` / `Engine.Scene` / `Engine.Rendering` → `Engine.Input` | Lower/simulation/rendering layers stay input-free; the runtime coordinates input. |
+| `Engine.Input` → backends / Silk.NET | Input contracts must stay backend-agnostic; only `Engine.Platform` references `Silk.NET.Input`. |
 | `Sandbox.Game` → `Silk.NET.OpenGL` *(directly)* | Game code must not call OpenGL; it only wires backend types. |
 | any → `Sandbox.Game`, `Tests/*` | Leaves of the graph. |
 
@@ -61,9 +65,10 @@ Added only when the corresponding project is created in its milestone:
 | `Engine.Runtime` → `Engine.Scene` | later | Only if/when the runtime integrates scene systems (not needed in 2B; Scene is composition-root owned) |
 | `Engine.Scene` → `Engine.Core`, `Engine.Mathematics` | later | Only when the Scene API actually needs them (currently no refs) |
 | `Engine.Assets` → `Engine.Graphics`, `Engine.Mathematics` | later | Texture/asset contracts when asset handles/caching are introduced |
-| `Engine.Input` as separate project (Platform keeps Silk.NET input integration until then) | Phase 3 — **proposed** | See `docs/phase-3-plan.md` / ADR-007; owner approval pending |
-| `Engine.Platform` → `Engine.Input` | Phase 3 — **proposed** | Platform implements `SilkInputSource` exposed via `IPlatformWindow.CreateInputSource()` |
-| `Engine.Runtime` → `Engine.Input` | Phase 3 — **proposed** | Runtime advances the injected input system after event processing |
+| `Engine.Input` as separate project | Phase 3 — **added** | Backend-agnostic input contracts + `InputSystem`; no project refs (ADR-007) |
+| `Engine.Platform` → `Engine.Input` | Phase 3 — **added** | Platform implements `SilkInputSource` exposed via `IPlatformWindow.CreateInputSource()` |
+| `Engine.Runtime` → `Engine.Input` | Phase 3 — **added** | Runtime advances the injected input system after event processing |
+| `Sandbox.Game` → `Engine.Input` | Phase 3 — **added** | Composition root owns the input source/system and shares `IInputState` with the app |
 | `Engine.Editor` → `Engine.Runtime`, backends | later | Composition root for the editor |
 
 Before adding any new edge, update this document and verify acyclicity.
@@ -128,6 +133,18 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
   passes it to the application. `IApplication` gained `OnRender(GameTime)` for the render phase.
 - Added test projects `Tests/Engine.Rendering.Tests` and `Tests/Engine.Assets.Tests`.
 - No forbidden edges were introduced; `Engine.Scene` and `Engine.Graphics` still have no backend refs.
+
+### Phase 3 note (input)
+
+- Created `Engine.Input` (no project references; uses `System.Numerics` directly): `Key`, `MouseButton`,
+  `IInputSource`, `IInputState`, `IInputSystem`, `InputSystem`.
+- Added `Engine.Platform → Engine.Input` (Platform implements `SilkInputSource` and exposes it via
+  `IPlatformWindow.CreateInputSource()`), `Engine.Runtime → Engine.Input` (the runtime advances the injected
+  input system in `ProcessEvents()` after `DoEvents()`), and `Sandbox.Game → Engine.Input`.
+- No new packages: `Silk.NET.Input 2.23.0` was already referenced by `Engine.Platform`.
+- `Engine.Core`, `Engine.Scene`, `Engine.Rendering`, `Engine.Graphics` and `Engine.Assets` remain input-free;
+  no backend types leak into `Engine.Input`.
+- Added test project `Tests/Engine.Input.Tests`.
 
 ## 7. Package Version Policy
 

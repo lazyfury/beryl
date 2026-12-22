@@ -44,7 +44,8 @@ Shutdown must be idempotent-safe: a normal close, an exception in the loop, and 
 | Graphics device / backend state | `Engine.Graphics.OpenGL` | Created in step 4, disposed in step 10. |
 | GPU resources (buffers, shaders, textures, VAOs, framebuffers) | Created and disposed by their owning graphics objects; CPU-side descriptions belong to the caller | Created/disposed between steps 4 and 9 while context is current. |
 | Runtime services / render coordinator | `Engine.Runtime` | Created in step 5, stopped in step 8. |
-| Scene entities and components (future) | `Engine.Scene` via runtime | Updated in loop; disposed in step 8 (CPU-side); GPU handles released in step 9. |
+| Scene entities and components | `Engine.Scene` via composition root | Updated in loop; disposed in step 8 (CPU-side); GPU handles released in step 9. |
+| Input source (`IInputSource`, wraps the Silk input context) | Composition root | Created after window init, advanced by the runtime through `IInputSystem.Update()`; disposed before the window/context is destroyed. |
 | Application/game state | Sandbox or game application | Orchestrates the lifecycle; owns the composition root. |
 
 Rules:
@@ -68,7 +69,7 @@ Rules:
 `Engine.Core.GameLoop` drives the phases through the `IGameLoopHost` contract implemented by
 `Engine.Runtime`. Each iteration of the game loop runs in this order:
 
-1. **Event processing** — poll/dispatch window and input events (resize, close, keyboard/mouse). A close request sets the stop flag; the current frame still completes predictably.
+1. **Event processing** — poll/dispatch window and input events (resize, close, keyboard/mouse), then advance the injected input system exactly once (`IInputSystem.Update()`, Phase 3 / ADR-007) so the frame's fixed and variable updates observe one consistent input snapshot. A close request sets the stop flag; the current frame still completes predictably.
 2. **Fixed update** — advance simulation in fixed increments (`fixedDeltaTime`, e.g. 1/60 s) using an accumulator:
    - `accumulator += elapsedTime`
    - while `accumulator >= fixedDeltaTime` and `steps < maxCatchUpSteps`: run fixed update, `accumulator -= fixedDeltaTime`

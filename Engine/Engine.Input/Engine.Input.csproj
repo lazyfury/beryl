@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Engine.Input contains backend-agnostic input contracts and deterministic frame-state logic.
+    It has no engine project references initially (uses System.Numerics directly, like Engine.Scene).
+    Concrete platform input backends implement IInputSource.
+  -->
+
+</Project>

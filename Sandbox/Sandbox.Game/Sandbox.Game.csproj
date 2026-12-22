@@ -13,6 +13,7 @@
     <ProjectReference Include="..\..\Engine\Engine.Core\Engine.Core.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Graphics\Engine.Graphics.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Graphics.OpenGL\Engine.Graphics.OpenGL.csproj" />
+    <ProjectReference Include="..\..\Engine\Engine.Input\Engine.Input.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Platform\Engine.Platform.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Rendering\Engine.Rendering.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Runtime\Engine.Runtime.csproj" />

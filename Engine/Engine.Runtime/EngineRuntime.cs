@@ -1,5 +1,6 @@
 using Engine.Core;
 using Engine.Graphics;
+using Engine.Input;
 using Engine.Platform;
 
 namespace Engine.Runtime;
@@ -16,6 +17,7 @@ public sealed class EngineRuntime : IGameLoopHost, IDisposable
     private readonly IApplication _application;
     private readonly RuntimeOptions _options;
     private readonly ILogger _logger;
+    private readonly IInputSystem? _inputSystem;
 
     private GameLoop? _gameLoop;
     private bool _isRunning;
@@ -31,13 +33,18 @@ public sealed class EngineRuntime : IGameLoopHost, IDisposable
     /// <param name="application">Game-specific lifecycle implementation.</param>
     /// <param name="options">Runtime configuration.</param>
     /// <param name="logger">Logger for lifecycle diagnostics.</param>
-    /// <exception cref="ArgumentNullException">Thrown when any argument is <see langword="null"/>.</exception>
+    /// <param name="inputSystem">
+    /// Optional input system advanced once per frame after window event processing and before
+    /// fixed update; owned by the composition root, not by the runtime.
+    /// </param>
+    /// <exception cref="ArgumentNullException">Thrown when any required argument is <see langword="null"/>.</exception>
     public EngineRuntime(
         IPlatformWindow window,
         IGraphicsDevice graphicsDevice,
         IApplication application,
         RuntimeOptions options,
-        ILogger logger)
+        ILogger logger,
+        IInputSystem? inputSystem = null)
     {
         ArgumentNullException.ThrowIfNull(window);
         ArgumentNullException.ThrowIfNull(graphicsDevice);
@@ -50,6 +57,7 @@ public sealed class EngineRuntime : IGameLoopHost, IDisposable
         _application = application;
         _options = options;
         _logger = logger;
+        _inputSystem = inputSystem;
     }
 
     /// <summary>Gets the timing information of the most recently executed frame.</summary>
@@ -130,6 +138,10 @@ public sealed class EngineRuntime : IGameLoopHost, IDisposable
     public void ProcessEvents()
     {
         _window.DoEvents();
+
+        // Sample input once per frame after platform events are dispatched, before any fixed or
+        // variable update in this frame observes it (ADR-007).
+        _inputSystem?.Update();
 
         if (_window.IsCloseRequested)
         {
