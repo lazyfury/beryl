@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Engine.Physics wraps the third-party Aether.Physics2D backend behind engine-owned components
+    and PhysicsSystem. Aether types stay internal; public APIs expose only engine/System.Numerics types.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Aether.Physics2D" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Engine.Scene\Engine.Scene.csproj" />
+  </ItemGroup>
+
+</Project>

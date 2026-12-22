@@ -1,13 +1,16 @@
 # Phase 6 Plan — 2D Physics via Aether.Physics2D (Wrapped)
 
+**Status: Implemented** — automated checks, smoke run and visual physics verified; owner acceptance
+pending.
+
 Phase 6 follows Phase 5 (texture regions + sprite animation; accepted). Instead of implementing a
 physics solver from scratch, Phase 6 wraps a mature, pure-C# 2D physics engine
 ([`Aether.Physics2D`](https://www.nuget.org/packages/Aether.Physics2D) 2.2.0, MS-PL, no native
 dependencies) behind engine-owned components and a `PhysicsSystem`.
 
 Rules from [`AGENTS.md`](../AGENTS.md) and ADRs 001–009 apply unchanged. The physics decisions are
-recorded in [ADR-010](architecture/decisions/ADR-010-physics-foundations.md) (Proposed — owner approval
-required before implementation, including the new third-party package).
+recorded in [ADR-010](architecture/decisions/ADR-010-physics-foundations.md) (Accepted — owner approved,
+implemented).
 
 ## 1. Scope
 
@@ -59,9 +62,9 @@ Out of scope (unchanged from roadmap):
 - Continuous collision edge cases beyond the library's `IsBullet` toggle; transform hierarchy parent/
   scale support (physics operates on root entity `LocalPosition` XY and Z-rotation; scale ignored).
 
-## 2. Proposed Architecture (owner approval)
+## 2. Architecture (owner approved)
 
-See [ADR-010](architecture/decisions/ADR-010-physics-foundations.md). Summary of owner decisions needed:
+See [ADR-010](architecture/decisions/ADR-010-physics-foundations.md). Summary of the decisions:
 
 1. **Introduce `Aether.Physics2D 2.2.0`** (NuGet, MS-PL, pure C# net8.0 assembly compatible with
    .NET 10, no dependencies, no native libraries) as the physics backend. Package pinned centrally and
@@ -90,11 +93,11 @@ See [ADR-010](architecture/decisions/ADR-010-physics-foundations.md). Summary of
 
 | Wave | Work package | Key deliverables | Status |
 | --- | --- | --- | --- |
-| 1 | Architecture/contracts | Finalize/approve ADR-010; pin `Aether.Physics2D 2.2.0`; create `Engine.Physics` with `BodyType`, `Rigidbody2D`, `BoxCollider2D`, `CircleCollider2D`, `PhysicsSystem` contracts; update docs | Proposed |
-| 2 | Wrapper + sync | Implement adapter around Aether (World per scene, body/fixture creation, component↔body sync, transform Z-rotation mapping, cleanup of removed entities, deterministic ordering) | Proposed |
-| 3 | Tests | Add `Tests/Engine.Physics.Tests` using real Aether backend with tolerances; cover integration, collisions/bounce, rotation, kinematic/static, cleanup, teleport sync, determinism, invalid args | Proposed |
-| 4 | Sandbox demo | Add static floor + dynamic crate driven from `OnFixedUpdate`; keep existing content/input/animation/assets/smoke mode/teardown order | Proposed |
-| 5 | QA | Build 0 warnings, full test run, dependency audit (Aether only in `Engine.Physics`; no third-party types in public API), smoke run, visual check, docs status update | Proposed |
+| 1 | Architecture/contracts | Finalize/approve ADR-010; pin `Aether.Physics2D 2.2.0`; create `Engine.Physics` with `BodyType`, `Rigidbody2D`, `BoxCollider2D`, `CircleCollider2D`, `PhysicsSystem` contracts; update docs | Done |
+| 2 | Wrapper + sync | Implement adapter around Aether (World per scene, body/fixture creation, component↔body sync, transform Z-rotation mapping, cleanup of removed entities, deterministic ordering) | Done |
+| 3 | Tests | Add `Tests/Engine.Physics.Tests` using real Aether backend with tolerances; cover integration, collisions/bounce, rotation, kinematic/static, cleanup, teleport sync, determinism, invalid args | Done |
+| 4 | Sandbox demo | Add static floor + dynamic crate/ball driven from `OnFixedUpdate`; keep existing content/input/animation/assets/smoke mode/teardown order | Done |
+| 5 | QA | Build 0 warnings, full test run, dependency audit (Aether only in `Engine.Physics`; no third-party types in public API), smoke run, visual check, docs status update | Done |
 
 ## 4. Acceptance Criteria
 
@@ -130,16 +133,56 @@ Manual (macOS first, Windows/Linux when available):
 
 | Edge / package | Reason | Status |
 | --- | --- | --- |
-| `Aether.Physics2D 2.2.0` package in `Engine.Physics` | Mature pure-C# 2D physics backend (no native deps) | Proposed (Phase 6) |
-| `Engine.Physics` as separate project | Engine-facing physics components/system + backend wrapper | Proposed (Phase 6) |
-| `Engine.Physics → Engine.Scene` | Components derive from `Component`; system reads/writes `Transform` | Proposed (Phase 6) |
-| `Sandbox.Game → Engine.Physics` | Demo creates bodies/colliders and steps physics | Proposed (Phase 6) |
-| `Tests/Engine.Physics.Tests → Engine.Physics, Engine.Scene` | Unit tests with real Aether backend | Proposed (Phase 6) |
+| `Aether.Physics2D 2.2.0` package in `Engine.Physics` | Mature pure-C# 2D physics backend (no native deps) | Added (Phase 6) |
+| `Engine.Physics` as separate project | Engine-facing physics components/system + backend wrapper | Added (Phase 6) |
+| `Engine.Physics → Engine.Scene` | Components derive from `Component`; system reads/writes `Transform` | Added (Phase 6) |
+| `Sandbox.Game → Engine.Physics` | Demo creates bodies/colliders and steps physics | Added (Phase 6) |
+| `Tests/Engine.Physics.Tests → Engine.Physics, Engine.Scene` | Unit tests with real Aether backend | Added (Phase 6) |
 
 `Engine.Rendering`, `Engine.Animation`, `Engine.Assets`, `Engine.Input`, `Engine.Graphics`, `Engine.Core`
 and `Engine.Runtime` stay physics-free. No other new packages.
 
-## 6. Risks and Notes
+## 6. Delivered (Phase 6)
+
+- Package pinned: `Aether.Physics2D 2.2.0` in `Directory.Packages.props` (pure managed, MS-PL, no
+  native assets); referenced only by `Engine.Physics`.
+- `Engine.Physics` (refs `Engine.Scene`): `BodyType`, `Rigidbody2D`, `BoxCollider2D`,
+  `CircleCollider2D` (validated setters), and `PhysicsSystem` wrapping Aether worlds per scene
+  (lazy body/fixture creation, multi-collider support, Transform XY + Z-rotation sync, component
+  velocity/damping/type sync, per-body gravity force honoring `GravityScale`, stale body cleanup,
+  `Clear(Scene)`, deterministic stepping, idempotent `Dispose`).
+- `Sandbox.Game`: static physics floor + dynamic crate (rotation/tumble) and bouncing ball rendered via
+  `SpriteRenderer`, stepped from `OnFixedUpdate`; existing animated sprite, textured sprite, orbiting
+  quad, colored quads, input and smoke mode preserved.
+- `Tests/Engine.Physics.Tests` (24 tests): component defaults/validation, argument/disposal validation,
+  free fall + Z preservation, `GravityScale = 0`, static/kinematic rules, box resting on floor,
+  restitution bounce, circle/circle and multi-collider contacts, sensor passthrough, rotation sync and
+  fixed rotation, bidirectional Transform/velocity sync, destroyed floor removal, collider-only and
+  rigidbody-only edge cases, `Clear` resync, deterministic identical-scene stepping.
+
+## 7. Verification
+
+Automated (macOS, .NET SDK 10.0.405):
+
+- `dotnet build`: 0 warnings, 0 errors.
+- `dotnet test`: 167 passed, 0 failed (Core 11, Mathematics 4, Scene 24, Rendering 20, Assets 39,
+  Input 12, Animation 33, Physics 24).
+- Sandbox smoke run `--exit-after-frames=60`: exit code 0; 11 entities (including physics floor/crate/
+  ball), textures/spritesheet loaded, ordered teardown, no physics errors.
+- Visual check (macOS window screenshots): title `MyGameEngine Sandbox — 2D Renderer + Input + Assets +
+  Animation + Physics`; floor bar, falling/resting crate and bouncing cyan ball visible alongside the
+  existing animated sprite, textured sprite, orbiting quad and colored quads; crate rotation shown
+  while tumbling.
+- Dependency audit: `Aether.Physics2D` referenced only by `Engine.Physics`; public APIs contain no
+  `nkast.Aether.*` types (all internal conversion); `Engine.Physics` references only `Engine.Scene`;
+  rendering/animation/assets/input/core/runtime stay physics-free; graph acyclic.
+
+Manual / platform checks:
+
+- Input controls remain accepted from Phase 3; Windows/Linux runtime remains unverified.
+- Owner acceptance of Phase 6 is pending.
+
+## 8. Risks and Notes
 
 - **Third-party license:** `Aether.Physics2D` is MS-PL; package metadata is preserved via NuGet and
   the dependency is documented in ADR-010. Version is pinned centrally; upgrading requires build/test
@@ -161,7 +204,7 @@ and `Engine.Runtime` stay physics-free. No other new packages.
 - **NuGet availability:** `Aether.Physics2D 2.2.0` was verified fetchable from NuGet and loadable on
   .NET 10 via a temporary reflection project; the package must be restored normally in CI/dev machines.
 
-## 7. Change Control
+## 9. Change Control
 
 - Introducing `Aether.Physics2D 2.2.0` and the `Engine.Physics` project/edges requires owner approval of
   ADR-010 before implementation.

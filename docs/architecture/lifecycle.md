@@ -51,6 +51,7 @@ Shutdown must be idempotent-safe: a normal close, an exception in the loop, and 
 | Scene entities and components | `Engine.Scene` via composition root | Updated in loop; disposed in step 8 (CPU-side); GPU handles released in step 9. |
 | Input source (`IInputSource`, wraps the Silk input context) | Composition root | Created after window init, advanced by the runtime through `IInputSystem.Update()`; disposed before the window/context is destroyed. |
 | Asset cache, handles and texture assets (`AssetManager`, `AssetHandle<T>`, `TextureAsset`) | Composition root creates `AssetManager`; handle owners release handles; manager owns cached assets | Created after device init; handles disposed before manager, manager disposed before input source/device/window while the context is current. |
+| Physics system/worlds (`PhysicsSystem`) | Application (or composition root) | CPU-only; stepped in `OnFixedUpdate`; `Dispose` clears tracked worlds before the application exits. |
 | Application/game state | Sandbox or game application | Orchestrates the lifecycle; owns the composition root. |
 
 Rules:
@@ -75,7 +76,7 @@ Rules:
 `Engine.Runtime`. Each iteration of the game loop runs in this order:
 
 1. **Event processing** — poll/dispatch window and input events (resize, close, keyboard/mouse), then advance the injected input system exactly once (`IInputSystem.Update()`, Phase 3 / ADR-007) so the frame's fixed and variable updates observe one consistent input snapshot. A close request sets the stop flag; the current frame still completes predictably.
-2. **Fixed update** — advance simulation in fixed increments (`fixedDeltaTime`, e.g. 1/60 s) using an accumulator:
+2. **Fixed update** — advance simulation in fixed increments (`fixedDeltaTime`, e.g. 1/60 s) using an accumulator. Applications invoke fixed-step systems here, for example `PhysicsSystem.Step(scene, dt)` (Phase 6):
    - `accumulator += elapsedTime`
    - while `accumulator >= fixedDeltaTime` and `steps < maxCatchUpSteps`: run fixed update, `accumulator -= fixedDeltaTime`
    - If the catch-up cap is reached, discard or clamp excess accumulator time to avoid a runaway spiral (documented policy in Core).

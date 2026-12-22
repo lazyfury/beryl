@@ -35,7 +35,8 @@ This document is the authoritative description of the project reference graph.
 | `Engine.Input` | *(none yet — uses `System.Numerics` directly)* | — |
 | `Engine.Assets` | `Engine.Graphics` | `StbImageSharp` |
 | `Engine.Animation` | `Engine.Graphics`, `Engine.Rendering`, `Engine.Scene` | — |
-| `Sandbox.Game` | `Engine.Animation`, `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Graphics.OpenGL`, `Engine.Input`, `Engine.Platform`, `Engine.Rendering`, `Engine.Runtime`, `Engine.Scene` | — |
+| `Engine.Physics` | `Engine.Scene` | `Aether.Physics2D` |
+| `Sandbox.Game` | `Engine.Animation`, `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Graphics.OpenGL`, `Engine.Input`, `Engine.Physics`, `Engine.Platform`, `Engine.Rendering`, `Engine.Runtime`, `Engine.Scene` | — |
 | `Tests/Engine.Core.Tests` | `Engine.Core` | xUnit test tooling |
 | `Tests/Engine.Mathematics.Tests` | `Engine.Mathematics` | xUnit test tooling |
 | `Tests/Engine.Scene.Tests` | `Engine.Scene` | xUnit test tooling |
@@ -43,6 +44,7 @@ This document is the authoritative description of the project reference graph.
 | `Tests/Engine.Assets.Tests` | `Engine.Assets`, `Engine.Graphics` | xUnit test tooling |
 | `Tests/Engine.Input.Tests` | `Engine.Input` | xUnit test tooling |
 | `Tests/Engine.Animation.Tests` | `Engine.Animation`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | xUnit test tooling |
+| `Tests/Engine.Physics.Tests` | `Engine.Physics`, `Engine.Scene` | xUnit test tooling |
 
 ### 1.2 Edges intentionally NOT present
 
@@ -55,6 +57,8 @@ This document is the authoritative description of the project reference graph.
 | `Engine.Core` / `Engine.Scene` / `Engine.Rendering` → `Engine.Input` | Lower/simulation/rendering layers stay input-free; the runtime coordinates input. |
 | `Engine.Input` → backends / Silk.NET | Input contracts must stay backend-agnostic; only `Engine.Platform` references `Silk.NET.Input`. |
 | `Engine.Rendering` → `Engine.Animation` | Rendering stays animation-free; animation systems write rendering data one-way. |
+| `Engine.Physics` → Rendering / Core / Platform / OpenGL / Silk.NET | Physics is a CPU simulation module; Aether and all backend types stay internal to `Engine.Physics`. |
+| `Engine.Rendering` / `Engine.Animation` / `Engine.Assets` / `Engine.Input` / `Engine.Core` / `Engine.Runtime` → `Engine.Physics` | Other modules stay physics-free; applications invoke `PhysicsSystem` directly. |
 | `Sandbox.Game` → `Silk.NET.OpenGL` *(directly)* | Game code must not call OpenGL; it only wires backend types. |
 | any → `Sandbox.Game`, `Tests/*` | Leaves of the graph. |
 
@@ -76,9 +80,9 @@ Added only when the corresponding project is created in its milestone:
 | `Engine.Animation` as separate project | Phase 5 — **added** | Sprite animation clips/animator/system (ADR-009) |
 | `Engine.Animation` → `Engine.Scene`, `Engine.Rendering`, `Engine.Graphics` | Phase 5 — **added** | Component base + reads/writes `SpriteRenderer.SourceRegion`; uses `TextureRegion` |
 | `Sandbox.Game` → `Engine.Animation` | Phase 5 — **added** | Demo drives `SpriteAnimationSystem` |
-| `Engine.Physics` as separate project | Phase 6 — **proposed** | 2D physics components/system wrapping Aether.Physics2D 2.2.0 (ADR-010) |
-| `Engine.Physics → Engine.Scene` | Phase 6 — **proposed** | Components derive from `Component`; system uses `Transform` |
-| `Sandbox.Game → Engine.Physics` | Phase 6 — **proposed** | Demo creates bodies/colliders and steps physics in `OnFixedUpdate` |
+| `Engine.Physics` as separate project | Phase 6 — **added** | 2D physics components/system wrapping Aether.Physics2D 2.2.0 (ADR-010) |
+| `Engine.Physics → Engine.Scene` | Phase 6 — **added** | Components derive from `Component`; system uses `Transform` |
+| `Sandbox.Game → Engine.Physics` | Phase 6 — **added** | Demo creates bodies/colliders and steps physics in `OnFixedUpdate` |
 | `Engine.Editor` → `Engine.Runtime`, backends | later | Composition root for the editor |
 
 Before adding any new edge, update this document and verify acyclicity.
@@ -166,14 +170,14 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
 - Asset identity is `(Type, AssetPath)`; no global UUIDs were added (editor GUIDs deferred to the
   serialization/editor phase per ADR-008).
 
-### Phase 6 proposal (2D physics)
+### Phase 6 note (2D physics)
 
-- Proposed new `Engine.Physics` module referencing `Engine.Scene` and the pinned
-  `Aether.Physics2D 2.2.0` package (pure managed, MS-PL, wrapped behind engine types); `Sandbox.Game`
-  and a new `Tests/Engine.Physics.Tests` reference it. `Engine.Rendering`, `Engine.Animation`,
-  `Engine.Assets`, `Engine.Input`, `Engine.Graphics`, `Engine.Core` and `Engine.Runtime` stay
-  physics-free; Aether types never appear in public APIs (ADR-010 / `docs/phase-6-plan.md`, owner
-  approval pending).
+- Created `Engine.Physics` referencing `Engine.Scene` and pinned `Aether.Physics2D 2.2.0` (pure managed,
+  MS-PL, wrapped behind engine types); added `Sandbox.Game → Engine.Physics` and
+  `Tests/Engine.Physics.Tests` (refs Physics, Scene); ADR-010 accepted and implemented.
+- `Engine.Rendering`, `Engine.Animation`, `Engine.Assets`, `Engine.Input`, `Engine.Graphics`,
+  `Engine.Core` and `Engine.Runtime` stay physics-free; no `nkast.Aether.*` types appear in public APIs;
+  no other new packages.
 
 ### Phase 5 note (sprite animation)
 

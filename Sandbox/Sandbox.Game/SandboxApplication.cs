@@ -5,15 +5,17 @@ using Engine.Core;
 using Engine.Graphics;
 using Engine.Input;
 using Engine.Mathematics;
+using Engine.Physics;
 using Engine.Rendering;
 using Engine.Scene;
 
 namespace Sandbox.Game;
 
 /// <summary>
-/// Phase 5 demo application: shows a rotating textured sprite, a spritesheet-animated sprite
-/// driven by <see cref="SpriteAnimationSystem"/>, an orbiting child sprite and static colored quads
-/// rendered through <see cref="Renderer2D"/>; textures are loaded through the shared
+/// Phase 6 demo application: shows a rotating textured sprite, a spritesheet-animated sprite driven
+/// by <see cref="SpriteAnimationSystem"/>, an orbiting child sprite, static colored quads, and a
+/// physics demo (static floor + falling crate and ball) stepped by <see cref="PhysicsSystem"/> inside
+/// <see cref="IApplication.OnFixedUpdate"/>; textures are loaded through the shared
 /// <see cref="AssetManager"/> cache. Supports WASD/arrow-key camera panning, mouse-wheel zoom, and
 /// Escape to request shutdown.
 /// </summary>
@@ -29,6 +31,7 @@ internal sealed class SandboxApplication : IApplication, IDisposable
     private readonly IInputState _input;
     private readonly AssetManager _assets;
     private readonly SpriteAnimationSystem _animationSystem = new();
+    private readonly PhysicsSystem _physicsSystem = new();
     private readonly Renderer2D _renderer;
     private readonly Camera2D _camera = new() { Position = Vector2.Zero, OrthographicSize = 6f };
     private readonly int? _exitAfterFrames;
@@ -130,11 +133,48 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         AddColoredQuad("BlueQuad", new Vector3(-4f, -2.6f, 0f), new Vector2(1.4f, 1.4f), Color.FromBytes(90, 150, 235));
         AddColoredQuad("PurpleQuad", new Vector3(4f, -2.6f, 0f), new Vector2(1.4f, 1.4f), Color.FromBytes(170, 100, 220));
 
+        // Physics demo: static floor plus a dynamic crate and ball (stepped in OnFixedUpdate).
+        var floor = _scene.CreateEntity("PhysicsFloor");
+        floor.Transform.LocalPosition = new Vector3(0f, -5.5f, 0f);
+        var floorSprite = floor.AddComponent<SpriteRenderer>();
+        floorSprite.Size = new Vector2(16f, 0.5f);
+        floorSprite.Color = Color.FromBytes(70, 82, 104);
+        floor.AddComponent<Rigidbody2D>().Type = BodyType.Static;
+        floor.AddComponent<BoxCollider2D>().Size = new Vector2(16f, 0.5f);
+
+        var crate = _scene.CreateEntity("PhysicsCrate");
+        crate.Transform.LocalPosition = new Vector3(5.5f, 4.5f, 0f);
+        var crateSprite = crate.AddComponent<SpriteRenderer>();
+        crateSprite.Size = new Vector2(1.2f, 1.2f);
+        crateSprite.Color = Color.FromBytes(230, 190, 120);
+        var crateBody = crate.AddComponent<Rigidbody2D>();
+        crateBody.AngularVelocity = 0.8f;
+        crateBody.LinearDamping = 0.05f;
+        var crateCollider = crate.AddComponent<BoxCollider2D>();
+        crateCollider.Size = new Vector2(1.2f, 1.2f);
+        crateCollider.Restitution = 0.3f;
+        crateCollider.Friction = 0.6f;
+
+        var ball = _scene.CreateEntity("PhysicsBall");
+        ball.Transform.LocalPosition = new Vector3(-5.5f, 3.5f, 0f);
+        var ballSprite = ball.AddComponent<SpriteRenderer>();
+        ballSprite.Size = new Vector2(1f, 1f);
+        ballSprite.Color = Color.FromBytes(110, 220, 240);
+        ball.AddComponent<Rigidbody2D>();
+        var ballCollider = ball.AddComponent<CircleCollider2D>();
+        ballCollider.Radius = 0.5f;
+        ballCollider.Restitution = 0.6f;
+        ballCollider.Friction = 0.4f;
+
         _logger.LogInformation($"Scene '{_scene.Name}' populated with {_scene.EntityCount} entities.");
     }
 
     /// <inheritdoc />
-    public void OnFixedUpdate(TimeSpan fixedDelta) => _fixedUpdateCount++;
+    public void OnFixedUpdate(TimeSpan fixedDelta)
+    {
+        _fixedUpdateCount++;
+        _physicsSystem.Step(_scene, (float)fixedDelta.TotalSeconds);
+    }
 
     /// <inheritdoc />
     public void OnUpdate(GameTime time)
@@ -208,6 +248,7 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         _spritesheetTextureHandle?.Dispose();
         _spritesheetTextureHandle = null;
 
+        _physicsSystem.Dispose();
         _renderer.Dispose();
     }
 

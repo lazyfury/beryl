@@ -369,21 +369,27 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `SpriteRenderer.SourceRegion`, region-aware `Renderer2D.DrawSprite`, new `Engine.Animation` module
   (`SpriteAnimationFrame`, `SpriteAnimationClip`, `SpriteAnimator`, `SpriteAnimationSystem`), Sandbox
   spritesheet demo (4×64×64 frames); 38 new tests (5 rendering + 33 animation); ADR-009 accepted.
-- Current test totals on macOS dev machine: 143 passed (Core 11, Mathematics 4, Scene 24, Rendering 20,
-  Assets 39, Input 12, Animation 33), build 0 warnings; Sandbox smoke run
-  (`--exit-after-frames=30`) exit code 0; visual animation frames verified via macOS window screenshots.
+- Phase 6 (2D physics): **implemented, owner acceptance pending** — `Engine.Physics` with
+  `BodyType`, `Rigidbody2D`, `BoxCollider2D`, `CircleCollider2D`, `PhysicsSystem` wrapping pinned
+  `Aether.Physics2D 2.2.0` (pure managed, MS-PL; only `Engine.Physics` references it; no Aether types
+  in public APIs); Sandbox physics demo (static floor, dynamic crate/ball) stepped in `OnFixedUpdate`;
+  24 physics tests; ADR-010 accepted.
+- Current test totals on macOS dev machine: 167 passed (Core 11, Mathematics 4, Scene 24, Rendering 20,
+  Assets 39, Input 12, Animation 33, Physics 24), build 0 warnings; Sandbox smoke run
+  (`--exit-after-frames=60`) exit code 0; visual animation/physics verified via macOS window screenshots.
 - Current edges: added in 2B `Engine.Rendering → Engine.Scene`; added in 3 `Engine.Platform →
   Engine.Input`, `Engine.Runtime → Engine.Input`, `Sandbox.Game → Engine.Input`. `Engine.Runtime` still
   has no Scene dependency (composition root owns the Scene). Added in 4 `Engine.Assets → Engine.Graphics`;
   added in 5 `Engine.Animation → Engine.Scene, Engine.Rendering, Engine.Graphics` and
-  `Sandbox.Game → Engine.Animation`. `Engine.Input` and `Engine.Scene` currently have no engine project
-  refs. Only `Engine.Graphics.OpenGL` calls OpenGL; public engine contracts expose no Silk/GL types;
-  `Engine.Core`, `Engine.Scene`, `Engine.Rendering` have no input dependency; `Engine.Rendering` has no
-  Animation dependency; `Engine.Assets` has no Core/Platform/Rendering/Scene or backend dependency.
-- Next: Phase 6 (2D physics via wrapped `Aether.Physics2D 2.2.0`; new package pinned in
-  `Directory.Packages.props`, only `Engine.Physics` references it) is proposed in `docs/phase-6-plan.md`
-  and ADR-010, pending owner approval. Remaining roadmap after that: audio, editor/serialization, 3D
-  renderer.
+  `Sandbox.Game → Engine.Animation`; added in 6 `Engine.Physics → Engine.Scene`, `Sandbox.Game →
+  Engine.Physics`, and `Tests/Engine.Physics.Tests`. `Engine.Input` and `Engine.Scene` currently have no
+  engine project refs. Only `Engine.Graphics.OpenGL` calls OpenGL; public engine contracts expose no
+  Silk/GL types; `Engine.Core`, `Engine.Scene`, `Engine.Rendering` have no input dependency;
+  `Engine.Rendering` has no Animation dependency; `Engine.Assets` has no Core/Platform/Rendering/Scene
+  or backend dependency; `Engine.Physics` references only `Engine.Scene` plus the pinned
+  `Aether.Physics2D 2.2.0` package (MS-PL, wrapped internally; no Aether types in public APIs).
+- Next: owner acceptance of Phase 6, then Phase 7 planning (audio, editor/serialization, 3D renderer
+  as prioritized).
 
 ---
 

@@ -1,8 +1,8 @@
 # ADR-010: 2D Physics Foundations Using a Wrapped Third-Party Backend (Aether.Physics2D)
 
-- **Status:** Proposed
+- **Status:** Accepted (implemented in Phase 6)
 - **Date:** 2026-12-23
-- **Owner approval:** Pending
+- **Owner approval:** Approved
 
 ## Context
 

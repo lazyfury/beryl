@@ -19,6 +19,12 @@
     -->
     <PackageVersion Include="StbImageSharp" Version="2.30.16" />
 
+    <!--
+      2D physics backend (owner-approved in Phase 6). Pure managed, MS-PL.
+      Used only by Engine.Physics; Aether types must never leak into public engine APIs.
+    -->
+    <PackageVersion Include="Aether.Physics2D" Version="2.2.0" />
+
     <!-- Test tooling (baseline produced by the .NET 10 SDK `xunit` template). -->
     <PackageVersion Include="coverlet.collector" Version="6.0.4" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
