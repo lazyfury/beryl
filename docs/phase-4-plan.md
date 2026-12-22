@@ -1,7 +1,7 @@
 # Phase 4 Plan — Asset System: Paths, Cache, Handles, Texture Assets
 
-**Status: Implemented** — automated checks, smoke run and visual rendering verified; owner acceptance
-pending.
+**Status: Accepted** — automated checks, smoke run and visual rendering verified; owner confirmed
+acceptance.
 
 Phase 4 follows Phase 3 (input system + interactive camera, accepted). Phase 2B introduced only a
 minimal `ImageLoader` in `Engine.Assets`; the Sandbox still creates and owns its GPU texture manually.
@@ -158,7 +158,7 @@ Manual / platform checks:
 
 - Input controls remain accepted from Phase 3; re-run the Sandbox window for manual pan/zoom/Escape if
   desired. Windows/Linux runtime execution remains unverified.
-- Owner acceptance of Phase 4 is pending.
+- Owner confirmed acceptance of Phase 4.
 
 ## 8. Risks and Notes
 

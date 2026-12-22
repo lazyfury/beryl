@@ -67,7 +67,8 @@ Dependency direction is always downward (or sideways within the same layer when 
 | `Engine.Scene` | Scene, Entity, Component, Transform, component lifecycle. | Implemented (Milestone 2A) |
 | `Engine.Assets` | Asset loading, paths, handles, cache, texture assets, lifetime. | Implemented (Phase 4: paths, reference-counted cache/handles, texture assets) |
 | `Engine.Input` | Backend-agnostic input contracts and deterministic frame-state logic (`InputSystem`). | Implemented (Phase 3) |
-| `Engine.Audio` / `Engine.Physics` / `Engine.Animation` | Domain systems. | Future |
+| `Engine.Animation` | Sprite animation clips, animator component, animation system. | Proposed (Phase 5) |
+| `Engine.Audio` / `Engine.Physics` | Domain systems. | Future |
 | `Editor/Engine.Editor` | Scene editor. | Future |
 
 ## 4. Key Boundaries
@@ -123,7 +124,8 @@ Simulation correctness must never depend on rendering frame rate.
 | [ADR-005](decisions/ADR-005-scene-object-model.md) | Scene object model and Transform hierarchy |
 | [ADR-006](decisions/ADR-006-rendering-2d-pipeline.md) | 2D rendering pipeline and graphics resource contracts |
 | [ADR-007](decisions/ADR-007-input-abstraction.md) | Input abstraction and frame-phase integration |
-| [ADR-008](decisions/ADR-008-asset-system.md) | Asset paths, cache/handles, and texture assets (proposed) |
+| [ADR-008](decisions/ADR-008-asset-system.md) | Asset paths, cache/handles, and texture assets |
+| [ADR-009](decisions/ADR-009-sprite-animation.md) | Sprite animation, texture regions, and animation system placement (proposed) |
 
 New significant decisions require a new ADR under `docs/architecture/decisions/` and owner approval before implementation.
 
@@ -142,6 +144,7 @@ were untouched. Phase 4 is **implemented** (asset paths, reference-counted cache
 assets; see `docs/phase-4-plan.md` and ADR-008): `AssetPath`, `IAssetLoader<T>`, `AssetHandle<T>`,
 `AssetManager`, `TextureAsset`, `TextureLoader`, `Engine.Assets → Engine.Graphics` edge, Sandbox
 wired through the asset manager; 105 tests pass, build 0 warnings, smoke run and visual rendering
-verified. Owner acceptance is pending. Asset identity remains path-based; editor-style UUIDs are
-deferred to the serialization/editor phase. Remaining roadmap items (animation, audio, physics, editor,
-3D renderer) follow. See `README.md` for the roadmap.
+verified and owner-accepted. Asset identity remains path-based; editor-style UUIDs are deferred to the
+serialization/editor phase. Phase 5 (sprite animation system + texture regions) is **proposed** in
+`docs/phase-5-plan.md` and ADR-009, pending owner approval. Remaining roadmap items (audio, physics,
+editor, 3D renderer) follow. See `README.md` for the roadmap.

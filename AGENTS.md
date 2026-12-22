@@ -360,7 +360,7 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `IPlatformWindow.CreateInputSource()`, runtime input advance hook in `ProcessEvents()`, Sandbox
   WASD/arrow pan + wheel zoom + Escape; 12 input tests; ADR-007 accepted and owner-accepted after
   manual interactive verification.
-- Phase 4 (asset system): **implemented, owner acceptance pending** — `Engine.Assets` gained
+- Phase 4 (asset system): **accepted** — `Engine.Assets` gained
   `AssetPath`, `IAssetLoader<T>`, `AssetHandle<T>`, `AssetManager` (reference-counted cache, deterministic
   disposal), `TextureAsset`, `TextureLoader`; `Engine.Assets → Engine.Graphics` edge added; Sandbox
   loads its sprite through the asset manager; 34 new asset tests; ADR-008 accepted. Path-based identity
@@ -375,8 +375,9 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   calls OpenGL; public engine contracts expose no Silk/GL types; `Engine.Core`, `Engine.Scene`,
   `Engine.Rendering` have no input dependency; `Engine.Assets` has no Core/Platform/Rendering/Scene or
   backend dependency.
-- Next: owner acceptance of Phase 4, then Phase 5 planning (animation, audio, physics, editor, 3D
-  renderer as prioritized).
+- Next: Phase 5 (sprite animation system and texture regions) is proposed in `docs/phase-5-plan.md`
+  and ADR-009, pending owner approval. Remaining roadmap after that: audio, physics, editor, 3D
+  renderer.
 
 ---
 

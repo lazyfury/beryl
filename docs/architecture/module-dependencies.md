@@ -70,6 +70,9 @@ Added only when the corresponding project is created in its milestone:
 | `Engine.Platform` → `Engine.Input` | Phase 3 — **added** | Platform implements `SilkInputSource` exposed via `IPlatformWindow.CreateInputSource()` |
 | `Engine.Runtime` → `Engine.Input` | Phase 3 — **added** | Runtime advances the injected input system after event processing |
 | `Sandbox.Game` → `Engine.Input` | Phase 3 — **added** | Composition root owns the input source/system and shares `IInputState` with the app |
+| `Engine.Animation` as separate project | Phase 5 — **proposed** | Sprite animation clips/animator/system (ADR-009) |
+| `Engine.Animation` → `Engine.Scene`, `Engine.Rendering`, `Engine.Graphics` | Phase 5 — **proposed** | Component base + reads/writes `SpriteRenderer.SourceRegion`; uses `TextureRegion` |
+| `Sandbox.Game` → `Engine.Animation` | Phase 5 — **proposed** | Demo drives `SpriteAnimationSystem` |
 | `Engine.Editor` → `Engine.Runtime`, backends | later | Composition root for the editor |
 
 Before adding any new edge, update this document and verify acyclicity.
@@ -156,6 +159,13 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
   reference `Engine.Graphics` only.
 - Asset identity is `(Type, AssetPath)`; no global UUIDs were added (editor GUIDs deferred to the
   serialization/editor phase per ADR-008).
+
+### Phase 5 proposal (sprite animation)
+
+- Proposed new `Engine.Animation` module with edges to `Engine.Scene`, `Engine.Rendering` and
+  `Engine.Graphics`; `Engine.Rendering` must not reference `Engine.Animation`; `Engine.Scene`,
+  `Engine.Core`, `Engine.Input`, `Engine.Assets`, `Engine.Graphics` stay animation-free; no new packages
+  (ADR-009 / `docs/phase-5-plan.md`, owner approval pending).
 
 ## 7. Package Version Policy
 
