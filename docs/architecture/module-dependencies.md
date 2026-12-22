@@ -76,7 +76,7 @@ Added only when the corresponding project is created in its milestone:
 | `Engine.Animation` as separate project | Phase 5 — **added** | Sprite animation clips/animator/system (ADR-009) |
 | `Engine.Animation` → `Engine.Scene`, `Engine.Rendering`, `Engine.Graphics` | Phase 5 — **added** | Component base + reads/writes `SpriteRenderer.SourceRegion`; uses `TextureRegion` |
 | `Sandbox.Game` → `Engine.Animation` | Phase 5 — **added** | Demo drives `SpriteAnimationSystem` |
-| `Engine.Physics` as separate project | Phase 6 — **proposed** | 2D physics components/system (ADR-010) |
+| `Engine.Physics` as separate project | Phase 6 — **proposed** | 2D physics components/system wrapping Aether.Physics2D 2.2.0 (ADR-010) |
 | `Engine.Physics → Engine.Scene` | Phase 6 — **proposed** | Components derive from `Component`; system uses `Transform` |
 | `Sandbox.Game → Engine.Physics` | Phase 6 — **proposed** | Demo creates bodies/colliders and steps physics in `OnFixedUpdate` |
 | `Engine.Editor` → `Engine.Runtime`, backends | later | Composition root for the editor |
@@ -168,10 +168,12 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
 
 ### Phase 6 proposal (2D physics)
 
-- Proposed new `Engine.Physics` module referencing only `Engine.Scene`; `Sandbox.Game` and a new
-  `Tests/Engine.Physics.Tests` reference it. `Engine.Rendering`, `Engine.Animation`, `Engine.Assets`,
-  `Engine.Input`, `Engine.Graphics`, `Engine.Core` and `Engine.Runtime` stay physics-free; no new packages
-  (ADR-010 / `docs/phase-6-plan.md`, owner approval pending).
+- Proposed new `Engine.Physics` module referencing `Engine.Scene` and the pinned
+  `Aether.Physics2D 2.2.0` package (pure managed, MS-PL, wrapped behind engine types); `Sandbox.Game`
+  and a new `Tests/Engine.Physics.Tests` reference it. `Engine.Rendering`, `Engine.Animation`,
+  `Engine.Assets`, `Engine.Input`, `Engine.Graphics`, `Engine.Core` and `Engine.Runtime` stay
+  physics-free; Aether types never appear in public APIs (ADR-010 / `docs/phase-6-plan.md`, owner
+  approval pending).
 
 ### Phase 5 note (sprite animation)
 

@@ -380,8 +380,10 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   refs. Only `Engine.Graphics.OpenGL` calls OpenGL; public engine contracts expose no Silk/GL types;
   `Engine.Core`, `Engine.Scene`, `Engine.Rendering` have no input dependency; `Engine.Rendering` has no
   Animation dependency; `Engine.Assets` has no Core/Platform/Rendering/Scene or backend dependency.
-- Next: Phase 6 (2D physics foundations) is proposed in `docs/phase-6-plan.md` and ADR-010, pending
-  owner approval. Remaining roadmap after that: audio, editor/serialization, 3D renderer.
+- Next: Phase 6 (2D physics via wrapped `Aether.Physics2D 2.2.0`; new package pinned in
+  `Directory.Packages.props`, only `Engine.Physics` references it) is proposed in `docs/phase-6-plan.md`
+  and ADR-010, pending owner approval. Remaining roadmap after that: audio, editor/serialization, 3D
+  renderer.
 
 ---
 

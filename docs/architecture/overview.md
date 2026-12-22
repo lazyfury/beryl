@@ -68,7 +68,7 @@ Dependency direction is always downward (or sideways within the same layer when 
 | `Engine.Assets` | Asset loading, paths, handles, cache, texture assets, lifetime. | Implemented (Phase 4: paths, reference-counted cache/handles, texture assets) |
 | `Engine.Input` | Backend-agnostic input contracts and deterministic frame-state logic (`InputSystem`). | Implemented (Phase 3) |
 | `Engine.Animation` | Sprite animation clips, animator component, animation system. | Implemented (Phase 5) |
-| `Engine.Physics` | 2D rigidbodies, colliders, collision detection and impulse resolution. | Proposed (Phase 6) |
+| `Engine.Physics` | 2D rigidbodies/colliders and `PhysicsSystem` wrapping Aether.Physics2D. | Proposed (Phase 6) |
 | `Engine.Audio` | Audio playback. | Future |
 | `Editor/Engine.Editor` | Scene editor. | Future |
 
@@ -152,5 +152,5 @@ serialization/editor phase. Phase 5 is **implemented** (sprite animation system 
 `Renderer2D.DrawSprite`, `Engine.Animation` (`SpriteAnimationFrame`, `SpriteAnimationClip`,
 `SpriteAnimator`, `SpriteAnimationSystem`), Sandbox spritesheet demo; 143 tests pass, build 0 warnings,
 run + visual animation verified and owner-accepted. Phase 6 (2D physics foundations) is **proposed** in
-`docs/phase-6-plan.md` and ADR-010, pending owner approval. Remaining roadmap items (audio,
+`docs/phase-6-plan.md` and ADR-010 (wrapped Aether.Physics2D 2.2.0 backend), pending owner approval. Remaining roadmap items (audio,
 editor/serialization, 3D renderer) follow. See `README.md` for the roadmap.

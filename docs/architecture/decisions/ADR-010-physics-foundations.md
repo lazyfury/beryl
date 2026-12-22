@@ -1,4 +1,4 @@
-# ADR-010: 2D Physics Foundations — Components, System Placement, and Solver Scope
+# ADR-010: 2D Physics Foundations Using a Wrapped Third-Party Backend (Aether.Physics2D)
 
 - **Status:** Proposed
 - **Date:** 2026-12-23
@@ -6,94 +6,116 @@
 
 ## Context
 
-The engine has scene/component/transform infrastructure, a 2D renderer, input, assets and a
-deterministic sprite animation system. The next planned domain system is 2D physics. AGENTS.md requires
-component-based architecture (components hold data; systems own processing), fixed-timestep simulation
-independent of rendering FPS, deterministic and testable logic, explicit module boundaries and acyclic
-project references. Adding a third-party physics library or an audio backend would introduce new native
-dependencies; no new packages are needed for a pure C# 2D physics foundation.
+The engine has scene/component/transform infrastructure, a 2D renderer, input, assets and deterministic
+sprite animation. 2D physics is the next domain system. The project rules require component-based
+architecture (components data; systems processing), fixed-timestep simulation independent of rendering
+FPS, deterministic/testable logic, explicit module boundaries and acyclic references, and avoiding
+unnecessary third-party packages. The owner has directed that physics should reuse a recommended
+third-party library rather than implementing a solver from scratch.
+
+NuGet candidates were evaluated (checked against NuGet metadata and loadable on .NET 10):
+
+- **Aether.Physics2D 2.2.0** — pure C#, no native dependencies, `net8.0` library compatible with
+  `net10.0`, MS-PL, no package dependencies, 160k+ downloads; Farseer-lineage engine with CCD,
+  friction/restitution, circles/polygons/chains, joints, sleeping, AABB/ray queries, callbacks.
+  Simple `World`/`Body`/`Fixture` API. Chosen.
+- **Box2D.NET 3.1.654** — pure C# port of Box2D v3, targets `net10.0`, MIT/Box2D lineage, actively
+  maintained; lower-level lowercase API (`B2World`, `B2BodyDef`, `B2ShapeDef`, handlers) and less C#
+  documentation. Viable alternative; same facade design would apply.
+- **HughPH.Box2D** — C# bindings to native Box2D 3.2; brings native `runtimes/` libraries and an extra
+  `JetBrains.Annotations` dependency. Rejected for added native deployment complexity.
+- **Box2D.NetStandard** — alpha versions only. Rejected.
+- **Box2DSharp** — old 0.6.0 release, low activity. Rejected.
 
 ## Problem
 
-Where should physics components and processing live, how should physics be scheduled relative to the
-game loop, and what solver scope is appropriate for the first iteration without overengineering?
+How should a third-party 2D physics engine be integrated without leaking its types into engine/game
+APIs, while preserving the component/system model, fixed-step scheduling and deterministic tests? And
+what features should the first physics milestone expose?
 
 ## Considered alternatives
 
-**A. Integrate a third-party 2D physics engine (Box2D/Farseer).** Robust full-featured solver, but hides
-the internals the project aims to learn, adds dependencies and 1D/2D-specific APIs, and complicates
-deterministic scene integration. Rejected for Phase 6.
+**A. Hand-written 2D physics in `Engine.Physics`.** Educational, no dependencies, but the owner
+explicitly prefers a proven library; full feature parity (CCD, stable stacking, joints, rotation)
+would take significant effort. Rejected.
 
-**B. Put physics components/system in `Engine.Scene` or `Engine.Rendering`.** Fewer projects, but mixes
-domain systems into the scene container/rendering and breaks the layering/roadmap (`Engine.Physics`
-planned as a separate module). Rejected.
+**B. Expose Aether.Physics2D types directly to game code.** No wrapper effort, but leaks third-party
+types into engine/game API, couples scene/components and tests to Aether, and makes a future backend
+swap breaking. Rejected.
 
-**C. New `Engine.Physics` module with data-only components and an application-stepped `PhysicsSystem`
-(chosen).** Mirrors `Engine.Animation`: components (`Rigidbody2D`, `BoxCollider2D`, `CircleCollider2D`)
-derive from `Component` (edge `Physics → Scene`), and `PhysicsSystem.Step(scene, fixedDelta)` integrates
-and resolves collisions deterministically. No rendering/core/backend dependencies; fully unit-testable.
+**C. Wrap Aether.Physics2D behind engine-owned components and `PhysicsSystem` (chosen).** Game code
+uses `Rigidbody2D`/`BoxCollider2D`/`CircleCollider2D` and `PhysicsSystem.Step(scene, dt)`; all Aether
+types/conversions stay internal to `Engine.Physics`. Provides full solver quality with a small,
+stable, backend-agnostic API and deterministic CPU-only tests.
 
-**D. Stateless utility functions operating on arrays (no components).** Fast/data-oriented but
-inconsistent with the current component-based scene UX and requires boilerplate at call sites. Rejected.
+**D. Put physics in `Engine.Scene`/`Engine.Rendering`.** Violates layering/roadmap. Rejected.
 
 ## Decision
 
-1. **Module placement.** Create `Engine.Physics` referencing only `Engine.Scene` (uses
-   `System.Numerics.Vector2`/`Vector3` directly). No `Engine.Core`, `Engine.Rendering`,
-   `Engine.Graphics`, `Engine.Platform` or OpenGL/Silk dependencies; no new packages. Add
-   `Sandbox.Game → Engine.Physics` for the demo and `Tests/Engine.Physics.Tests → Engine.Physics,
-   Engine.Scene`.
-2. **Components (passive data).**
+1. **Package.** Add pinned `Aether.Physics2D` `2.2.0` to `Directory.Packages.props`; reference it only
+   from `Engine.Physics`. License MS-PL is recorded here; upgrading requires cross-platform build/test
+   and adapter review. No other new packages.
+2. **Module placement.** New `Engine.Physics` references only `Engine.Scene` (plus the Aether package);
+   add `Sandbox.Game → Engine.Physics` and `Tests/Engine.Physics.Tests → Engine.Physics, Engine.Scene`.
+   `Engine.Rendering`, `Engine.Animation`, `Engine.Assets`, `Engine.Input`, `Engine.Graphics`,
+   `Engine.Core` and `Engine.Runtime` remain physics-free. Public APIs expose only
+   `System.Numerics`/engine types, never `nkast.Aether.*` types.
+3. **Components (passive data).**
    - `BodyType { Static, Dynamic, Kinematic }`.
-   - `Rigidbody2D : Component` — `Type` (default `Dynamic`), `Mass` (`> 0`, default 1), `Velocity`
-     (`Vector2`, default zero), `GravityScale` (finite float, default 1), `Restitution` (`[0, 1]`,
-     default 0); mutating setters validate and throw `ArgumentOutOfRangeException` on invalid values.
-   - `BoxCollider2D : Component` — `Size` (each component `> 0`, default `(1, 1)`), `Offset` (default
-     zero).
-   - `CircleCollider2D : Component` — `Radius` (`> 0`, default 0.5), `Offset` (default zero).
-   - Components never drive the loop; they hold configuration/state only.
-3. **`PhysicsSystem`.** Holds `Gravity` (`Vector2`, default `(0, -9.81)`); `Step(Scene scene,
-   float fixedDeltaSeconds)` validates arguments (null scene → `ArgumentNullException`; delta must be
-   finite and `> 0` → `ArgumentOutOfRangeException`), clears the previous step's contacts, then:
-   1. integrates dynamic velocities (`Velocity += Gravity * GravityScale * dt`) and positions
-      (`Transform.LocalPosition.xy += Velocity * dt`, preserving Z) for dynamic bodies; kinematic
-      bodies move by velocity only; static bodies do not move;
-   2. detects overlapping collider pairs in deterministic order (`Scene.Entities` insertion order,
-      pairs `i < j`; first `BoxCollider2D` else first `CircleCollider2D` per entity) using AABB
-      box-box, circle-circle, and box-circle tests;
-   3. appends a `Contact(Entity A, Entity B, Vector2 Normal, float Penetration)` for every overlap,
-      with `Normal` pointing from A toward B and `Penetration > 0`;
-   4. resolves contacts where at least one body is dynamic: impulse `j = -(1 + e) * v_n /
-      (invMassA + invMassB)` only when `v_n < 0` (approaching), with `e = max(restitutionA,
-      restitutionB)`; then positional correction splitting penetration by inverse mass (static and
-      kinematic bodies have inverse mass 0; no correction when both are non-dynamic).
-   Exposes `IReadOnlyList<Contact> Contacts` for the most recent step.
-4. **Transform assumptions.** Physics operates on `Transform.LocalPosition` XY and treats collider
-   sizes/radii/offsets as world-space geometry; entities are expected at scene root with identity
-   rotation/scale in Phase 6. No parent/rotation/scale transform handling; no validation error is
-   required yet (documented limitation).
+   - `Rigidbody2D : Component` — `Type` (default `Dynamic`), `LinearVelocity` (`Vector2`, default
+     zero), `AngularVelocity` (radians/s, default 0), `LinearDamping` (`>= 0`, default 0),
+     `AngularDamping` (`>= 0`, default 0), `GravityScale` (finite, default 1), `FixedRotation`
+     (default false), `IsBullet` (default false); setters validate and throw
+     `ArgumentOutOfRangeException` for invalid values.
+   - `BoxCollider2D : Component` — `Size` (both `> 0`, default `(1, 1)`), `Offset` (default zero),
+     `Density` (`>= 0`, default 1), `Friction` (`>= 0`, default 0.5), `Restitution` (`[0, 1]`,
+     default 0), `IsSensor` (default false).
+   - `CircleCollider2D : Component` — `Radius` (`> 0`, default 0.5), `Offset`, `Density`, `Friction`,
+     `Restitution`, `IsSensor` (same defaults/validation).
+   - Multiple collider components on one entity are supported (one fixture per collider); a
+     `Rigidbody2D` is required for an entity to participate physically.
+4. **`PhysicsSystem`.** Owns per-scene Aether worlds/bodies; `Gravity` (`Vector2`, default
+   `(0, -9.81)`); `Step(Scene scene, float fixedDeltaSeconds)` validates arguments (null scene →
+   `ArgumentNullException`; delta must be finite and `> 0` → `ArgumentOutOfRangeException`), then:
+   - lazily creates a world/body for live entities with `Rigidbody2D`, creating one fixture per
+     collider component (`CreateRectangle(width, height, density, offset)` or
+     `CreateCircle(radius, density, offset)`, applying friction/restitution/isSensor);
+   - removes bodies for entities that were destroyed or removed from the scene;
+   - synchronizes component/Transform state into bodies (`Transform.LocalPosition` XY, Z-rotation via
+     `Quaternion` ↔ radians, type, velocities, damping, gravity scale, fixed-rotation, bullet);
+   - steps the world with `fixedDeltaSeconds`;
+   - writes body position (XYZ with Transform Z preserved), Z-rotation, linear/angular velocity back
+     to `Transform`/`Rigidbody2D` for dynamic/kinematic bodies.
+   `Dispose()` clears all tracked worlds idempotently; stepping after disposal throws
+   `ObjectDisposedException`. Optionally `Clear(Scene)` removes a scene's tracked state (wave 1
+   finalizes naming).
 5. **Scheduling.** Applications call `PhysicsSystem.Step(scene, fixedDelta)` in `OnFixedUpdate` using
-   the loop's fixed delta; the runtime does not reference `Engine.Physics` in Phase 6. This preserves
-   fixed-timestep determinism and the application-driven system model used by animation.
-6. **Solver scope.** Linear motion only: gravity, velocity integration, impulse response with
-   restitution, positional correction. Explicitly out of scope: angular motion, friction, joints,
-   continuous collision detection, sleeping/islands, broadphase acceleration, triggers/events,
-   raycasting, 3D physics, editor gizmos. Contacts are exposed for diagnostics/tests rather than an
-   event system.
-7. **Sandbox demo.** Add a static floor collider (with colored sprite) and one dynamic collider entity
-   (with colored sprite) stepped from `OnFixedUpdate`; keep all Phase 2–5 scene content, input,
-   animation, asset loading, smoke mode and teardown order intact.
+   the fixed timestep. The runtime does not reference `Engine.Physics` in Phase 6.
+6. **Transform/sync assumptions.** Physics uses root `Transform.LocalPosition` XY and Z-axis rotation;
+   Z position is preserved and scale/parent hierarchy are not propagated to physics (documented
+   limitation). Collider geometry is in world units.
+7. **Scope of wrapper.** Rigid-body dynamics, collision response, damping, gravity scale, sensors flag
+   and CCD bullet flag are exposed. Aether contact callbacks/events, collision filtering, joints,
+   raycasts, character controllers, editor gizmos and 3D physics are not wrapped in Phase 6; they can
+   be added behind the facade later without breaking game-facing APIs.
+8. **Lifecycle/creation semantics.** Bodies/fixtures are created on first `Step` where the entity is
+   seen; changing collider shape/creation properties after that is not rebuilt in Phase 6 (documented;
+   recreate entity or `Clear(scene)`). Component velocity/type transforms are synchronized each step.
+9. **Sandbox demo.** Add a static floor body and a dynamic crate body rendered with existing
+   `SpriteRenderer`s, stepped from `OnFixedUpdate`; keep existing content, input, animation, assets,
+   smoke mode and teardown order intact.
+10. **Audio deferred.** Audio still requires a new native backend/package and device verification; it
+    will be planned separately.
 
 ## Consequences
 
-- Physics is deterministic, dependency-free, fast to build/test, and easy to reason about; components
-  integrate with the existing scene/transform model and sprites.
-- `Engine.Physics → Engine.Scene` keeps physics below rendering/animation and above scene; graph stays
-  acyclic and no GL/Silk types leak.
-- The naive O(n²) broadphase and single-pass sequential impulse solver are sufficient for small demos
-  but not for large stacks/high speeds; tunneling/jitter are documented limitations to address in a
-  later physics iteration (broadphase, iterations, friction, rotation).
-- Runtime remains free of a physics dependency; a future scene system scheduler can own stepping
-  without changing the public components/system, but Phase 6 applications invoke `Step` themselves.
-- Audio remains a separate future phase because it requires a new native backend package and platform
-  device verification, which is outside this approval.
+- Game code gets a compact, engine-native 2D physics API with full library solver quality (rotation,
+  stacked stability, friction/restitution, CCD toggle) without writing or maintaining a solver.
+- Third-party dependency footprint is confined to `Engine.Physics`; public contracts stay
+  backend-agnostic, and a future switch (e.g., to `Box2D.NET`) only touches the adapter internals.
+- Tests run on CPU without a window/GPU; iterative solver results require tolerances, and cross-platform
+  bit-exactness is not guaranteed.
+- Packaging/licensing: `Aether.Physics2D` 2.2.0 is pure managed (no native runtimes), MS-PL; the
+  version is pinned centrally. NuGet restore must fetch it on each machine/CI.
+- Transform hierarchy/scale, physics contact events, joints/queries and late collider edits remain
+  limitations/next steps; documented so callers are not surprised.

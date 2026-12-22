@@ -125,7 +125,7 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 | 3 | Input system and interactive camera | Accepted on macOS (`docs/phase-3-plan.md`, ADR-007) |
 | 4 | Asset system: paths, reference-counted cache/handles, texture assets | Accepted (`docs/phase-4-plan.md`, ADR-008) |
 | 5 | Sprite animation system and texture regions | Accepted (`docs/phase-5-plan.md`, ADR-009) |
-| 6 | 2D physics foundations: rigidbody, colliders, collision detection/resolution | Plan proposed (`docs/phase-6-plan.md`, ADR-010) |
+| 6 | 2D physics via wrapped Aether.Physics2D: rigidbody, colliders, `PhysicsSystem` | Plan proposed (`docs/phase-6-plan.md`, ADR-010) |
 | 7+ | Audio, editor/serialization, 3D renderer | Planned |
 
 Milestone 1 is accepted only when the Sandbox builds, opens a window with an OpenGL 3.3 Core context, renders a configurable clear color through a controlled game loop, and shuts down deterministically.
