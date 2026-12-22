@@ -1,8 +1,8 @@
 # ADR-015: UI System — Retained Tree, Screen-Relative Viewports, Input and Clipping
 
-- **Status:** Proposed
+- **Status:** Accepted (implemented in Phase 10)
 - **Date:** 2026-12-23
-- **Owner approval:** Pending
+- **Owner approval:** Approved
 
 ## Context
 
@@ -67,8 +67,10 @@ custom game UI. Rejected for this milestone.
    spacing), `UIButton` (panel/label states Normal/Hover/Pressed and `Clicked` event). Layout resolves
    top-down in tree order; no auto-layout stacks/grids/scroll views in this milestone.
 5. **Rendering.** Additive `Renderer2D.BeginScreen(float viewportWidth, float viewportHeight)`
-   establishes a top-left logical-pixel orthographic projection (+X right, +Y down); UI panels/labels
-   render as textured/colored quads and text quads through `Renderer2D` (same batch/shader/blending).
+   establishes an orthographic logical-pixel projection (1 unit = 1 logical pixel, bottom-left origin,
+   +Y up); the UI renderer/text layer converts top-left/+Y-down layout rectangles into that space.
+   UI panels/labels render as textured/colored quads and text quads through `Renderer2D` (same
+   batch/shader/blending).
    Additive `IGraphicsDevice.SetScissor(int x, int y, int width, int height)` / `ResetScissor()` in
    framebuffer pixels (top-left origin contract; OpenGL converts to bottom-left and enables/disables
    `GL_SCISSOR_TEST`); OpenGL backend implements it; test fakes updated.

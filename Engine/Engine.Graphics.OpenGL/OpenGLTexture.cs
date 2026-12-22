@@ -111,6 +111,50 @@ internal sealed class OpenGLTexture : ITexture
         _gl.BindTexture(TextureTarget.Texture2D, _handle);
     }
 
+    public void UpdateRegion(int x, int y, int width, int height, ReadOnlyMemory<byte> pixels)
+    {
+        ObjectDisposedException.ThrowIf(_handle == 0, this);
+
+        if (x < 0 || y < 0 || width <= 0 || height <= 0 ||
+            x + width > Width || y + height > Height)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(x),
+                $"Update region ({x},{y} {width}x{height}) exceeds texture bounds {Width}x{Height}.");
+        }
+
+        var expected = checked(width * height * 4);
+
+        if (pixels.Length != expected)
+        {
+            throw new ArgumentException(
+                $"Pixel data length {pixels.Length} does not match expected {expected} bytes for {width}x{height} RGBA8.",
+                nameof(pixels));
+        }
+
+        _gl.BindTexture(TextureTarget.Texture2D, _handle);
+
+        try
+        {
+            var span = pixels.Span;
+            ref var firstByte = ref MemoryMarshal.GetReference(span);
+            _gl.TexSubImage2D<byte>(
+                TextureTarget.Texture2D,
+                0,
+                x,
+                y,
+                (uint)width,
+                (uint)height,
+                PixelFormat.Rgba,
+                PixelType.UnsignedByte,
+                ref firstByte);
+        }
+        finally
+        {
+            _gl.BindTexture(TextureTarget.Texture2D, 0);
+        }
+    }
+
     public void Dispose()
     {
         var handle = _handle;

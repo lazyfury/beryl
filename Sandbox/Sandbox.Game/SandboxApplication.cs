@@ -23,6 +23,7 @@ internal sealed class SandboxApplication : IApplication, IDisposable
     private const float ZoomStepPerScrollUnit = 0.5f;
     private const float PanSpeedFactor = 0.75f;
 
+    private readonly IGraphicsDevice _device;
     private readonly ILogger _logger;
     private readonly IInputState _input;
     private readonly AssetManager _assets;
@@ -65,6 +66,7 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         ArgumentNullException.ThrowIfNull(viewportSizeProvider);
         ArgumentNullException.ThrowIfNull(logger);
 
+        _device = device;
         _demo = demo;
         _input = input;
         _assets = assets;
@@ -83,7 +85,7 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         _logger.LogInformation($"Demo: {_demo.Name}");
         _logger.LogInformation($"Controls: {_demo.Controls}");
 
-        _demo.Initialize(_assets, _audioDevice, _logger);
+        _demo.Initialize(_assets, _audioDevice, _device, _logger);
 
         _logger.LogInformation($"Scene '{_demo.Scene.Name}' populated with {_demo.Scene.EntityCount} entities.");
     }
@@ -144,7 +146,11 @@ internal sealed class SandboxApplication : IApplication, IDisposable
             }
         }
 
+        _demo.OnRenderWorld(_renderer);
         _renderer.End();
+
+        var viewportSize = _viewportSizeProvider();
+        _demo.OnRenderScreen(_renderer, viewportSize);
         _demo.OnRenderComplete(_renderer.Stats);
     }
 

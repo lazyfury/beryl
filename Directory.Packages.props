@@ -26,6 +26,12 @@
     <PackageVersion Include="StbImageSharp" Version="2.30.16" />
 
     <!--
+      TrueType font parsing/rasterization (owner-approved in Phase 10). Pure managed,
+      Unlicense OR MIT. Used only by Engine.Text; StbTrueTypeSharp types stay internal.
+    -->
+    <PackageVersion Include="StbTrueTypeSharp" Version="1.26.13" />
+
+    <!--
       2D physics backend (owner-approved in Phase 6). Pure managed, MS-PL.
       Used only by Engine.Physics; Aether types must never leak into public engine APIs.
     -->

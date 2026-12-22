@@ -47,7 +47,7 @@ internal sealed class PhysicsPlaygroundDemo : IDemo
 
     public bool EnableFreeCamera => false;
 
-    public void Initialize(AssetManager assets, IAudioDevice? audioDevice, ILogger logger)
+    public void Initialize(AssetManager assets, IAudioDevice? audioDevice, IGraphicsDevice device, ILogger logger)
     {
         _logger = logger;
 
@@ -163,6 +163,14 @@ internal sealed class PhysicsPlaygroundDemo : IDemo
         }
 
         DespawnFallenBodies();
+    }
+
+    public void OnRenderWorld(Renderer2D renderer)
+    {
+    }
+
+    public void OnRenderScreen(Renderer2D renderer, Vector2 viewportSize)
+    {
     }
 
     public void OnRenderComplete(Renderer2DStats stats)

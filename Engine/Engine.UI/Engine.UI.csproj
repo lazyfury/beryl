@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Engine.UI provides a retained screen-space UI tree, screen-relative anchored viewports,
+    panels/labels/buttons, rendering through Renderer2D/TextRenderer and pointer input routing.
+    Engine.UI must not reference Engine.Scene or graphics backends.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Engine.Core\Engine.Core.csproj" />
+    <ProjectReference Include="..\Engine.Graphics\Engine.Graphics.csproj" />
+    <ProjectReference Include="..\Engine.Input\Engine.Input.csproj" />
+    <ProjectReference Include="..\Engine.Mathematics\Engine.Mathematics.csproj" />
+    <ProjectReference Include="..\Engine.Rendering\Engine.Rendering.csproj" />
+    <ProjectReference Include="..\Engine.Text\Engine.Text.csproj" />
+  </ItemGroup>
+
+</Project>

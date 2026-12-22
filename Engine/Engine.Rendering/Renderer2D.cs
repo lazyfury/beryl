@@ -153,6 +153,62 @@ public sealed class Renderer2D : IDisposable
     }
 
     /// <summary>
+    /// Begins a screen-space draw pass using logical pixel coordinates (origin at the bottom-left,
+    /// +Y up, 1 unit = 1 logical pixel). Used by UI/text rendering; pair with <see cref="End"/>.
+    /// </summary>
+    /// <param name="viewportWidth">Logical viewport width in pixels; must be finite and positive.</param>
+    /// <param name="viewportHeight">Logical viewport height in pixels; must be finite and positive.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when a viewport dimension is not finite or not positive.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when a draw pass is already active.</exception>
+    /// <exception cref="ObjectDisposedException">Thrown when the renderer has been disposed.</exception>
+    public void BeginScreen(float viewportWidth, float viewportHeight)
+    {
+        if (!float.IsFinite(viewportWidth) || viewportWidth <= 0f)
+        {
+            throw new ArgumentOutOfRangeException(nameof(viewportWidth), viewportWidth, "Viewport width must be finite and positive.");
+        }
+
+        if (!float.IsFinite(viewportHeight) || viewportHeight <= 0f)
+        {
+            throw new ArgumentOutOfRangeException(nameof(viewportHeight), viewportHeight, "Viewport height must be finite and positive.");
+        }
+
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (_isDrawing)
+        {
+            throw new InvalidOperationException("Begin has already been called; call End before starting a new frame.");
+        }
+
+        _isDrawing = true;
+        _quadCount = 0;
+        _currentTexture = null;
+        _statsQuadCount = 0;
+        _statsDrawCallCount = 0;
+        _statsMaxQuadsInBatch = 0;
+        Stats = default;
+
+        if (_device.FramebufferWidth <= 0 || _device.FramebufferHeight <= 0)
+        {
+            _skipFrame = true;
+            return;
+        }
+
+        _skipFrame = false;
+
+        // Row-vector pixel projection: x in [0,width] -> [-1,1], y in [0,height] -> [-1,1], z preserved.
+        var projection = new Matrix4x4(
+            2f / viewportWidth, 0f, 0f, 0f,
+            0f, 2f / viewportHeight, 0f, 0f,
+            0f, 0f, 1f, 0f,
+            -1f, -1f, 0f, 1f);
+
+        _shader.Bind();
+        _shader.SetUniform("uViewProjection", projection);
+        _shader.SetUniform("uTexture", 0);
+    }
+
+    /// <summary>
     /// Queues a textured (or solid-color) quad centered on the world transform origin, using the
     /// full texture.
     /// </summary>

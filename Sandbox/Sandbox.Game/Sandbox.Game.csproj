@@ -20,7 +20,9 @@
     <ProjectReference Include="..\..\Engine\Engine.Physics\Engine.Physics.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Platform\Engine.Platform.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Rendering\Engine.Rendering.csproj" />
+    <ProjectReference Include="..\..\Engine\Engine.Text\Engine.Text.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Runtime\Engine.Runtime.csproj" />
+    <ProjectReference Include="..\..\Engine\Engine.UI\Engine.UI.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Scene\Engine.Scene.csproj" />
   </ItemGroup>
 
@@ -28,6 +30,8 @@
     <Content Include="..\..\Assets\Textures\sandbox-sprite.png" Link="Assets\sandbox-sprite.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\Assets\Textures\sandbox-spritesheet.png" Link="Assets\sandbox-spritesheet.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\Assets\Audio\sandbox-tone.wav" Link="Assets\Audio\sandbox-tone.wav" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\Assets\Fonts\Lato-Regular.ttf" Link="Assets\Fonts\Lato-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\Assets\Fonts\OFL.txt" Link="Assets\Fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

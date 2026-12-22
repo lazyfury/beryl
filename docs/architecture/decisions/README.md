@@ -19,8 +19,8 @@ Significant architectural decisions are recorded here. Do not silently reverse a
 | [ADR-011](ADR-011-audio-foundations.md) | Audio foundation via wrapped Silk.NET.OpenAL backend | Accepted (Phase 7, implemented) |
 | [ADR-012](ADR-012-asset-database.md) | Asset database and stable asset UUID `.meta` sidecars | Deferred (proposed; Phase 8 paused for demo/capability evaluation) |
 | [ADR-013](ADR-013-demo-feedback-iteration.md) | Demo feedback: physics contact events, camera screen-space helpers, renderer stats | Accepted (Phase 9, implemented) |
-| [ADR-014](ADR-014-text-rendering.md) | Text rendering pipeline and world-space labels | Proposed (Phase 10, owner approval pending) |
-| [ADR-015](ADR-015-ui-system.md) | UI system: retained tree, screen-relative viewports, input and clipping | Proposed (Phase 10, owner approval pending) |
+| [ADR-014](ADR-014-text-rendering.md) | Text rendering pipeline and world-space labels | Accepted (Phase 10, implemented) |
+| [ADR-015](ADR-015-ui-system.md) | UI system: retained tree, screen-relative viewports, input and clipping | Accepted (Phase 10, implemented) |
 
 ## Template
 

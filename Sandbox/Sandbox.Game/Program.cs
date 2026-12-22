@@ -9,6 +9,7 @@ using Engine.Input;
 using Engine.Mathematics;
 using Engine.Platform;
 using Engine.Runtime;
+using Engine.Text;
 using Sandbox.Game;
 using Sandbox.Game.Demos;
 
@@ -62,6 +63,7 @@ try
     assetManager = new AssetManager(AppContext.BaseDirectory);
     assetManager.RegisterLoader(new TextureLoader(device));
     assetManager.RegisterLoader(new WavLoader());
+    assetManager.RegisterLoader(new TrueTypeFontLoader());
 
     // Audio device is optional: without a native OpenAL runtime/device the sandbox logs a warning
     // and continues silently so rendering/smoke tests still work.

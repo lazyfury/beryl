@@ -53,6 +53,7 @@ Shutdown must be idempotent-safe: a normal close, an exception in the loop, and 
 | Asset cache, handles and texture assets (`AssetManager`, `AssetHandle<T>`, `TextureAsset`) | Composition root creates `AssetManager`; handle owners release handles; manager owns cached assets | Created after device init; handles disposed before manager, manager disposed before input source/device/window while the context is current. |
 | Physics system/worlds (`PhysicsSystem`) | Application (or composition root) | CPU-only; stepped in `OnFixedUpdate`; `Dispose` clears tracked worlds before the application exits. |
 | Audio device and sources (`IAudioDevice`, `IAudioSource`) | Composition root owns the device; application owns its sources/asset handles | Device initialized after loaders are registered (optional; silent fallback if unavailable); sources disposed before device; device disposed after application before asset/window teardown. |
+| Text/UI resources (`TextRenderer` atlas textures, `UISystem`, `FontFace` assets) | Application owns `TextRenderer`/`UISystem`; `AssetManager` owns `FontFace` via handles | `TextRenderer` atlas textures disposed while context current, before device/context; UI elements reference fonts/textures kept alive by their owners; font asset released through its handle. |
 | Application/game state | Sandbox or game application | Orchestrates the lifecycle; owns the composition root. |
 
 Rules:
@@ -84,7 +85,7 @@ Rules:
 3. **Variable update** — run variable update with elapsed frame time (for non-simulation logic). The
    application may advance eager systems here, for example `SpriteAnimationSystem.Update(scene, dt)`
    (Phase 5); animators remain passive data/components.
-4. **Render** — clear the framebuffer (`RuntimeOptions.ClearColor`), then invoke the application render hook (`IApplication.OnRender`) which submits draw work through `Engine.Rendering` / `Engine.Graphics` contracts. Rendering may interpolate between previous/current fixed states using the accumulator remainder.
+4. **Render** — clear the framebuffer (`RuntimeOptions.ClearColor`), then invoke the application render hook (`IApplication.OnRender`) which submits draw work through `Engine.Rendering` / `Engine.Graphics` contracts. World pass: sprites plus world-space labels (`TextRenderer.DrawWorldLabels`). Screen pass: UI viewports via `UISystem.Draw` (each viewport uses `Renderer2D.BeginScreen` with optional scissor clipping). Rendering may interpolate between previous/current fixed states using the accumulator remainder.
 5. **Present** — swap buffers on the window/context.
 
 Simulation correctness must not depend on rendering frame rate.

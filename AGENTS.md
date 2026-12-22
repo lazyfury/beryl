@@ -380,10 +380,17 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   Audio.OpenAL references it; no Silk types in public APIs); `Engine.Audio → Engine.Assets`;
   `Sandbox.Game` loads `Assets/Audio/sandbox-tone.wav` via `AssetManager` and plays on Space with
   silent fallback if OpenAL is unavailable; 20 audio tests; ADR-011 accepted.
-- Current test totals on macOS dev machine: 187 passed (Core 11, Mathematics 4, Scene 24, Rendering 20,
-  Assets 39, Input 12, Animation 33, Physics 24, Audio 20), build 0 warnings; Sandbox smoke run
-  (`--exit-after-frames=60`) exit code 0; OpenAL device/playback verified programmatically; visual
-  animation/physics verified via macOS window screenshots.
+- Phase 10 (text + UI): **implemented, owner acceptance pending** — new `Engine.Text` (`FontFace`,
+  `TrueTypeFontLoader`, `TextLayoutEngine`/options/result, `TextRenderer` dynamic glyph atlas,
+  `TextLabel` world-space component) and `Engine.UI` (`UIRect`, `UIElement`, `UIViewport` with
+  screen-relative anchors, `UIPanel`/`UILabel`/`UIButton`, `UISystem` input hit-testing + clipped screen
+  rendering); package `StbTrueTypeSharp 1.26.13` (only Text) + OFL Lato font/license; additive
+  `Renderer2D.BeginScreen`, `IGraphicsDevice.SetScissor/ResetScissor`, `ITexture.UpdateRegion`;
+  Sandbox `--demo=ui`; 37 new tests (Text 19, UI 18) + 2 rendering tests; ADR-014/015 accepted.
+- Current test totals on macOS dev machine: 236 passed (Core 11, Mathematics 4, Scene 24, Rendering 28,
+  Assets 39, Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18), build 0 warnings; Sandbox
+  smoke runs (`showcase`, `physics`, `stress`, `ui`; `--exit-after-frames=60`) exit code 0; visual
+  UI/world-label check verified via macOS window screenshot.
 - Current edges: added in 2B `Engine.Rendering → Engine.Scene`; added in 3 `Engine.Platform →
   Engine.Input`, `Engine.Runtime → Engine.Input`, `Sandbox.Game → Engine.Input`. `Engine.Runtime` still
   has no Scene dependency (composition root owns the Scene). Added in 4 `Engine.Assets → Engine.Graphics`;
@@ -396,7 +403,10 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   or backend dependency; `Engine.Physics` references only `Engine.Scene` plus the pinned
   `Aether.Physics2D 2.2.0` package (MS-PL, wrapped internally; no Aether types in public APIs); added
   in 7 `Engine.Audio → Engine.Assets`, `Engine.Audio.OpenAL → Engine.Audio` (+ `Silk.NET.OpenAL 2.23.0`
-  package), `Sandbox.Game → Engine.Audio, Engine.Audio.OpenAL`, and `Tests/Engine.Audio.Tests`.
+  package), `Sandbox.Game → Engine.Audio, Engine.Audio.OpenAL`, and `Tests/Engine.Audio.Tests`; added
+  in 10 `Engine.Text → Assets, Core, Graphics, Mathematics, Rendering, Scene` (+ `StbTrueTypeSharp
+  1.26.13`), `Engine.UI → Core, Graphics, Input, Mathematics, Rendering, Text`, `Sandbox.Game →
+  Engine.Text, Engine.UI`, and new Text/UI test projects.
 - Sandbox capability demos: `Sandbox/Sandbox.Game/Demos` adds `showcase`, `physics` and `stress` demos
   selectable with `--demo=<name>`; smoke runs (`--exit-after-frames=60`) all exit 0, build 0 warnings;
   results and remaining gaps recorded in `docs/demos.md`.
@@ -406,12 +416,12 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `Renderer2D.Stats` (`Renderer2DStats`: quads/draw calls/largest batch); demos updated (physics click
   spawn via viewport size provider + contact-driven tone cooldown, stress render-stat logs); 10 new
   tests (197 total: Rendering 26, Physics 28); ADR-013 accepted.
-- Phase 10 (text + UI) is **proposed** in `docs/phase-10-plan.md`, ADR-014 (text/font pipeline +
-  world-space `TextLabel` in `Engine.Text`) and ADR-015 (retained UI tree, screen-relative anchored
-  `UIViewport`s, panels/labels/buttons, scissor clipping, pointer input in `Engine.UI`), pending owner
-  approval. Adds package `StbTrueTypeSharp 1.26.13`, modules `Engine.Text`/`Engine.UI`, and additive
-  `Renderer2D.BeginScreen` / `IGraphicsDevice.SetScissor/ResetScissor` APIs.
-- Phase 8 asset-database/UUID proposal remains deferred (`docs/phase-8-plan.md`, ADR-012).
+- Phase 10 (text + UI): **implemented, owner acceptance pending** — see `docs/phase-10-plan.md`,
+  ADR-014/015; includes OFL font asset `Assets/Fonts/Lato-Regular.ttf` + `OFL.txt`, `--demo=ui`, and
+  additive graphics/rendering APIs (`BeginScreen`, scissor, `ITexture.UpdateRegion`).
+- Phase 8 asset-database/UUID proposal remains deferred (`docs/phase-8-plan.md`, ADR-012). Next
+  direction after Phase 10 acceptance to be chosen from remaining demo gaps (scene serialization,
+  audio pooling/streaming, input/platform polish, 3D rendering).
 
 ---
 

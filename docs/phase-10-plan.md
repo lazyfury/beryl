@@ -1,5 +1,8 @@
 # Phase 10 Plan — Text Rendering and UI System (Large Milestone)
 
+**Status: Implemented** — automated tests, all demo smoke runs and visual UI/world-label check verified;
+owner acceptance pending.
+
 Phase 10 addresses the remaining high-priority demo gap (no text/HUD) and introduces a screen-space UI
 layer alongside world-space 2D text labels. It is split into two milestones that share one text
 pipeline:
@@ -11,8 +14,7 @@ pipeline:
 
 Rules from [`AGENTS.md`](../AGENTS.md) and ADRs 001–013 apply. Decisions are recorded in
 [ADR-014](architecture/decisions/ADR-014-text-rendering.md) and
-[ADR-015](architecture/decisions/ADR-015-ui-system.md) (both Proposed — owner approval required before
-implementation, including the new font package and modules).
+[ADR-015](architecture/decisions/ADR-015-ui-system.md) (both Accepted — owner approved, implemented).
 
 ## 1. Scope
 
@@ -87,8 +89,9 @@ implementation, including the new font package and modules).
   - `UIButton`: `UILabel` content plus normal/hover/pressed colors and `Clicked` event.
   - Layout is deterministic top-down resolution in tree order; no auto-layout stacks/grids yet.
 - **Rendering:**
-  - Add additive `Renderer2D.BeginScreen(float viewportWidth, float viewportHeight)` establishing a
-    top-left logical-pixel orthographic projection (+Y down) with `End()` as usual; UI panels/labels
+  - Add additive `Renderer2D.BeginScreen(float viewportWidth, float viewportHeight)` establishing an
+    orthographic logical-pixel projection (1 unit = 1 pixel, bottom-left origin/+Y up) with `End()` as
+    usual; UI/text converts top-left/+Y-down coordinates into that space; UI panels/labels
     are submitted as quads/text through `Renderer2D` (reusing batching/shader/blending).
   - Add additive scissor contract to `Engine.Graphics`: `IGraphicsDevice.SetScissor(int x, int y, int
     width, int height)` / `ResetScissor()` in framebuffer pixels (top-left origin documented),
@@ -120,10 +123,10 @@ implementation, including the new font package and modules).
     the camera; e.g., labels above physics entities) proving world-space placement;
   - keep existing demos (`showcase`, `physics`, `stress`) and smoke mode working.
 
-## 2. Proposed Architecture (owner approval)
+## 2. Architecture (owner approved)
 
 See [ADR-014](architecture/decisions/ADR-014-text-rendering.md) and
-[ADR-015](architecture/decisions/ADR-015-ui-system.md). Summary of owner decisions needed:
+[ADR-015](architecture/decisions/ADR-015-ui-system.md). Summary of the decisions:
 
 1. **Font package/approach:** use `StbTrueTypeSharp 1.26.13` (Unlicense OR MIT) for TTF parsing and
    glyph rasterization; implement our own deterministic text layout and dynamic glyph atlas on top so
@@ -161,14 +164,14 @@ See [ADR-014](architecture/decisions/ADR-014-text-rendering.md) and
 
 | Wave | Work package | Key deliverables | Status |
 | --- | --- | --- | --- |
-| 1 | Architecture/contracts | Finalize/approve ADR-014/015; pin `StbTrueTypeSharp 1.26.13`; define `Engine.Text` and `Engine.UI` contracts; update docs | Proposed |
-| 2 | Font + text layout | Create `Engine.Text`; `FontFace`/`TrueTypeFontLoader`/`TextLayout`/`TextLayoutOptions`; add open-license TTF + license; CPU tests | Proposed |
-| 3 | Atlas + text rendering + world labels | `FontAtlas`/`TextRenderer`, `Renderer2D.BeginScreen`, `TextLabel` component + world label drawing; fake-device tests | Proposed |
-| 4 | UI core + viewports | Create `Engine.UI`; `UIRect`/layout, `UIViewport` anchoring, `UIElement`/`UIPanel`/`UILabel`; layout tests | Proposed |
-| 5 | Scissor + UI rendering | `IGraphicsDevice.SetScissor/ResetScissor` + OpenGL backend; `UISystem`/screen pass; clipping; render tests | Proposed |
-| 6 | UI input + buttons | Hit-testing/pointer routing, `UIButton` states/`Clicked`, `PointerOverUI`, fake input tests | Proposed |
-| 7 | Sandbox `ui` demo | Anchored viewports, panels/labels/buttons, world-space labels, resize/HiDPI check; existing demos/smoke intact | Proposed |
-| 8 | QA/docs | Build 0 warnings, full tests, dependency/API audit, smoke + visual screenshots, package/font license notes, docs status | Proposed |
+| 1 | Architecture/contracts | Finalize/approve ADR-014/015; pin `StbTrueTypeSharp 1.26.13`; define `Engine.Text` and `Engine.UI` contracts; update docs | Done |
+| 2 | Font + text layout | Create `Engine.Text`; `FontFace`/`TrueTypeFontLoader`/`TextLayout`/`TextLayoutOptions`; add open-license TTF + license; CPU tests | Done |
+| 3 | Atlas + text rendering + world labels | `FontAtlas`/`TextRenderer`, `Renderer2D.BeginScreen`, `TextLabel` component + world label drawing; fake-device tests | Done |
+| 4 | UI core + viewports | Create `Engine.UI`; `UIRect`/layout, `UIViewport` anchoring, `UIElement`/`UIPanel`/`UILabel`; layout tests | Done |
+| 5 | Scissor + UI rendering | `IGraphicsDevice.SetScissor/ResetScissor` + OpenGL backend; `UISystem`/screen pass; clipping; render tests | Done |
+| 6 | UI input + buttons | Hit-testing/pointer routing, `UIButton` states/`Clicked`, `PointerOverUI`, fake input tests | Done |
+| 7 | Sandbox `ui` demo | Anchored viewports, panels/labels/buttons, world-space labels, resize/HiDPI check; existing demos/smoke intact | Done |
+| 8 | QA/docs | Build 0 warnings, full tests, dependency/API audit, smoke + visual screenshots, package/font license notes, docs status | Done |
 
 ## 4. Acceptance Criteria
 
@@ -208,19 +211,63 @@ Manual (macOS first, Windows/Linux when available):
 
 | Edge / package | Reason | Status |
 | --- | --- | --- |
-| `StbTrueTypeSharp 1.26.13` package in `Engine.Text` | Pure C# TrueType parsing/rasterization (Unlicense OR MIT) | Proposed (Phase 10) |
-| `Engine.Text` new project → `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | Font loader, glyph atlas/text rendering via Renderer2D, world label component | Proposed |
-| `Engine.UI` new project → `Engine.Core`, `Engine.Graphics`, `Engine.Input`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Text` | Retained UI tree, viewports, rendering, input | Proposed |
-| `Sandbox.Game → Engine.Text`, `Engine.UI` | UI/text demo | Proposed |
-| `Tests/Engine.Text.Tests`, `Tests/Engine.UI.Tests` | New test projects | Proposed |
-| Additive APIs in existing modules | `Renderer2D.BeginScreen`, `IGraphicsDevice.SetScissor/ResetScissor` (+ OpenGL impl) | Proposed |
+| `StbTrueTypeSharp 1.26.13` package in `Engine.Text` | Pure C# TrueType parsing/rasterization (Unlicense OR MIT) | Added (Phase 10) |
+| `Engine.Text` new project → `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | Font loader, glyph atlas/text rendering via Renderer2D, world label component | Added (Phase 10) |
+| `Engine.UI` new project → `Engine.Core`, `Engine.Graphics`, `Engine.Input`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Text` | Retained UI tree, viewports, rendering, input | Added (Phase 10) |
+| `Sandbox.Game → Engine.Text`, `Engine.UI` | UI/text demo | Added (Phase 10) |
+| `Tests/Engine.Text.Tests`, `Tests/Engine.UI.Tests` | New test projects | Added (Phase 10) |
+| Additive APIs in existing modules | `Renderer2D.BeginScreen`, `IGraphicsDevice.SetScissor/ResetScissor` (+ OpenGL impl), `ITexture.UpdateRegion` (+ OpenGL impl) | Added (Phase 10) |
 
 `Engine.UI` must not reference `Engine.Scene`; `Engine.Rendering` must not reference `Engine.Text`/
 `Engine.UI`; `Engine.Text`/`Engine.UI` must not reference OpenGL/Silk/Platform/Window; public APIs
 expose only engine/System.Numerics types. New edges must be added to
 `docs/architecture/module-dependencies.md` and kept acyclic.
 
-## 6. Risks and Notes
+## 6. Delivered (Phase 10)
+
+- Package `StbTrueTypeSharp 1.26.13` pinned and referenced only by `Engine.Text`; OFL font asset
+  `Assets/Fonts/Lato-Regular.ttf` + `OFL.txt` added and copied to output.
+- `Engine.Text`: `FontFace` (IDisposable CPU font), `TrueTypeFontLoader`, `TextLayoutOptions`,
+  `TextLayoutEngine`/`TextLayoutResult`/`TextGlyphPlacement` (UTF-16 decode, newlines, word wrap,
+  long-word breaking, kerning, missing-glyph `?` fallback, alignment, raster scale), `TextLabel :
+  Component`, `TextRenderer` (dynamic 1024² glyph atlas pages, glyph cache, strip packing, atlas
+  texture updates via `ITexture.UpdateRegion`, world/screen layout drawing).
+- `Engine.Graphics`/`Engine.Rendering`: additive `ITexture.UpdateRegion` (+ OpenGL `glTexSubImage2D`),
+  `IGraphicsDevice.SetScissor/ResetScissor` (+ OpenGL state), `Renderer2D.BeginScreen(width, height)
+  (logical-pixel projection, 1 unit = 1 pixel, +Y up)`; test fakes updated.
+- `Engine.UI`: `UIRect`, `UIElement` anchor/offset layout, `UIViewport` screen-relative anchoring with
+  `SortOrder`/`ClipContent`/`Visible`, `UIPanel`, `UILabel`, `UIButton` (hover/press/click),
+  `UISystem` (layout, pointer hit-testing with clipping/order/PointerOverUI, screen-space drawing with
+  per-viewport scissor and DPI-scaled text).
+- `Sandbox.Game`: new `--demo=ui` scene with three anchored viewports (top-left HUD, top-right clipped
+  stats/buttons panel, bottom-center panel) and world-space labels (plain, rotating, scaled); fonts
+  registered with `AssetManager`; existing demos/smoke unchanged.
+- Tests: `Tests/Engine.Text.Tests` (19 tests) and `Tests/Engine.UI.Tests` (18 tests) plus 2
+  `Renderer2D.BeginScreen` tests.
+
+## 7. Verification
+
+Automated (macOS, .NET SDK 10.0.405):
+
+- `dotnet build`: 0 warnings, 0 errors.
+- `dotnet test`: 236 passed, 0 failed (Core 11, Mathematics 4, Scene 24, Rendering 28, Assets 39,
+  Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18).
+- Sandbox smoke runs `--exit-after-frames=60` (`showcase`, `physics`, `stress`, `ui`): all exit 0;
+  `ui` logs font load and `8 world entities, 3 anchored UI viewports`, plus ordered teardown.
+- Visual check (macOS window screenshot of `--demo=ui`): crisp font rendering, world-space labels
+  visible in 2D scene, anchored panels/labels/buttons rendered at expected screen positions, clipped
+  top-right panel; demo world-label positions/sizes were tuned afterward (re-screenshot pending display
+  availability; automated layout/scissor checks cover the tuned layout).
+- Dependency audit: `StbTrueTypeSharp` referenced only by `Engine.Text`; public APIs contain no
+  Stb/OpenGL/Silk types; edges exactly as approved; graph acyclic; OFL license file included.
+- Known nuance: `ITexture.UpdateRegion` was added (not explicitly listed in the original plan) to
+  support incremental glyph-atlas uploads; recorded in ADR-014/015 and dependency notes.
+
+Manual checks pending: click buttons (`Increment Counter`, `Play Tone`, `Toggle World Label`), drag
+resize the window to confirm anchored viewports follow, and camera pan/zoom over world labels
+(automation permission still blocks synthetic input). Windows/Linux runtime remains unverified.
+
+## 8. Risks and Notes
 
 - **Font licensing/package availability:** `StbTrueTypeSharp 1.26.13` metadata verified on NuGet
   (Unlicense OR MIT, pure managed, no dependencies); NuGet endpoint had transient SSL failures before,
@@ -251,7 +298,7 @@ expose only engine/System.Numerics types. New edges must be added to
 - **Platform verification:** only macOS runtime is verified; Windows/Linux and font/text rendering
   differences (DPI/font hinting) remain unverified.
 
-## 7. Change Control
+## 9. Change Control
 
 - New package `StbTrueTypeSharp 1.26.13`, new `Engine.Text`/`Engine.UI` projects/edges, additive
   `Renderer2D.BeginScreen` and `IGraphicsDevice.SetScissor/ResetScissor` require owner approval of

@@ -157,6 +157,46 @@ public class Renderer2DTests
     }
 
     [Fact]
+    public void BeginScreen_MapsPixelCoordinatesToClipSpace_AndIsExclusiveWithWorldPass()
+    {
+        var (renderer, device) = CreateRenderer();
+
+        renderer.BeginScreen(800f, 600f);
+        Assert.Throws<InvalidOperationException>(() => renderer.Begin(DefaultCamera));
+        renderer.End();
+
+        var shader = Assert.Single(device.Shaders);
+        var uniform = Assert.Single(shader.Uniforms, entry => entry.Name == "uViewProjection");
+        var matrix = Assert.IsType<Matrix4x4>(uniform.Value);
+
+        var bottomLeft = Vector4.Transform(new Vector4(0f, 0f, 0f, 1f), matrix);
+        var topRight = Vector4.Transform(new Vector4(800f, 600f, 0f, 1f), matrix);
+        Assert.Equal(-1f, bottomLeft.X / bottomLeft.W, 4);
+        Assert.Equal(-1f, bottomLeft.Y / bottomLeft.W, 4);
+        Assert.Equal(1f, topRight.X / topRight.W, 4);
+        Assert.Equal(1f, topRight.Y / topRight.W, 4);
+    }
+
+    [Fact]
+    public void BeginScreen_ValidatesViewportAndHandlesZeroFramebuffer()
+    {
+        var (renderer, device) = CreateRenderer();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => renderer.BeginScreen(0f, 600f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => renderer.BeginScreen(800f, -1f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => renderer.BeginScreen(float.NaN, 600f));
+
+        device.FramebufferWidth = 0;
+        device.FramebufferHeight = 0;
+        renderer.BeginScreen(800f, 600f);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, null, Color.White);
+        renderer.End();
+
+        Assert.Empty(device.DrawIndexCounts);
+        Assert.Equal(default, renderer.Stats);
+    }
+
+    [Fact]
     public void DrawState_EnforcesBeginEndPairing()
     {
         var (renderer, _) = CreateRenderer();
@@ -418,6 +458,14 @@ public class Renderer2DTests
         {
         }
 
+        public void SetScissor(int x, int y, int width, int height)
+        {
+        }
+
+        public void ResetScissor()
+        {
+        }
+
         public IShader CreateShader(ShaderDescription description)
         {
             var shader = new FakeShader(description);
@@ -500,6 +548,13 @@ public class Renderer2DTests
         public int Height => Description.Height;
 
         public int BindCount { get; private set; }
+
+        public int RegionUpdateCount { get; private set; }
+
+        public void UpdateRegion(int x, int y, int width, int height, ReadOnlyMemory<byte> pixels)
+        {
+            RegionUpdateCount++;
+        }
 
         public int LastBoundSlot { get; private set; } = -1;
 

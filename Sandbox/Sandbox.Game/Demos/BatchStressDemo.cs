@@ -43,7 +43,7 @@ internal sealed class BatchStressDemo : IDemo
 
     public bool EnableFreeCamera => true;
 
-    public void Initialize(AssetManager assets, IAudioDevice? audioDevice, ILogger logger)
+    public void Initialize(AssetManager assets, IAudioDevice? audioDevice, IGraphicsDevice device, ILogger logger)
     {
         _logger = logger;
 
@@ -145,6 +145,14 @@ internal sealed class BatchStressDemo : IDemo
             _frameAccumulator = 0f;
             _frameSamples = 0;
         }
+    }
+
+    public void OnRenderWorld(Renderer2D renderer)
+    {
+    }
+
+    public void OnRenderScreen(Renderer2D renderer, Vector2 viewportSize)
+    {
     }
 
     public void OnRenderComplete(Renderer2DStats stats) => _lastRenderStats = stats;

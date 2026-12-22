@@ -2,6 +2,7 @@ using System.Numerics;
 using Engine.Assets;
 using Engine.Audio;
 using Engine.Core;
+using Engine.Graphics;
 using Engine.Input;
 using Engine.Rendering;
 using Engine.Scene;
@@ -27,7 +28,7 @@ internal interface IDemo : IDisposable
     bool EnableFreeCamera { get; }
 
     /// <summary>Initializes demo content (called before the first frame).</summary>
-    void Initialize(AssetManager assets, IAudioDevice? audioDevice, ILogger logger);
+    void Initialize(AssetManager assets, IAudioDevice? audioDevice, IGraphicsDevice device, ILogger logger);
 
     /// <summary>Advances demo simulation on the fixed timestep.</summary>
     void OnFixedUpdate(float fixedDeltaSeconds);
@@ -39,7 +40,16 @@ internal interface IDemo : IDisposable
     /// <param name="viewportSize">Logical client viewport size in pixels (for screen/world conversion).</param>
     void OnUpdate(float deltaSeconds, float totalSeconds, IInputState input, Vector2 viewportSize);
 
-    /// <summary>Called after the scene render pass with the renderer's frame diagnostics.</summary>
-    /// <param name="stats">Stats for the just-rendered frame.</param>
+    /// <summary>Called inside the world render pass after sprites (for world-space text/labels).</summary>
+    /// <param name="renderer">Renderer inside a world <see cref="Renderer2D.Begin(Camera2D)"/> pass.</param>
+    void OnRenderWorld(Renderer2D renderer);
+
+    /// <summary>Called after the world pass for screen-space UI rendering.</summary>
+    /// <param name="renderer">Renderer outside any pass; UI draws with BeginScreen/End.</param>
+    /// <param name="viewportSize">Logical client viewport size in pixels.</param>
+    void OnRenderScreen(Renderer2D renderer, Vector2 viewportSize);
+
+    /// <summary>Called after the render passes with the renderer's frame diagnostics.</summary>
+    /// <param name="stats">Stats for the last completed render pass.</param>
     void OnRenderComplete(Renderer2DStats stats);
 }

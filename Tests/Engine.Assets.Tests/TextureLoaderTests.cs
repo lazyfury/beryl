@@ -143,6 +143,10 @@ public class TextureLoaderTests
         {
         }
 
+        public void UpdateRegion(int x, int y, int width, int height, ReadOnlyMemory<byte> pixels)
+        {
+        }
+
         public void Dispose() => DisposeCount++;
     }
 
@@ -175,6 +179,14 @@ public class TextureLoaderTests
         }
 
         public void Present()
+        {
+        }
+
+        public void SetScissor(int x, int y, int width, int height)
+        {
+        }
+
+        public void ResetScissor()
         {
         }
 

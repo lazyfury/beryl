@@ -193,6 +193,31 @@ public sealed class OpenGLGraphicsDevice : IGraphicsDevice
     }
 
     /// <inheritdoc />
+    /// <inheritdoc />
+    public void SetScissor(int x, int y, int width, int height)
+    {
+        EnsureReady();
+
+        if (x < 0 || y < 0 || width < 0 || height < 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(x),
+                $"Scissor rectangle ({x},{y} {width}x{height}) must have non-negative coordinates and size.");
+        }
+
+        // Contract origin is top-left framebuffer pixels; OpenGL uses a bottom-left origin.
+        var glY = _context.FramebufferHeight - y - height;
+        _gl!.Scissor(x, glY, (uint)width, (uint)height);
+        _gl.Enable(EnableCap.ScissorTest);
+    }
+
+    /// <inheritdoc />
+    public void ResetScissor()
+    {
+        EnsureReady();
+        _gl!.Disable(EnableCap.ScissorTest);
+    }
+
     public void DrawIndexed(int indexCount)
     {
         EnsureReady();

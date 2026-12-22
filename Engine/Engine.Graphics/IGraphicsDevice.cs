@@ -28,6 +28,19 @@ public interface IGraphicsDevice : IDisposable
     void Initialize();
 
     /// <summary>
+    /// Enables scissor clipping to a framebuffer-pixel rectangle with a top-left origin.
+    /// Rendering outside the rectangle is discarded until <see cref="ResetScissor"/> is called.
+    /// </summary>
+    /// <param name="x">Left edge in framebuffer pixels (non-negative).</param>
+    /// <param name="y">Top edge in framebuffer pixels (non-negative).</param>
+    /// <param name="width">Width in framebuffer pixels (non-negative).</param>
+    /// <param name="height">Height in framebuffer pixels (non-negative).</param>
+    void SetScissor(int x, int y, int width, int height);
+
+    /// <summary>Disables scissor clipping and restores full-framebuffer rendering.</summary>
+    void ResetScissor();
+
+    /// <summary>
     /// Clears the current render target's color attachment to <paramref name="color"/>,
     /// keeping the viewport matched to the current framebuffer size.
     /// </summary>

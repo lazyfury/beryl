@@ -1,8 +1,8 @@
 # ADR-014: Text Rendering Pipeline and World-Space Labels
 
-- **Status:** Proposed
+- **Status:** Accepted (implemented in Phase 10)
 - **Date:** 2026-12-23
-- **Owner approval:** Pending
+- **Owner approval:** Approved
 
 ## Context
 
@@ -68,7 +68,9 @@ rasterization/layout is domain logic and would make Rendering depend on Assets/p
 4. **Glyph atlas + text rendering.** `FontAtlas`/`TextRenderer` (owned by app/UI system; created with
    `IGraphicsDevice`/`ILogger`; disposed while context is current) dynamically rasterizes glyphs into
    RGBA8 `ITexture` pages (white RGB + alpha coverage, shelf packing; multiple pages when full; glyph
-   cache keyed by `(codepoint, rasterPixelSize)`). Text is emitted as textured quads through
+   cache keyed by `(codepoint, rasterPixelSize)`). Glyph pixels are uploaded incrementally via an
+   additive `ITexture.UpdateRegion(x, y, width, height, rgbaPixels)` contract (OpenGL
+   `glTexSubImage2D`). Text is emitted as textured quads through
    `Renderer2D.DrawSprite(transform, size, atlasTexture, color, region)`, reusing batching, shader and
    alpha blending; texture changes flush batches. Raster pixel size = requested logical font size ×
    raster scale (UI: framebuffer/logical DPI scale; world labels: configurable `PixelsPerUnit`).
@@ -81,9 +83,10 @@ rasterization/layout is domain logic and would make Rendering depend on Assets/p
    invokes it after sprites; app-driven like animation/physics, no `Runtime → Text` edge; layering/
    sorting by z/layer is future work).
 6. **Screen pass support.** Additive `Renderer2D.BeginScreen(float viewportWidth, float
-   viewportHeight)` sets an orthographic top-left logical-pixel projection (+X right, +Y down) for UI
-   text/quads; `End()` behaves as before. World pass (`Begin(Camera2D)`) and screen pass are separate
-   `Begin`/`End` sequences in a frame.
+   viewportHeight)` sets an orthographic logical-pixel projection (1 unit = 1 logical pixel, origin at
+   the bottom-left, +Y up, matching sprite/text UV orientation); `End()` behaves as before. UI code
+   converts top-left/+Y-down screen rectangles into this space (`centerY = screenHeight - y - h/2`).
+   World pass (`Begin(Camera2D)`) and screen pass are separate `Begin`/`End` sequences in a frame.
 7. **Dependencies/scope.** No runtime edge; `Engine.Rendering`/`Engine.Graphics` do not reference
    `Engine.Text`; no OpenGL/Silk/Platform types in `Engine.Text`; existing libs stay backend-agnostic.
 

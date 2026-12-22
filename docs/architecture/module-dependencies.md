@@ -38,7 +38,9 @@ This document is the authoritative description of the project reference graph.
 | `Engine.Physics` | `Engine.Scene` | `Aether.Physics2D` |
 | `Engine.Audio` | `Engine.Assets` | — |
 | `Engine.Audio.OpenAL` | `Engine.Audio` | `Silk.NET.OpenAL` |
-| `Sandbox.Game` | `Engine.Animation`, `Engine.Assets`, `Engine.Audio`, `Engine.Audio.OpenAL`, `Engine.Core`, `Engine.Graphics`, `Engine.Graphics.OpenGL`, `Engine.Input`, `Engine.Physics`, `Engine.Platform`, `Engine.Rendering`, `Engine.Runtime`, `Engine.Scene` | — |
+| `Engine.Text` | `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | `StbTrueTypeSharp` |
+| `Engine.UI` | `Engine.Core`, `Engine.Graphics`, `Engine.Input`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Text` | — |
+| `Sandbox.Game` | `Engine.Animation`, `Engine.Assets`, `Engine.Audio`, `Engine.Audio.OpenAL`, `Engine.Core`, `Engine.Graphics`, `Engine.Graphics.OpenGL`, `Engine.Input`, `Engine.Physics`, `Engine.Platform`, `Engine.Rendering`, `Engine.Runtime`, `Engine.Scene`, `Engine.Text`, `Engine.UI` | — |
 | `Tests/Engine.Core.Tests` | `Engine.Core` | xUnit test tooling |
 | `Tests/Engine.Mathematics.Tests` | `Engine.Mathematics` | xUnit test tooling |
 | `Tests/Engine.Scene.Tests` | `Engine.Scene` | xUnit test tooling |
@@ -48,6 +50,8 @@ This document is the authoritative description of the project reference graph.
 | `Tests/Engine.Animation.Tests` | `Engine.Animation`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | xUnit test tooling |
 | `Tests/Engine.Physics.Tests` | `Engine.Physics`, `Engine.Scene` | xUnit test tooling |
 | `Tests/Engine.Audio.Tests` | `Engine.Assets`, `Engine.Audio` | xUnit test tooling |
+| `Tests/Engine.Text.Tests` | `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene`, `Engine.Text` | xUnit test tooling |
+| `Tests/Engine.UI.Tests` | `Engine.Core`, `Engine.Graphics`, `Engine.Input`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Text`, `Engine.UI` | xUnit test tooling |
 
 ### 1.2 Edges intentionally NOT present
 
@@ -64,6 +68,9 @@ This document is the authoritative description of the project reference graph.
 | `Engine.Rendering` / `Engine.Animation` / `Engine.Assets` / `Engine.Input` / `Engine.Core` / `Engine.Runtime` → `Engine.Physics` | Other modules stay physics-free; applications invoke `PhysicsSystem` directly. |
 | `Engine.Audio` → Platform / Core / Rendering / Graphics / Scene / Silk.NET | Audio contracts stay backend-agnostic; only `Engine.Audio.OpenAL` references `Silk.NET.OpenAL`. |
 | Other engine modules → `Engine.Audio` | Audio remains isolated; applications wire an `IAudioDevice` explicitly. |
+| `Engine.UI` → `Engine.Scene` / OpenGL / Silk / Platform | UI is retained screen-space; world labels live in `Engine.Text` (Scene components). |
+| `Engine.Text` / `Engine.UI` → OpenGL / Silk.NET / Platform | Text/UI contracts stay backend-agnostic; StbTrueTypeSharp stays internal to `Engine.Text`. |
+| `Engine.Rendering` → `Engine.Text` / `Engine.UI` | Rendering stays text/UI-free; only additive `BeginScreen`/stats APIs are used by upper layers. |
 | `Sandbox.Game` → `Silk.NET.OpenGL` *(directly)* | Game code must not call OpenGL; it only wires backend types. |
 | any → `Sandbox.Game`, `Tests/*` | Leaves of the graph. |
 
@@ -93,11 +100,11 @@ Added only when the corresponding project is created in its milestone:
 | `Engine.Audio.OpenAL` as separate project | Phase 7 — **added** | OpenAL implementation wrapping `Silk.NET.OpenAL 2.23.0` |
 | `Engine.Audio.OpenAL → Engine.Audio` | Phase 7 — **added** | Implements audio contracts; package only here |
 | `Sandbox.Game` → `Engine.Audio`, `Engine.Audio.OpenAL` | Phase 7 — **added** | Composition root wires device/loader; demo plays tone on Space |
-| `Engine.Text` as separate project | Phase 10 — **proposed** | Font assets, text layout, glyph atlas/text renderer, world-space `TextLabel` (ADR-014) |
-| `Engine.Text` → `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | Phase 10 — **proposed** | Font loader, atlas rendering via Renderer2D, world label component |
-| `Engine.UI` as separate project | Phase 10 — **proposed** | Retained UI tree, screen-relative viewports, panels/labels/buttons, input (ADR-015) |
-| `Engine.UI` → `Engine.Core`, `Engine.Graphics`, `Engine.Input`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Text` | Phase 10 — **proposed** | UI layout/render/input; must not reference `Engine.Scene` |
-| `Sandbox.Game` → `Engine.Text`, `Engine.UI` | Phase 10 — **proposed** | `--demo=ui` world labels + anchored viewports + buttons |
+| `Engine.Text` as separate project | Phase 10 — **added** | Font assets, text layout, glyph atlas/text renderer, world-space `TextLabel` (ADR-014) |
+| `Engine.Text` → `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | Phase 10 — **added** | Font loader, atlas rendering via Renderer2D, world label component |
+| `Engine.UI` as separate project | Phase 10 — **added** | Retained UI tree, screen-relative viewports, panels/labels/buttons, input (ADR-015) |
+| `Engine.UI` → `Engine.Core`, `Engine.Graphics`, `Engine.Input`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Text` | Phase 10 — **added** | UI layout/render/input; must not reference `Engine.Scene` |
+| `Sandbox.Game` → `Engine.Text`, `Engine.UI` | Phase 10 — **added** | `--demo=ui` world labels + anchored viewports + buttons |
 | `Engine.Editor` → `Engine.Runtime`, backends | later | Composition root for the editor |
 
 Before adding any new edge, update this document and verify acyclicity.
@@ -185,13 +192,14 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
 - Asset identity is `(Type, AssetPath)`; no global UUIDs were added (editor GUIDs deferred to the
   serialization/editor phase per ADR-008).
 
-### Phase 10 proposal (text + UI)
+### Phase 10 note (text + UI)
 
-- Proposed package `StbTrueTypeSharp 1.26.13` (only `Engine.Text`) and new `Engine.Text`/`Engine.UI`
-  modules with edges listed above; additive `Renderer2D.BeginScreen` and `IGraphicsDevice.SetScissor`/
-  `ResetScissor` (+ OpenGL backend) APIs; new tests `Tests/Engine.Text.Tests`, `Tests/Engine.UI.Tests`.
-  No runtime/OpenGL/Silk dependencies in Text/UI; `Engine.Rendering` stays Text/UI-free
-  (ADR-014/ADR-015 / `docs/phase-10-plan.md`, owner approval pending).
+- Added package `StbTrueTypeSharp 1.26.13` (only `Engine.Text`) and modules `Engine.Text`/`Engine.UI`
+  with edges listed above; additive `Renderer2D.BeginScreen`, `IGraphicsDevice.SetScissor/ResetScissor`,
+  and `ITexture.UpdateRegion` (+ OpenGL implementations); new tests `Tests/Engine.Text.Tests` and
+  `Tests/Engine.UI.Tests`; ADR-014/ADR-015 accepted and implemented.
+- No runtime/OpenGL/Silk dependencies in Text/UI; `Engine.Rendering` stays Text/UI-free; OFL font
+  asset `Assets/Fonts/Lato-Regular.ttf` + `OFL.txt` copied to Sandbox output.
 
 ### Phase 9 note (demo feedback iteration)
 
