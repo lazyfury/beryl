@@ -1,0 +1,28 @@
+using System.Numerics;
+using Engine.Graphics;
+using Engine.Mathematics;
+using Engine.Scene;
+
+namespace Engine.Rendering;
+
+/// <summary>
+/// Component describing a sprite drawn by <see cref="Renderer2D"/>.
+/// The entity's <see cref="Transform"/> positions, rotates and scales the sprite quad.
+/// </summary>
+public sealed class SpriteRenderer : Component
+{
+    /// <summary>
+    /// Gets or sets the optional texture. When <see langword="null"/>, the sprite is drawn as a
+    /// solid-color quad.
+    /// </summary>
+    public ITexture? Texture { get; set; }
+
+    /// <summary>Gets or sets the tint color; multiplied with the texture. Defaults to white.</summary>
+    public Color Color { get; set; } = Color.White;
+
+    /// <summary>
+    /// Gets or sets the quad size in local world units before the transform's scale is applied.
+    /// Defaults to 1x1, centered on the transform origin.
+    /// </summary>
+    public Vector2 Size { get; set; } = Vector2.One;
+}

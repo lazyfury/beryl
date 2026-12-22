@@ -45,6 +45,12 @@ public sealed class OpenGLGraphicsDevice : IGraphicsDevice
         _info ?? throw new InvalidOperationException("The graphics device has not been initialized.");
 
     /// <inheritdoc />
+    public int FramebufferWidth => _context.FramebufferWidth;
+
+    /// <inheritdoc />
+    public int FramebufferHeight => _context.FramebufferHeight;
+
+    /// <inheritdoc />
     public void Initialize()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -117,6 +123,11 @@ public sealed class OpenGLGraphicsDevice : IGraphicsDevice
         _info = info;
         _initialized = true;
 
+        // 2D-first engine baseline: standard alpha blending for textured sprites.
+        // (GL core disables fixed-function blend setup; we configure standard alpha blending once.)
+        gl.Enable(EnableCap.Blend);
+        gl.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
+
         _logger.LogInformation(
             $"OpenGL backend initialized: {info.VersionString} | renderer: {info.Renderer} | " +
             $"vendor: {info.Vendor} | GLSL: {info.ShadingLanguageVersion}");
@@ -147,6 +158,56 @@ public sealed class OpenGLGraphicsDevice : IGraphicsDevice
     {
         EnsureReady();
         _context.SwapBuffers();
+    }
+
+    /// <inheritdoc />
+    public IShader CreateShader(ShaderDescription description)
+    {
+        ArgumentNullException.ThrowIfNull(description);
+        EnsureReady();
+        return OpenGLShader.Create(_gl!, description);
+    }
+
+    /// <inheritdoc />
+    public IBuffer CreateBuffer(BufferDescription description)
+    {
+        ArgumentNullException.ThrowIfNull(description);
+        EnsureReady();
+        return OpenGLBuffer.Create(_gl!, description);
+    }
+
+    /// <inheritdoc />
+    public ITexture CreateTexture(TextureDescription description)
+    {
+        ArgumentNullException.ThrowIfNull(description);
+        EnsureReady();
+        return OpenGLTexture.Create(_gl!, description);
+    }
+
+    /// <inheritdoc />
+    public IVertexArray CreateVertexArray(VertexArrayDescription description)
+    {
+        ArgumentNullException.ThrowIfNull(description);
+        EnsureReady();
+        return OpenGLVertexArray.Create(_gl!, description);
+    }
+
+    /// <inheritdoc />
+    public void DrawIndexed(int indexCount)
+    {
+        EnsureReady();
+
+        if (indexCount <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(indexCount), indexCount, "Index count must be greater than zero.");
+        }
+
+        ushort zeroOffset = 0;
+        _gl!.DrawElements(
+            PrimitiveType.Triangles,
+            (uint)indexCount,
+            DrawElementsType.UnsignedShort,
+            ref zeroOffset);
     }
 
     /// <inheritdoc />

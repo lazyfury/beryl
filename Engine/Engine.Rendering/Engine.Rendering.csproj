@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Engine.Graphics\Engine.Graphics.csproj" />
     <ProjectReference Include="..\Engine.Mathematics\Engine.Mathematics.csproj" />
+    <ProjectReference Include="..\Engine.Scene\Engine.Scene.csproj" />
   </ItemGroup>
 
 </Project>

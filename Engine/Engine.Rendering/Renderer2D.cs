@@ -1,0 +1,287 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
+using Engine.Core;
+using Engine.Graphics;
+using Engine.Mathematics;
+
+namespace Engine.Rendering;
+
+/// <summary>
+/// Batched 2D renderer. Quads are accumulated into dynamic vertex and static index buffers and
+/// flushed when the texture changes, when the batch capacity is reached, or on <see cref="End"/>.
+/// Draw order is deterministic: insertion order, with a flush whenever the texture changes.
+/// </summary>
+public sealed class Renderer2D : IDisposable
+{
+    /// <summary>Maximum number of quads in one batch (16-bit indices, 4 vertices per quad).</summary>
+    public const int MaxQuadsPerBatch = 4096;
+
+    private const int VerticesPerQuad = 4;
+    private const int IndicesPerQuad = 6;
+
+    private readonly IGraphicsDevice _device;
+    private readonly IShader _shader;
+    private readonly IBuffer _vertexBuffer;
+    private readonly IBuffer _indexBuffer;
+    private readonly IVertexArray _vertexArray;
+    private readonly ITexture _whiteTexture;
+    private readonly SpriteVertex[] _vertices = new SpriteVertex[MaxQuadsPerBatch * VerticesPerQuad];
+
+    private ITexture? _currentTexture;
+    private int _quadCount;
+    private bool _isDrawing;
+    private bool _skipFrame;
+    private bool _disposed;
+
+    /// <summary>Creates the renderer and its GPU resources on the current context thread.</summary>
+    /// <param name="device">An initialized graphics device.</param>
+    /// <param name="logger">Logger for diagnostics.</param>
+    /// <exception cref="ArgumentNullException">Thrown when an argument is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when the device is not initialized.</exception>
+    public Renderer2D(IGraphicsDevice device, ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        ArgumentNullException.ThrowIfNull(logger);
+
+        if (!device.IsInitialized)
+        {
+            throw new InvalidOperationException("The graphics device must be initialized before creating the renderer.");
+        }
+
+        _device = device;
+
+        IShader? shader = null;
+        IBuffer? vertexBuffer = null;
+        IBuffer? indexBuffer = null;
+        IVertexArray? vertexArray = null;
+        ITexture? whiteTexture = null;
+
+        try
+        {
+            shader = device.CreateShader(DefaultSpriteShader.Description);
+            vertexBuffer = device.CreateBuffer(
+                new BufferDescription(MaxQuadsPerBatch * VerticesPerQuad * SpriteVertex.SizeInBytes, BufferUsage.Dynamic));
+            indexBuffer = device.CreateBuffer(
+                new BufferDescription(MaxQuadsPerBatch * IndicesPerQuad * sizeof(ushort), BufferUsage.Static));
+            vertexArray = device.CreateVertexArray(
+                new VertexArrayDescription(vertexBuffer, SpriteVertex.Layout, indexBuffer));
+            whiteTexture = device.CreateTexture(new TextureDescription
+            {
+                Width = 1,
+                Height = 1,
+                Pixels = new byte[] { 255, 255, 255, 255 },
+                Filter = TextureFilter.Nearest,
+            });
+
+            var indices = BuildIndices();
+            indexBuffer.UpdateData(MemoryMarshal.AsBytes(indices.AsSpan()));
+
+            _shader = shader;
+            _vertexBuffer = vertexBuffer;
+            _indexBuffer = indexBuffer;
+            _vertexArray = vertexArray;
+            _whiteTexture = whiteTexture;
+        }
+        catch
+        {
+            whiteTexture?.Dispose();
+            vertexArray?.Dispose();
+            indexBuffer?.Dispose();
+            vertexBuffer?.Dispose();
+            shader?.Dispose();
+            throw;
+        }
+
+        logger.LogDebug($"Renderer2D created (max quads per batch: {MaxQuadsPerBatch}).");
+    }
+
+    /// <summary>Gets whether a draw pass is currently active (between <see cref="Begin"/> and <see cref="End"/>).</summary>
+    public bool IsDrawing => _isDrawing;
+
+    /// <summary>
+    /// Begins a draw pass for one frame. Must be paired with <see cref="End"/>.
+    /// </summary>
+    /// <param name="camera">The camera used to compute the view-projection matrix.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="camera"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when a draw pass is already active.</exception>
+    /// <exception cref="ObjectDisposedException">Thrown when the renderer has been disposed.</exception>
+    public void Begin(Camera2D camera)
+    {
+        ArgumentNullException.ThrowIfNull(camera);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (_isDrawing)
+        {
+            throw new InvalidOperationException("Begin has already been called; call End before starting a new frame.");
+        }
+
+        _isDrawing = true;
+        _quadCount = 0;
+        _currentTexture = null;
+
+        var width = _device.FramebufferWidth;
+        var height = _device.FramebufferHeight;
+
+        if (width <= 0 || height <= 0)
+        {
+            // Minimized / zero-sized framebuffer: skip drawing this frame.
+            _skipFrame = true;
+            return;
+        }
+
+        _skipFrame = false;
+
+        var aspectRatio = (float)width / height;
+        var viewProjection = camera.GetViewProjectionMatrix(aspectRatio);
+
+        _shader.Bind();
+        _shader.SetUniform("uViewProjection", viewProjection);
+        _shader.SetUniform("uTexture", 0);
+    }
+
+    /// <summary>
+    /// Queues a textured (or solid-color) quad centered on the world transform origin.
+    /// </summary>
+    /// <param name="worldTransform">World transform applied to the quad corners.</param>
+    /// <param name="size">Quad size in local world units.</param>
+    /// <param name="texture">Optional texture; <see langword="null"/> draws a solid color.</param>
+    /// <param name="color">Tint color multiplied with the texture.</param>
+    /// <exception cref="InvalidOperationException">Thrown when called outside <see cref="Begin"/> / <see cref="End"/>.</exception>
+    /// <exception cref="ObjectDisposedException">Thrown when the renderer has been disposed.</exception>
+    public void DrawSprite(in Matrix4x4 worldTransform, Vector2 size, ITexture? texture, Color color)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (!_isDrawing)
+        {
+            throw new InvalidOperationException("Begin must be called before DrawSprite.");
+        }
+
+        if (_skipFrame)
+        {
+            return;
+        }
+
+        var effectiveTexture = texture ?? _whiteTexture;
+
+        if (_currentTexture is not null && !ReferenceEquals(_currentTexture, effectiveTexture) && _quadCount > 0)
+        {
+            Flush();
+        }
+
+        if (_quadCount >= MaxQuadsPerBatch)
+        {
+            Flush();
+        }
+
+        _currentTexture = effectiveTexture;
+
+        var halfWidth = size.X * 0.5f;
+        var halfHeight = size.Y * 0.5f;
+
+        var vertexStart = _quadCount * VerticesPerQuad;
+
+        // Top-left origin UVs match the top-left-first pixel layout of decoded images.
+        _vertices[vertexStart + 0] = new SpriteVertex(
+            Vector3.Transform(new Vector3(-halfWidth, halfHeight, 0f), worldTransform),
+            color,
+            new Vector2(0f, 0f));
+        _vertices[vertexStart + 1] = new SpriteVertex(
+            Vector3.Transform(new Vector3(halfWidth, halfHeight, 0f), worldTransform),
+            color,
+            new Vector2(1f, 0f));
+        _vertices[vertexStart + 2] = new SpriteVertex(
+            Vector3.Transform(new Vector3(halfWidth, -halfHeight, 0f), worldTransform),
+            color,
+            new Vector2(1f, 1f));
+        _vertices[vertexStart + 3] = new SpriteVertex(
+            Vector3.Transform(new Vector3(-halfWidth, -halfHeight, 0f), worldTransform),
+            color,
+            new Vector2(0f, 1f));
+
+        _quadCount++;
+    }
+
+    /// <summary>Flushes any pending sprites and ends the draw pass.</summary>
+    /// <exception cref="InvalidOperationException">Thrown when <see cref="Begin"/> was not called.</exception>
+    /// <exception cref="ObjectDisposedException">Thrown when the renderer has been disposed.</exception>
+    public void End()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (!_isDrawing)
+        {
+            throw new InvalidOperationException("Begin must be called before End.");
+        }
+
+        if (!_skipFrame)
+        {
+            Flush();
+        }
+
+        _isDrawing = false;
+        _skipFrame = false;
+        _currentTexture = null;
+        _quadCount = 0;
+    }
+
+    /// <summary>
+    /// Releases GPU resources owned by the renderer. Must be called while the graphics context is
+    /// current, before the graphics device is disposed.
+    /// </summary>
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _isDrawing = false;
+        _skipFrame = false;
+
+        _vertexArray.Dispose();
+        _indexBuffer.Dispose();
+        _vertexBuffer.Dispose();
+        _shader.Dispose();
+        _whiteTexture.Dispose();
+    }
+
+    private static ushort[] BuildIndices()
+    {
+        var indices = new ushort[MaxQuadsPerBatch * IndicesPerQuad];
+
+        for (var quad = 0; quad < MaxQuadsPerBatch; quad++)
+        {
+            var vertexBase = quad * VerticesPerQuad;
+            var indexBase = quad * IndicesPerQuad;
+
+            indices[indexBase + 0] = (ushort)(vertexBase + 0);
+            indices[indexBase + 1] = (ushort)(vertexBase + 1);
+            indices[indexBase + 2] = (ushort)(vertexBase + 2);
+            indices[indexBase + 3] = (ushort)(vertexBase + 2);
+            indices[indexBase + 4] = (ushort)(vertexBase + 3);
+            indices[indexBase + 5] = (ushort)(vertexBase + 0);
+        }
+
+        return indices;
+    }
+
+    private void Flush()
+    {
+        if (_quadCount == 0)
+        {
+            return;
+        }
+
+        var vertexCount = _quadCount * VerticesPerQuad;
+
+        _shader.Bind();
+        _vertexArray.Bind();
+        _currentTexture!.Bind(0);
+        _vertexBuffer.UpdateData(MemoryMarshal.AsBytes(_vertices.AsSpan(0, vertexCount)));
+        _device.DrawIndexed(_quadCount * IndicesPerQuad);
+
+        _quadCount = 0;
+    }
+}

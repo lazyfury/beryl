@@ -144,7 +144,11 @@ public sealed class EngineRuntime : IGameLoopHost, IDisposable
     public void Update(GameTime time) => _application.OnUpdate(time);
 
     /// <inheritdoc />
-    public void Render(GameTime time) => _graphicsDevice.Clear(_options.ClearColor);
+    public void Render(GameTime time)
+    {
+        _graphicsDevice.Clear(_options.ClearColor);
+        _application.OnRender(time);
+    }
 
     /// <inheritdoc />
     public void Present() => _graphicsDevice.Present();

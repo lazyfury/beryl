@@ -1,0 +1,125 @@
+using System.Runtime.InteropServices;
+using Engine.Graphics;
+using Silk.NET.OpenGL;
+
+namespace Engine.Graphics.OpenGL;
+
+internal sealed class OpenGLTexture : ITexture
+{
+    private readonly GL _gl;
+    private uint _handle;
+
+    private OpenGLTexture(GL gl, uint handle, int width, int height)
+    {
+        _gl = gl;
+        _handle = handle;
+        Width = width;
+        Height = height;
+    }
+
+    public int Width { get; }
+
+    public int Height { get; }
+
+    internal static OpenGLTexture Create(GL gl, TextureDescription description)
+    {
+        if (description.Width <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(description), description.Width, "Texture width must be greater than zero.");
+        }
+
+        if (description.Height <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(description), description.Height, "Texture height must be greater than zero.");
+        }
+
+        if (description.Format != TextureFormat.Rgba8)
+        {
+            throw new NotSupportedException($"Texture format '{description.Format}' is not supported by the OpenGL backend.");
+        }
+
+        var expectedLength = checked(description.Width * description.Height * 4);
+        if (description.Pixels.Length != expectedLength)
+        {
+            throw new ArgumentException(
+                $"Texture pixel data length {description.Pixels.Length} does not match the expected {expectedLength} bytes " +
+                $"for a {description.Width}x{description.Height} Rgba8 texture.",
+                nameof(description));
+        }
+
+        var handle = gl.GenTexture();
+        if (handle == 0)
+        {
+            throw new GraphicsException("Failed to create an OpenGL texture.");
+        }
+
+        var texture = new OpenGLTexture(gl, handle, description.Width, description.Height);
+
+        try
+        {
+            gl.BindTexture(TextureTarget.Texture2D, handle);
+
+            var pixels = description.Pixels.Span;
+            ref var firstByte = ref MemoryMarshal.GetReference(pixels);
+            gl.TexImage2D<byte>(
+                TextureTarget.Texture2D,
+                0,
+                InternalFormat.Rgba8,
+                (uint)description.Width,
+                (uint)description.Height,
+                0,
+                PixelFormat.Rgba,
+                PixelType.UnsignedByte,
+                ref firstByte);
+
+            var minFilter = description.Filter == TextureFilter.Nearest
+                ? TextureMinFilter.Nearest
+                : TextureMinFilter.Linear;
+            var magFilter = description.Filter == TextureFilter.Nearest
+                ? TextureMagFilter.Nearest
+                : TextureMagFilter.Linear;
+            var wrap = description.Wrap == TextureWrap.Repeat
+                ? TextureWrapMode.Repeat
+                : TextureWrapMode.ClampToEdge;
+
+            gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, (int)minFilter);
+            gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMagFilter, (int)magFilter);
+            gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)wrap);
+            gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, (int)wrap);
+
+            gl.BindTexture(TextureTarget.Texture2D, 0);
+            return texture;
+        }
+        catch (Exception exception)
+        {
+            gl.BindTexture(TextureTarget.Texture2D, 0);
+            gl.DeleteTexture(handle);
+            throw new GraphicsException("Failed to upload the OpenGL texture.", exception);
+        }
+    }
+
+    public void Bind(int slot)
+    {
+        ObjectDisposedException.ThrowIf(_handle == 0, this);
+
+        if (slot is < 0 or >= 32)
+        {
+            throw new ArgumentOutOfRangeException(nameof(slot), slot, "Texture slot must be between 0 and 31.");
+        }
+
+        _gl.ActiveTexture(TextureUnit.Texture0 + slot);
+        _gl.BindTexture(TextureTarget.Texture2D, _handle);
+    }
+
+    public void Dispose()
+    {
+        var handle = _handle;
+        if (handle == 0)
+        {
+            return;
+        }
+
+        _handle = 0;
+        _gl.DeleteTexture(handle);
+    }
+}

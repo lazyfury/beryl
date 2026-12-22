@@ -11,7 +11,7 @@ Significant architectural decisions are recorded here. Do not silently reverse a
 | [ADR-003](ADR-003-resource-ownership.md) | Single-thread context ownership and deterministic GPU disposal | Accepted |
 | [ADR-004](ADR-004-runtime-composition-and-loop.md) | Runtime composition, explicit loop, and presentation ownership | Accepted (Phase 1 baseline) |
 | [ADR-005](ADR-005-scene-object-model.md) | Scene object model and Transform hierarchy | Accepted (Phase 2A, implemented) |
-| [ADR-006](ADR-006-rendering-2d-pipeline.md) | 2D rendering pipeline and graphics resource contracts | Proposed (Phase 2B) |
+| [ADR-006](ADR-006-rendering-2d-pipeline.md) | 2D rendering pipeline and graphics resource contracts | Accepted (Phase 2B, implemented) |
 
 ## Template
 

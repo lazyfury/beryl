@@ -348,15 +348,17 @@ The milestone is complete only when the Sandbox application builds, starts, rend
 - Phase 1 / Milestone 1 (Engine Core + Platform window + OpenGL context + game loop + clear/present +
   orderly shutdown): **accepted** (owner confirmed window, clear color, and clean close via the window
   button; `docs/phase-1-plan.md`).
-- Phase 2A (Milestone 2A): **done** — `Engine.Scene` (`Entity`, `Component`, `Transform`, `Scene`)
-  with 24 unit tests (`Tests/Engine.Scene.Tests`), ADR-005.
-- Phase 2B: **next** — graphics resource contracts, OpenGL resources, `Renderer2D`/`SpriteBatch`,
-  runtime/scene integration; see `docs/phase-2-plan.md`. ADR-006 is **Proposed** pending owner
-  approval (texture decoder dependency, runtime/scene ownership, sprite component placement, batch
-  policy, render hook).
-- Current test totals on macOS dev machine: 39 passed (Scene 24, Core 11, Mathematics 4), build 0 warnings.
-- Tracked counts: Scene module has no project references yet; Runtime→Scene and Rendering→Scene edges
-  are added only when Phase 2B integrates them.
+- Phase 2A (Milestone 2A): **done** — `Engine.Scene` (`Entity`, `Component`, `Transform`, `Scene`),
+  24 unit tests (`Tests/Engine.Scene.Tests`), ADR-005.
+- Phase 2B (Milestone 2B): **done** — graphics resource contracts (`IShader`, `IBuffer`, `ITexture`,
+  `IVertexArray`) + OpenGL implementations, `Camera2D` / `SpriteRenderer` / `Renderer2D` batched 2D
+  renderer, `Engine.Assets` image loader (`StbImageSharp` 2.30.16), `IApplication.OnRender` hook,
+  Sandbox 2D demo; ADR-006 accepted. Visual acceptance pending.
+- Current test totals on macOS dev machine: 59 passed (Core 11, Mathematics 4, Scene 24, Rendering 15,
+  Assets 5), build 0 warnings; Sandbox smoke run (`--exit-after-frames=60`) exit code 0.
+- Current edges: `Engine.Rendering → Engine.Scene` added in 2B; `Engine.Runtime` still has no Scene
+  dependency (composition root owns the Scene). `Engine.Assets` currently has no engine project refs.
+  Only `Engine.Graphics.OpenGL` calls OpenGL; public engine contracts expose no Silk/GL types.
 
 ---
 

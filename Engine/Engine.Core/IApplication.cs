@@ -20,7 +20,13 @@ public interface IApplication
     void OnUpdate(GameTime time);
 
     /// <summary>
-    /// Called once during orderly shutdown, after the loop exits and before engine systems are stopped.
+    /// Called once per frame during the render phase, after the framebuffer has been cleared and
+    /// before the frame is presented. Use engine rendering APIs; never call OpenGL directly.
+    /// </summary>
+    /// <param name="time">Timing information for the current frame.</param>
+    void OnRender(GameTime time);
+
+    /// <summary>Called once during orderly shutdown, after the loop exits and before engine systems are stopped.
     /// </summary>
     void OnStop();
 }

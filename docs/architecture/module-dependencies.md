@@ -29,13 +29,16 @@ This document is the authoritative description of the project reference graph.
 | `Engine.Platform` | `Engine.Core`, `Engine.Mathematics` | `Silk.NET.Windowing`, `Silk.NET.Input` |
 | `Engine.Graphics` | `Engine.Core`, `Engine.Mathematics` | — |
 | `Engine.Graphics.OpenGL` | `Engine.Graphics`, `Engine.Platform` | `Silk.NET.OpenGL` |
-| `Engine.Rendering` | `Engine.Graphics`, `Engine.Mathematics` | — |
+| `Engine.Rendering` | `Engine.Graphics`, `Engine.Mathematics`, `Engine.Scene` | — |
 | `Engine.Runtime` | `Engine.Core`, `Engine.Platform`, `Engine.Graphics`, `Engine.Rendering` | — |
 | `Engine.Scene` | *(none yet — adds Core/Mathematics when needed)* | — |
-| `Sandbox.Game` | `Engine.Core`, `Engine.Graphics`, `Engine.Graphics.OpenGL`, `Engine.Platform`, `Engine.Runtime` | — |
+| `Engine.Assets` | *(none yet — adds Graphics/Mathematics when needed)* | `StbImageSharp` |
+| `Sandbox.Game` | `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Graphics.OpenGL`, `Engine.Platform`, `Engine.Rendering`, `Engine.Runtime`, `Engine.Scene` | — |
 | `Tests/Engine.Core.Tests` | `Engine.Core` | xUnit test tooling |
 | `Tests/Engine.Mathematics.Tests` | `Engine.Mathematics` | xUnit test tooling |
 | `Tests/Engine.Scene.Tests` | `Engine.Scene` | xUnit test tooling |
+| `Tests/Engine.Rendering.Tests` | `Engine.Core`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | xUnit test tooling |
+| `Tests/Engine.Assets.Tests` | `Engine.Assets` | xUnit test tooling |
 
 ### 1.2 Edges intentionally NOT present
 
@@ -54,10 +57,10 @@ Added only when the corresponding project is created in its milestone:
 
 | Edge | Milestone | Note |
 | --- | --- | --- |
-| `Engine.Runtime` → `Engine.Scene` | Phase 2B | Added when the runtime integrates scene update/render |
-| `Engine.Scene` → `Engine.Core`, `Engine.Mathematics` | Phase 2B+ | Only when the Scene API actually needs them (currently no refs) |
-| `Engine.Rendering` → `Engine.Scene` (read-only render data) | Phase 2B | Renders transform/component data; Scene stays independent |
-| `Engine.Assets` → `Engine.Graphics`, `Engine.Mathematics` | Phase 3 | Texture/asset loading contracts |
+| `Engine.Rendering` → `Engine.Scene` | Phase 2B — **added** | Reads Transform/`SpriteRenderer` data; Scene stays independent |
+| `Engine.Runtime` → `Engine.Scene` | later | Only if/when the runtime integrates scene systems (not needed in 2B; Scene is composition-root owned) |
+| `Engine.Scene` → `Engine.Core`, `Engine.Mathematics` | later | Only when the Scene API actually needs them (currently no refs) |
+| `Engine.Assets` → `Engine.Graphics`, `Engine.Mathematics` | later | Texture/asset contracts when asset handles/caching are introduced |
 | `Engine.Input` as separate project (Platform keeps Silk.NET input integration until then) | later | — |
 | `Engine.Editor` → `Engine.Runtime`, backends | later | Composition root for the editor |
 
@@ -113,8 +116,16 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
 
 - `Engine.Scene` was created in Phase 2A with no project references (uses `System.Numerics` directly).
 - No existing edges changed; `Engine.Scene` is a leaf module and must never reference OpenGL/Platform/Rendering.
-- `Engine.Runtime → Engine.Scene` and `Engine.Rendering → Engine.Scene` are deferred to Phase 2B
-  (see `docs/phase-2-plan.md`), after the runtime/scene ownership decision is approved.
+
+### Phase 2B note (2D rendering + assets)
+
+- Added `Engine.Rendering → Engine.Scene` (rendering reads transforms and `SpriteRenderer` components).
+- Created `Engine.Assets` with the owner-approved `StbImageSharp` package reference (no engine project refs yet).
+- `Sandbox.Game` now references `Engine.Assets`, `Engine.Rendering`, `Engine.Scene` in addition to its backends.
+- `Engine.Runtime` still does **not** reference `Engine.Scene`; the composition root owns the scene and
+  passes it to the application. `IApplication` gained `OnRender(GameTime)` for the render phase.
+- Added test projects `Tests/Engine.Rendering.Tests` and `Tests/Engine.Assets.Tests`.
+- No forbidden edges were introduced; `Engine.Scene` and `Engine.Graphics` still have no backend refs.
 
 ## 7. Package Version Policy
 

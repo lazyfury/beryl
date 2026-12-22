@@ -88,23 +88,30 @@ Out of scope for Milestone 1:
 - All GPU resource creation/destruction and all GL calls occur on the thread that owns the current context.
 - Asynchronous uploads and multiple contexts are explicitly out of scope; any change requires an ADR and owner approval.
 
-## 7. Resolved Decisions (Phase 1 Wave 1) and Open Questions
+## 7. Resolved Decisions and Remaining Questions
 
-Resolved and recorded in [`../phase-1-plan.md`](../phase-1-plan.md) and
-[ADR-004](decisions/ADR-004-runtime-composition-and-loop.md):
+Resolved and recorded in [`../phase-1-plan.md`](../phase-1-plan.md),
+[`../phase-2-plan.md`](../phase-2-plan.md), [ADR-004](decisions/ADR-004-runtime-composition-and-loop.md)
+and [ADR-006](decisions/ADR-006-rendering-2d-pipeline.md):
 
-- **Milestone 1 graphics contract set** is `IGraphicsDevice` with `Initialize()`, `Clear(Color)`,
-  `Present()`, `Info`, and `IsInitialized`. GPU resource contracts are deferred to Phase 2.
-- **Context access:** `Engine.Platform.IGraphicsContext` (owned by `IPlatformWindow`) exposes
-  `MakeCurrent`, `SwapBuffers`, `SetSwapInterval`, framebuffer size, and `nint GetProcAddress(string)`.
-  The OpenGL backend loads entry points through this abstraction; no Silk.NET types appear in public APIs.
-- **Presentation** belongs to `IGraphicsDevice.Present()` via `IGraphicsContext.SwapBuffers()`; only one
-  party swaps buffers.
-- **Milestone 1 rendering** clears the framebuffer with `RuntimeOptions.ClearColor` inside the runtime's
-  render phase; `Engine.Rendering` stays empty until Renderer2D/SpriteBatch in Phase 2.
+- **Graphics contracts** now cover the device (`Initialize`, `Clear`, `Present`, framebuffer size,
+  resource creation, `DrawIndexed`) plus `IShader`, `IBuffer`, `ITexture`, `IVertexArray` with CPU-side
+  descriptions and no backend types.
+- **OpenGL backend** uses GLSL 330 core, compile/link diagnostics via `GraphicsException`, standard alpha
+  blending enabled once at init, and 16-bit indexed triangle draws.
+- **2D pipeline**: `Camera2D` (orthographic, +Z camera looking down −Z, depth in [0,1]),
+  `SpriteRenderer` component in `Engine.Rendering`, `Renderer2D` batching up to 4096 quads per batch in
+  deterministic insertion order (flush on texture change/capacity/End), shared 1×1 white fallback texture,
+  top-left UV origin matching decoded image rows.
+- **Matrix upload convention:** CPU matrices use System.Numerics row-vector composition
+  (`v * View * Projection`); the combined view-projection is uploaded without transpose and the shader
+  multiplies column-vector style (`uViewProjection * vec4(pos, 1.0)`), which is mathematically equivalent.
+- **Hook/ownership:** `IApplication.OnRender(GameTime)` runs after clear and before present; composition
+  root owns the `Scene`; renderer/app GPU resources are disposed before `IGraphicsDevice.Dispose()`.
+- **Texture decoding:** StbImageSharp 2.30.16 in `Engine.Assets` (`ImageLoader` → RGBA8 `ImageData`).
 
-Still open (must be resolved before renderer implementations):
+Still open (future phases):
 
-- Projection and depth-range conventions for 2D/3D rendering (right-handed, −Z forward is fixed;
-  clip-space mapping and cull-face defaults are not).
-- Texture/shader/material contract design for `Engine.Graphics` in Phase 2.
+- Depth buffer handling, per-material blend state, culling/winding conventions for 3D rendering.
+- Shader uniform beyond int/matrix, texture formats beyond RGBA8, render targets/framebuffers.
+- Asset handles/caching/packs in `Engine.Assets`.

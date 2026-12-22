@@ -4,16 +4,17 @@ using Engine.Graphics.OpenGL;
 using Engine.Mathematics;
 using Engine.Platform;
 using Engine.Runtime;
+using Engine.Scene;
 using Sandbox.Game;
 
 var logger = new ConsoleLogger(LogLevel.Information);
-logger.LogInformation("MyGameEngine Sandbox — Phase 1 (Milestone 1)");
+logger.LogInformation("MyGameEngine Sandbox — Phase 2 (Milestone 2B, 2D renderer)");
 
 var exitAfterFrames = ParseExitAfterFrames(args, logger);
 
 var windowOptions = new WindowOptions
 {
-    Title = "MyGameEngine Sandbox",
+    Title = "MyGameEngine Sandbox — 2D Renderer",
     Width = 1280,
     Height = 720,
     VSync = true,
@@ -27,11 +28,13 @@ var runtimeOptions = new RuntimeOptions
 IPlatformWindow? window = null;
 IGraphicsDevice? device = null;
 EngineRuntime? runtime = null;
+SandboxApplication? application = null;
 var exitCode = 0;
 
 try
 {
-    // Steps 1–3: create the application, native window, and OpenGL 3.3 Core context.
+    // Steps 1–3: create the application world (scene), native window, and OpenGL 3.3 Core context.
+    var scene = new Scene("Sandbox");
     window = new SilkPlatformWindow(windowOptions, logger);
     window.Initialize();
 
@@ -43,7 +46,7 @@ try
     device.Initialize();
 
     // Steps 5–8: runtime system initialization, application start, game loop, application stop.
-    var application = new SandboxApplication(logger, exitAfterFrames, () => runtime?.RequestStop());
+    application = new SandboxApplication(device, scene, logger, exitAfterFrames, () => runtime?.RequestStop());
     runtime = new EngineRuntime(window, device, application, runtimeOptions, logger);
     runtime.Run();
 }
@@ -54,7 +57,7 @@ catch (Exception exception)
 }
 finally
 {
-    // Steps 8–11: strict teardown order — runtime, graphics backend (context still current), window/context.
+    // Steps 8–11: strict teardown order — runtime, GPU resources/backend (context still current), window/context.
     try
     {
         runtime?.Dispose();
@@ -62,6 +65,16 @@ finally
     catch (Exception exception)
     {
         logger.LogError("Failed to dispose the runtime.", exception);
+        exitCode = 1;
+    }
+
+    try
+    {
+        application?.Dispose();
+    }
+    catch (Exception exception)
+    {
+        logger.LogError("Failed to dispose the sandbox application resources.", exception);
         exitCode = 1;
     }
 

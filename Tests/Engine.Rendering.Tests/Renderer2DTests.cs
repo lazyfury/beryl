@@ -1,0 +1,386 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
+using Engine.Core;
+using Engine.Graphics;
+using Engine.Mathematics;
+
+namespace Engine.Rendering.Tests;
+
+public class Renderer2DTests
+{
+    private static readonly Camera2D DefaultCamera = new();
+
+    [Fact]
+    public void BeginEnd_WithoutSprites_ProducesNoDrawCalls()
+    {
+        var (renderer, device) = CreateRenderer();
+
+        renderer.Begin(DefaultCamera);
+        Assert.True(renderer.IsDrawing);
+        renderer.End();
+
+        Assert.False(renderer.IsDrawing);
+        Assert.Empty(device.DrawIndexCounts);
+    }
+
+    [Fact]
+    public void SingleSprite_DrawsSixIndicesOnEnd_AndUploadsOneQuad()
+    {
+        var (renderer, device) = CreateRenderer();
+        var texture = device.CreateTexture(CreateTextureDescription());
+        var fakeTexture = device.Textures[^1];
+
+        renderer.Begin(DefaultCamera);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, texture, Color.White);
+
+        Assert.Empty(device.DrawIndexCounts);
+
+        renderer.End();
+
+        Assert.Equal(new[] { 6 }, device.DrawIndexCounts);
+        Assert.Equal(1, fakeTexture.BindCount);
+        Assert.Equal(0, fakeTexture.LastBoundSlot);
+
+        var vertexBuffer = device.Buffers[0];
+        Assert.NotEmpty(vertexBuffer.Updates);
+        Assert.Equal(4 * 36, vertexBuffer.Updates[^1].Length);
+
+        var shader = device.Shaders[0];
+        Assert.Contains(shader.Uniforms, uniform => uniform.Name == "uViewProjection");
+        Assert.Contains(shader.Uniforms, uniform => uniform.Name == "uTexture" && Assert.IsType<int>(uniform.Value) == 0);
+    }
+
+    [Fact]
+    public void SpritesWithSameTexture_AreBatchedIntoOneDrawCall()
+    {
+        var (renderer, device) = CreateRenderer();
+        var texture = device.CreateTexture(CreateTextureDescription());
+
+        renderer.Begin(DefaultCamera);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, texture, Color.White);
+        renderer.DrawSprite(Matrix4x4.CreateTranslation(2f, 0f, 0f), Vector2.One, texture, Color.White);
+        renderer.End();
+
+        Assert.Equal(new[] { 12 }, device.DrawIndexCounts);
+    }
+
+    [Fact]
+    public void TextureChange_FlushesTheCurrentBatch()
+    {
+        var (renderer, device) = CreateRenderer();
+        var first = device.CreateTexture(CreateTextureDescription());
+        var second = device.CreateTexture(CreateTextureDescription());
+
+        renderer.Begin(DefaultCamera);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, first, Color.White);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, second, Color.White);
+        renderer.End();
+
+        Assert.Equal(new[] { 6, 6 }, device.DrawIndexCounts);
+    }
+
+    [Fact]
+    public void NullTextures_UseSharedWhiteTexture_AndBatchTogether()
+    {
+        var (renderer, device) = CreateRenderer();
+
+        renderer.Begin(DefaultCamera);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, null, Color.White);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, null, Color.White);
+        renderer.End();
+
+        Assert.Equal(new[] { 12 }, device.DrawIndexCounts);
+        Assert.Single(device.Textures);
+        Assert.Equal(new byte[] { 255, 255, 255, 255 }, device.Textures[0].Description.Pixels.ToArray());
+    }
+
+    [Fact]
+    public void BatchCapacityLimit_FlushesWhenFull()
+    {
+        var (renderer, device) = CreateRenderer();
+        var texture = device.CreateTexture(CreateTextureDescription());
+
+        renderer.Begin(DefaultCamera);
+        for (var index = 0; index < Renderer2D.MaxQuadsPerBatch + 1; index++)
+        {
+            renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, texture, Color.White);
+        }
+
+        renderer.End();
+
+        Assert.Equal(
+            new[] { Renderer2D.MaxQuadsPerBatch * 6, 6 },
+            device.DrawIndexCounts);
+    }
+
+    [Fact]
+    public void SpriteTransform_ProducesExpectedQuadCornersAndUvs()
+    {
+        var (renderer, device) = CreateRenderer();
+        var texture = device.CreateTexture(CreateTextureDescription());
+
+        renderer.Begin(DefaultCamera);
+        renderer.DrawSprite(Matrix4x4.CreateTranslation(2f, 3f, 0f), new Vector2(2f, 2f), texture, Color.White);
+        renderer.End();
+
+        var vertexData = device.Buffers[0].Updates[^1];
+        var floats = MemoryMarshal.Cast<byte, float>(vertexData);
+        Assert.Equal(4 * 9, floats.Length);
+
+        // Vertex 0: top-left corner at world (1, 4, 0), UV (0, 0).
+        Assert.Equal(1f, floats[0], 5);
+        Assert.Equal(4f, floats[1], 5);
+        Assert.Equal(0f, floats[2], 5);
+        Assert.Equal(0f, floats[7], 5);
+        Assert.Equal(0f, floats[8], 5);
+
+        // Vertex 1: top-right corner at world (3, 4, 0), UV (1, 0).
+        Assert.Equal(3f, floats[9], 5);
+        Assert.Equal(4f, floats[10], 5);
+        Assert.Equal(1f, floats[16], 5);
+        Assert.Equal(0f, floats[17], 5);
+
+        // Vertex 2: bottom-right corner at world (3, 2, 0), UV (1, 1).
+        Assert.Equal(3f, floats[18], 5);
+        Assert.Equal(2f, floats[19], 5);
+        Assert.Equal(1f, floats[25], 5);
+        Assert.Equal(1f, floats[26], 5);
+
+        // Vertex 3: bottom-left corner at world (1, 2, 0), UV (0, 1).
+        Assert.Equal(1f, floats[27], 5);
+        Assert.Equal(2f, floats[28], 5);
+        Assert.Equal(0f, floats[34], 5);
+        Assert.Equal(1f, floats[35], 5);
+    }
+
+    [Fact]
+    public void DrawState_EnforcesBeginEndPairing()
+    {
+        var (renderer, _) = CreateRenderer();
+
+        Assert.Throws<InvalidOperationException>(() => renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, null, Color.White));
+        Assert.Throws<InvalidOperationException>(() => renderer.End());
+
+        renderer.Begin(DefaultCamera);
+        Assert.Throws<InvalidOperationException>(() => renderer.Begin(DefaultCamera));
+        renderer.End();
+    }
+
+    [Fact]
+    public void ZeroSizedFramebuffer_SkipsDrawingWithoutThrowing()
+    {
+        var (renderer, device) = CreateRenderer();
+        device.FramebufferWidth = 0;
+        device.FramebufferHeight = 0;
+
+        renderer.Begin(DefaultCamera);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, null, Color.White);
+        renderer.End();
+
+        Assert.Empty(device.DrawIndexCounts);
+    }
+
+    [Fact]
+    public void Dispose_ReleasesOwnedResources_AndIsIdempotent()
+    {
+        var (renderer, device) = CreateRenderer();
+
+        renderer.Dispose();
+        renderer.Dispose();
+
+        Assert.All(device.Shaders, shader => Assert.True(shader.IsDisposed));
+        Assert.All(device.Buffers, buffer => Assert.True(buffer.IsDisposed));
+        Assert.All(device.VertexArrays, vertexArray => Assert.True(vertexArray.IsDisposed));
+        Assert.All(device.Textures, texture => Assert.True(texture.IsDisposed));
+        Assert.Throws<ObjectDisposedException>(() => renderer.Begin(DefaultCamera));
+    }
+
+    [Fact]
+    public void SpriteRenderer_HasExpectedDefaults()
+    {
+        var sprite = new SpriteRenderer();
+
+        Assert.Null(sprite.Texture);
+        Assert.Equal(Color.White, sprite.Color);
+        Assert.Equal(Vector2.One, sprite.Size);
+    }
+
+    [Fact]
+    public void CreateRenderer_RequiresInitializedDevice()
+    {
+        var device = new FakeGraphicsDevice { IsInitialized = false };
+
+        Assert.Throws<InvalidOperationException>(() => new Renderer2D(device, new FakeLogger()));
+    }
+
+    private static (Renderer2D Renderer, FakeGraphicsDevice Device) CreateRenderer()
+    {
+        var device = new FakeGraphicsDevice();
+        var renderer = new Renderer2D(device, new FakeLogger());
+        device.DrawIndexCounts.Clear();
+        return (renderer, device);
+    }
+
+    private static TextureDescription CreateTextureDescription() => new()
+    {
+        Width = 1,
+        Height = 1,
+        Pixels = new byte[] { 255, 255, 255, 255 },
+    };
+
+    private sealed class FakeLogger : ILogger
+    {
+        public bool IsEnabled(LogLevel level) => false;
+
+        public void Log(LogLevel level, string message, Exception? exception = null)
+        {
+        }
+    }
+
+    private sealed class FakeGraphicsDevice : IGraphicsDevice
+    {
+        public bool IsInitialized { get; set; } = true;
+
+        public GraphicsDeviceInfo Info { get; } = new()
+        {
+            Backend = "Fake",
+            ApiVersion = new Version(3, 3),
+            VersionString = "fake",
+            Vendor = "fake",
+            Renderer = "fake",
+            ShadingLanguageVersion = "330",
+        };
+
+        public int FramebufferWidth { get; set; } = 1280;
+
+        public int FramebufferHeight { get; set; } = 720;
+
+        public List<int> DrawIndexCounts { get; } = [];
+
+        public List<FakeShader> Shaders { get; } = [];
+
+        public List<FakeBuffer> Buffers { get; } = [];
+
+        public List<FakeTexture> Textures { get; } = [];
+
+        public List<FakeVertexArray> VertexArrays { get; } = [];
+
+        public void Initialize() => IsInitialized = true;
+
+        public void Clear(Color color)
+        {
+        }
+
+        public void Present()
+        {
+        }
+
+        public IShader CreateShader(ShaderDescription description)
+        {
+            var shader = new FakeShader(description);
+            Shaders.Add(shader);
+            return shader;
+        }
+
+        public IBuffer CreateBuffer(BufferDescription description)
+        {
+            var buffer = new FakeBuffer(description);
+            Buffers.Add(buffer);
+            return buffer;
+        }
+
+        public ITexture CreateTexture(TextureDescription description)
+        {
+            var texture = new FakeTexture(description);
+            Textures.Add(texture);
+            return texture;
+        }
+
+        public IVertexArray CreateVertexArray(VertexArrayDescription description)
+        {
+            var vertexArray = new FakeVertexArray(description);
+            VertexArrays.Add(vertexArray);
+            return vertexArray;
+        }
+
+        public void DrawIndexed(int indexCount) => DrawIndexCounts.Add(indexCount);
+
+        public void Dispose()
+        {
+        }
+    }
+
+    private sealed class FakeShader(ShaderDescription description) : IShader
+    {
+        public ShaderDescription Description { get; } = description;
+
+        public List<(string Name, object Value)> Uniforms { get; } = [];
+
+        public bool IsDisposed { get; private set; }
+
+        public void Bind()
+        {
+        }
+
+        public void SetUniform(string name, int value) => Uniforms.Add((name, value));
+
+        public void SetUniform(string name, Matrix4x4 value) => Uniforms.Add((name, value));
+
+        public void Dispose() => IsDisposed = true;
+    }
+
+    private sealed class FakeBuffer(BufferDescription description) : IBuffer
+    {
+        public BufferDescription Description { get; } = description;
+
+        public int SizeInBytes => Description.SizeInBytes;
+
+        public List<byte[]> Updates { get; } = [];
+
+        public bool IsDisposed { get; private set; }
+
+        public void UpdateData(ReadOnlySpan<byte> data)
+        {
+            ObjectDisposedException.ThrowIf(IsDisposed, this);
+            Updates.Add(data.ToArray());
+        }
+
+        public void Dispose() => IsDisposed = true;
+    }
+
+    private sealed class FakeTexture(TextureDescription description) : ITexture
+    {
+        public TextureDescription Description { get; } = description;
+
+        public int Width => Description.Width;
+
+        public int Height => Description.Height;
+
+        public int BindCount { get; private set; }
+
+        public int LastBoundSlot { get; private set; } = -1;
+
+        public bool IsDisposed { get; private set; }
+
+        public void Bind(int slot)
+        {
+            BindCount++;
+            LastBoundSlot = slot;
+        }
+
+        public void Dispose() => IsDisposed = true;
+    }
+
+    private sealed class FakeVertexArray(VertexArrayDescription description) : IVertexArray
+    {
+        public VertexArrayDescription Description { get; } = description;
+
+        public bool IsDisposed { get; private set; }
+
+        public void Bind()
+        {
+        }
+
+        public void Dispose() => IsDisposed = true;
+    }
+}

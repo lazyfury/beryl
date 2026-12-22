@@ -55,10 +55,10 @@ recursive destruction, reverse detach order, `Clear()` id/ownership behavior.
 Verification (macOS, SDK 10.0.405): `dotnet build` 0 warnings/0 errors; `dotnet test` 39 passed
 (Scene 24, Core 11, Mathematics 4).
 
-## 3. Milestone 2B — 2D Rendering (Next)
+## 3. Milestone 2B — 2D Rendering (Done)
 
-Design baseline: [ADR-006](architecture/decisions/ADR-006-rendering-2d-pipeline.md) (**Proposed** —
-owner approval requested before implementation).
+Owner approved introducing a texture decoder and the ADR-006 recommendations; implementation complete
+and committed. Final design is recorded in [ADR-006](architecture/decisions/ADR-006-rendering-2d-pipeline.md).
 
 ### 3.1 Waves
 
@@ -70,21 +70,48 @@ owner approval requested before implementation).
 | 4 | Runtime + Sandbox | Scene/runtime update + render coordination, sandbox demo (colored quads, optional raw-pixel texture), smoke mode (`--exit-after-frames`) |
 | 5 | QA | Build 0 warnings, unit tests, reference audit (no GL/Silk leakage; Scene backend-neutral), visual check, docs update |
 
-### 3.2 Open decisions requiring owner approval
+### 3.2 Resolved decisions (owner-approved)
 
-1. **Texture decoding dependency** — PNG/JPEG file loading needs a decoder. Options: approve a
-   third-party package (e.g. StbImageSharp), write a minimal decoder later, or defer file textures
-   (solid-color quads + raw pixel upload first). No new package is added until approved.
-2. **Runtime/scene ownership** — does `EngineRuntime` host a `Scene` (runtime-owned, exposed as a
-   property) or accept an application-provided scene? This determines the `Engine.Runtime → Engine.Scene`
-   edge and teardown order.
-3. **Sprite component placement** — a `SpriteRenderer : Component` in `Engine.Rendering` (so
-   `Engine.Rendering → Engine.Scene` is added) vs renderer draw calls supplied by game code. Proposal
-   in ADR-006: rendering-layer sprite component referencing `Engine.Scene`.
-4. **Batch policy** — maximum sprites per batch / flush triggers / draw order (insertion order, layer,
-   or depth). Proposal: flush on texture change or capacity; deterministic insertion order in 2B.
-5. **Render hook** — whether `IApplication` gains `OnRender`-style access or the runtime owns scene
-   rendering fully. Must be documented before changing `IApplication`.
+1. **Texture decoding dependency:** introduced **StbImageSharp 2.30.16** (pinned in `Directory.Packages.props`),
+   used only by the new `Engine.Assets` project (`ImageLoader`, `ImageData`, `AssetLoadException`).
+2. **Runtime/scene ownership:** the composition root owns the `Scene` and passes it to the application;
+   `Engine.Runtime` does not reference `Engine.Scene` in 2B.
+3. **Sprite component placement:** `SpriteRenderer : Component` lives in `Engine.Rendering`; the
+   `Engine.Rendering → Engine.Scene` edge was added (acyclic, one-way).
+4. **Batch policy:** max 4096 quads per batch (16-bit indices); flush on texture change, capacity, or `End()`;
+   deterministic insertion-order drawing.
+5. **Render hook:** `IApplication.OnRender(GameTime)` added; the runtime clears the framebuffer then
+   invokes the application render hook, then presents.
+
+### 3.3 Delivered (2B)
+
+- `Engine.Graphics`: `IShader`, `IBuffer`, `ITexture`, `IVertexArray` + descriptions; `IGraphicsDevice`
+  gained `FramebufferWidth/Height`, `CreateShader`, `CreateBuffer`, `CreateTexture`, `CreateVertexArray`,
+  `DrawIndexed(int)`.
+- `Engine.Graphics.OpenGL`: `OpenGLShader` (compile/link diagnostics, uniform cache),
+  `OpenGLBuffer`, `OpenGLTexture`, `OpenGLVertexArray`; standard alpha blending enabled at device init;
+  indexed triangle draws.
+- `Engine.Rendering`: `Camera2D`, `SpriteRenderer`, `Renderer2D` (internal batching, default GLSL 330 core
+  sprite shader, shared white 1×1 fallback texture), 12 rendering tests + 3 camera tests.
+- `Engine.Assets`: `ImageLoader` / `ImageData` / `AssetLoadException`, 5 tests.
+- `Engine.Core` / `Engine.Runtime`: `IApplication.OnRender(GameTime)`; runtime render phase clears then
+  calls `OnRender` before present.
+- `Sandbox.Game`: scene with rotating textured sprite, hierarchy-orbiting colored quad, static colored
+  quads; assets copied to output; strict teardown order (runtime → application GPU resources → device → window).
+
+### 3.4 Verification (macOS, SDK 10.0.405)
+
+- `dotnet build`: 0 warnings, 0 errors.
+- `dotnet test`: 59 passed, 0 failed (Core 11, Mathematics 4, Scene 24, Rendering 15, Assets 5).
+- Sandbox smoke run `--exit-after-frames=60`: exit code 0, texture loaded (64×64), scene populated with
+  7 entities, ordered teardown logs.
+- Dependency audit: no Silk/OpenGL types in public contracts; only `Engine.Graphics.OpenGL` calls GL;
+  no forbidden reference edges.
+- Not verified: visual confirmation of the rendered sprites (requires looking at the window); Windows/Linux
+  runtime execution.
+- Note: on this dev machine `dotnet restore` could not reach the NuGet HTTPS endpoint transiently; the pinned
+  StbImageSharp 2.30.16 package was populated into the local NuGet global cache from the downloaded nupkg.
+  On other machines a normal `dotnet restore` fetches it.
 
 ## 4. Change Control
 

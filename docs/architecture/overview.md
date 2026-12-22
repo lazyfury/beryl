@@ -59,13 +59,13 @@ Dependency direction is always downward (or sideways within the same layer when 
 | `Engine.Mathematics` | Shared math helpers built on `System.Numerics`; no engine dependencies. | Implemented (`Color`) |
 | `Engine.Core` | Application lifecycle contracts, game loop, time management, logging. | Implemented |
 | `Engine.Platform` | Window abstraction, platform/OS services, Silk.NET window + input implementation. | Implemented (Milestone 1 scope) |
-| `Engine.Graphics` | Backend-independent graphics contracts: device, GPU resources, shaders, render targets. | Milestone 1 contracts |
-| `Engine.Graphics.OpenGL` | OpenGL 3.3 Core implementation of graphics contracts, context-dependent resources, state. | Implemented (`OpenGLGraphicsDevice`) |
-| `Engine.Rendering` | Render orchestration, cameras, render queue, Renderer2D, future Renderer3D. | Empty until Phase 2 |
-| `Engine.Runtime` | Coordinates engine systems, owns runtime initialization/shutdown, drives scene update + render. | Implemented (`EngineRuntime`) |
-| `Sandbox.Game` | Composition root and sample application. | Implemented (`SandboxApplication` + composition root) |
+| `Engine.Graphics` | Backend-independent graphics contracts: device, shaders, buffers, textures, vertex arrays, render targets. | Implemented (Phase 2B contracts) |
+| `Engine.Graphics.OpenGL` | OpenGL 3.3 Core implementation of graphics contracts, context-dependent resources, state. | Implemented (device + shader/buffer/texture/vertex array) |
+| `Engine.Rendering` | Render orchestration, cameras, Renderer2D/SpriteBatch, future Renderer3D. | Implemented (`Camera2D`, `SpriteRenderer`, `Renderer2D`) |
+| `Engine.Runtime` | Coordinates engine systems, owns runtime initialization/shutdown, drives scene update + render. | Implemented (`EngineRuntime`, `OnRender` hook) |
+| `Sandbox.Game` | Composition root and sample application. | Implemented (2D renderer demo) |
 | `Engine.Scene` | Scene, Entity, Component, Transform, component lifecycle. | Implemented (Milestone 2A) |
-| `Engine.Assets` | Asset loading, handles, cache, lifetime. | Future |
+| `Engine.Assets` | Asset loading, handles, cache, lifetime. | Minimal image loader (Phase 2B, StbImageSharp) |
 | `Engine.Input` | Input abstraction beyond the initial Silk.NET integration in Platform. | Future |
 | `Engine.Audio` / `Engine.Physics` / `Engine.Animation` | Domain systems. | Future |
 | `Editor/Engine.Editor` | Scene editor. | Future |
@@ -125,10 +125,10 @@ New significant decisions require a new ADR under `docs/architecture/decisions/`
 
 ## 8. Current Phase
 
-Milestone 1 (Phase 1: Engine Core + Platform window + OpenGL context + game loop + clear/present +
-orderly shutdown) is **accepted** (owner verified window, clear color and clean close; docs
-`docs/phase-1-plan.md`). Phase 2 is in progress: Milestone 2A (component-based scene foundation in
-`Engine.Scene`) is done with 24 unit tests; Milestone 2B (graphics resource contracts + 2D
-`Renderer2D`/`SpriteBatch` + runtime/scene integration) is next and described in
-`docs/phase-2-plan.md` (ADR-006 is Proposed, pending owner approval on open decisions). See `README.md`
-for the roadmap.
+Milestone 1 is **accepted**. Phase 2 is **implemented and pending visual acceptance**:
+Milestone 2A added `Engine.Scene` (Entity/Component/Transform/Scene, 24 tests); Milestone 2B added
+backend-agnostic graphics resources + OpenGL implementations + `Camera2D`/`SpriteRenderer`/`Renderer2D`
++ `Engine.Assets` image loader (StbImageSharp) + `IApplication.OnRender` (see
+`docs/phase-2-plan.md`, ADR-006). Build/unit tests/smoke run pass (59 tests, exit code 0 on macOS).
+Next: visual acceptance of the 2D demo, then Phase 3 (input, assets/caching, audio, editor, 3D
+renderer) as prioritized. See `README.md` for the roadmap.

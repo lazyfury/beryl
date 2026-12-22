@@ -2,7 +2,7 @@
 
 A modular, desktop, 2D-first custom game engine written in C# on .NET 10, built on Silk.NET with an OpenGL 3.3 Core Profile backend.
 
-> **Status — Phase 2 in progress (Milestone 2A done, 2B next).** Milestone 1 (window, OpenGL 3.3 Core context, game loop, clear/present, orderly shutdown) is accepted. Phase 2A added the component-based `Engine.Scene` module (Entity, Component, Transform hierarchy, Scene) with 24 unit tests. Phase 2B (graphics resource contracts, OpenGL resources, Renderer2D/SpriteBatch) is planned in [`docs/phase-2-plan.md`](docs/phase-2-plan.md); see [`docs/phase-1-plan.md`](docs/phase-1-plan.md) for the accepted Phase 1 record.
+> **Status — Phase 2 implemented (visual acceptance pending).** Milestone 1 is accepted. Phase 2A added the component-based `Engine.Scene` module; Phase 2B added backend-agnostic graphics resources + OpenGL implementations, `Camera2D` / `SpriteRenderer` / `Renderer2D` (batched 2D quads with textured and colored sprites), the `Engine.Assets` image loader (StbImageSharp), and `IApplication.OnRender`. Build, 59 unit tests and the macOS smoke run pass. Run the Sandbox to visual-check the 2D demo. See [`docs/phase-2-plan.md`](docs/phase-2-plan.md) and [`docs/phase-1-plan.md`](docs/phase-1-plan.md).
 
 ## Goals
 
@@ -51,17 +51,20 @@ MyGameEngine/
 │   ├── Engine.Graphics.OpenGL/
 │   ├── Engine.Rendering/
 │   ├── Engine.Runtime/
-│   └── Engine.Scene/
+│   ├── Engine.Scene/
+│   └── Engine.Assets/
 ├── Sandbox/
 │   └── Sandbox.Game/              # composition root / sample game
 ├── Tests/
 │   ├── Engine.Core.Tests/
 │   ├── Engine.Mathematics.Tests/
-│   └── Engine.Scene.Tests/
+│   ├── Engine.Scene.Tests/
+│   ├── Engine.Rendering.Tests/
+│   └── Engine.Assets.Tests/
 └── Assets/                        # Textures, Shaders, Fonts, Audio
 ```
 
-Future modules (`Engine.Assets`, `Engine.Input`, `Engine.Audio`, `Engine.Physics`, `Engine.Animation`, `Editor/Engine.Editor`) are created incrementally when their milestone begins.
+Future modules (`Engine.Input`, `Engine.Audio`, `Engine.Physics`, `Engine.Animation`, `Editor/Engine.Editor`) are created incrementally when their milestone begins.
 
 ## Prerequisites
 
@@ -104,7 +107,7 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 - [`docs/architecture/rendering.md`](docs/architecture/rendering.md) — rendering layer responsibilities and Milestone 1 scope.
 - [`docs/architecture/decisions/`](docs/architecture/decisions/) — Architecture Decision Records (ADR-001…006).
 - [`docs/phase-1-plan.md`](docs/phase-1-plan.md) — Phase 1 contract baseline, wave plan, and acceptance record.
-- [`docs/phase-2-plan.md`](docs/phase-2-plan.md) — Phase 2 plan: Scene foundation (done) and 2D rendering (next).
+- [`docs/phase-2-plan.md`](docs/phase-2-plan.md) — Phase 2 plan: Scene foundation and 2D rendering (implemented).
 - [`docs/learning/phase-1-concepts.md`](docs/learning/phase-1-concepts.md) — knowledge/concepts needed for Phase 1.
 - [`AGENTS.md`](AGENTS.md) — rules for contributors and AI agents.
 
@@ -114,7 +117,7 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 | --- | --- | --- |
 | 0 | Architecture definition, repository bootstrap, documentation | Done |
 | 1 | Engine Core + Platform window + OpenGL context + game loop + clear/present | Accepted on macOS |
-| 2 | Component-based Scene, Transform hierarchy, SpriteBatch 2D renderer | 2A Scene done; 2B rendering next |
-| 3+ | Assets, input, audio, physics, editor, 3D renderer | Planned |
+| 2 | Component-based Scene, Transform hierarchy, SpriteBatch 2D renderer | Implemented (2A Scene, 2B 2D renderer); visual acceptance pending |
+| 3+ | Input, asset system, audio, physics, editor, 3D renderer | Planned |
 
 Milestone 1 is accepted only when the Sandbox builds, opens a window with an OpenGL 3.3 Core context, renders a configurable clear color through a controlled game loop, and shuts down deterministically.
