@@ -15,8 +15,8 @@ var exitAfterFrames = ParseExitAfterFrames(args, logger);
 var windowOptions = new WindowOptions
 {
     Title = "MyGameEngine Sandbox — 2D Renderer",
-    Width = 1280,
-    Height = 720,
+    Width = 750,
+    Height = 450,
     VSync = true,
 };
 
