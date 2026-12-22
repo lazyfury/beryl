@@ -64,7 +64,7 @@ Dependency direction is always downward (or sideways within the same layer when 
 | `Engine.Rendering` | Render orchestration, cameras, render queue, Renderer2D, future Renderer3D. | Empty until Phase 2 |
 | `Engine.Runtime` | Coordinates engine systems, owns runtime initialization/shutdown, drives scene update + render. | Implemented (`EngineRuntime`) |
 | `Sandbox.Game` | Composition root and sample application. | Implemented (`SandboxApplication` + composition root) |
-| `Engine.Scene` | Scene, Entity, Component, Transform, component lifecycle. | Future (Phase 2) |
+| `Engine.Scene` | Scene, Entity, Component, Transform, component lifecycle. | Implemented (Milestone 2A) |
 | `Engine.Assets` | Asset loading, handles, cache, lifetime. | Future |
 | `Engine.Input` | Input abstraction beyond the initial Silk.NET integration in Platform. | Future |
 | `Engine.Audio` / `Engine.Physics` / `Engine.Animation` | Domain systems. | Future |
@@ -125,8 +125,10 @@ New significant decisions require a new ADR under `docs/architecture/decisions/`
 
 ## 8. Current Phase
 
-Phase 0 (architecture + bootstrap) is complete. Phase 1 (Engine Core + Platform window + OpenGL
-context + game loop + clear/present + orderly shutdown) has its implementation landed: build 0
-warnings, 15 unit tests passing, and an automated smoke run on macOS completed with exit code 0
-(`docs/phase-1-plan.md` §7). Visual clear-color acceptance and Windows/Linux runtime checks remain
-before Milestone 1 can be declared fully accepted. See `README.md` for the roadmap.
+Milestone 1 (Phase 1: Engine Core + Platform window + OpenGL context + game loop + clear/present +
+orderly shutdown) is **accepted** (owner verified window, clear color and clean close; docs
+`docs/phase-1-plan.md`). Phase 2 is in progress: Milestone 2A (component-based scene foundation in
+`Engine.Scene`) is done with 24 unit tests; Milestone 2B (graphics resource contracts + 2D
+`Renderer2D`/`SpriteBatch` + runtime/scene integration) is next and described in
+`docs/phase-2-plan.md` (ADR-006 is Proposed, pending owner approval on open decisions). See `README.md`
+for the roadmap.

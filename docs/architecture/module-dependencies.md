@@ -31,9 +31,11 @@ This document is the authoritative description of the project reference graph.
 | `Engine.Graphics.OpenGL` | `Engine.Graphics`, `Engine.Platform` | `Silk.NET.OpenGL` |
 | `Engine.Rendering` | `Engine.Graphics`, `Engine.Mathematics` | — |
 | `Engine.Runtime` | `Engine.Core`, `Engine.Platform`, `Engine.Graphics`, `Engine.Rendering` | — |
+| `Engine.Scene` | *(none yet — adds Core/Mathematics when needed)* | — |
 | `Sandbox.Game` | `Engine.Core`, `Engine.Graphics`, `Engine.Graphics.OpenGL`, `Engine.Platform`, `Engine.Runtime` | — |
 | `Tests/Engine.Core.Tests` | `Engine.Core` | xUnit test tooling |
 | `Tests/Engine.Mathematics.Tests` | `Engine.Mathematics` | xUnit test tooling |
+| `Tests/Engine.Scene.Tests` | `Engine.Scene` | xUnit test tooling |
 
 ### 1.2 Edges intentionally NOT present
 
@@ -50,14 +52,14 @@ This document is the authoritative description of the project reference graph.
 
 Added only when the corresponding project is created in its milestone:
 
-| Future edge | Milestone |
-| --- | --- |
-| `Engine.Runtime` → `Engine.Scene` | Phase 2 |
-| `Engine.Scene` → `Engine.Core`, `Engine.Mathematics` | Phase 2 |
-| `Engine.Rendering` → `Engine.Scene` (read-only render data contracts, if needed) | Phase 2 |
-| `Engine.Assets` → `Engine.Graphics`, `Engine.Mathematics` | Phase 3 |
-| `Engine.Atomic` `Engine.Input` separate project (Platform keeps Silk.NET input integration until then) | later |
-| `Engine.Editor` → `Engine.Runtime`, backends | later |
+| Edge | Milestone | Note |
+| --- | --- | --- |
+| `Engine.Runtime` → `Engine.Scene` | Phase 2B | Added when the runtime integrates scene update/render |
+| `Engine.Scene` → `Engine.Core`, `Engine.Mathematics` | Phase 2B+ | Only when the Scene API actually needs them (currently no refs) |
+| `Engine.Rendering` → `Engine.Scene` (read-only render data) | Phase 2B | Renders transform/component data; Scene stays independent |
+| `Engine.Assets` → `Engine.Graphics`, `Engine.Mathematics` | Phase 3 | Texture/asset loading contracts |
+| `Engine.Input` as separate project (Platform keeps Silk.NET input integration until then) | later | — |
+| `Engine.Editor` → `Engine.Runtime`, backends | later | Composition root for the editor |
 
 Before adding any new edge, update this document and verify acyclicity.
 
@@ -106,6 +108,13 @@ No project references were added or removed by the Wave 1 contracts:
   disposes them in reverse order.
 
 Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-documented source files.
+
+### Phase 2A note (Scene)
+
+- `Engine.Scene` was created in Phase 2A with no project references (uses `System.Numerics` directly).
+- No existing edges changed; `Engine.Scene` is a leaf module and must never reference OpenGL/Platform/Rendering.
+- `Engine.Runtime → Engine.Scene` and `Engine.Rendering → Engine.Scene` are deferred to Phase 2B
+  (see `docs/phase-2-plan.md`), after the runtime/scene ownership decision is approved.
 
 ## 7. Package Version Policy
 

@@ -28,7 +28,8 @@ Read this file before making changes.
 | `docs/architecture/lifecycle.md` | Startup/shutdown order, ownership, game loop. |
 | `docs/architecture/rendering.md` | Rendering layers and Milestone 1 rendering scope. |
 | `docs/architecture/decisions/` | Architecture Decision Records (ADRs). |
-| `docs/phase-1-plan.md` | Phase 1 contract baseline, wave plan, and work packages. |
+| `docs/phase-1-plan.md` | Phase 1 contract baseline, wave plan, and acceptance record. |
+| `docs/phase-2-plan.md` | Phase 2 plan: Scene foundation (done) and 2D rendering (next). |
 | `docs/learning/phase-1-concepts.md` | Knowledge and concepts needed for Phase 1. |
 
 ---
@@ -344,16 +345,18 @@ The milestone is complete only when the Sandbox application builds, starts, rend
 ### Current status
 
 - Phase 0 (architecture definition + repository bootstrap): **done**.
-- Phase 1: **implementation landed** — Waves 1–4 complete; Wave 5 automated QA done, visual and
-  cross-platform acceptance pending.
-- Implemented: `Engine.Mathematics` (`Color`), `Engine.Core` (logger, stopwatch clock, `GameLoop`, lifecycle contracts),
-  `Engine.Platform` (`SilkPlatformWindow` + internal context adapter), `Engine.Graphics` (device contracts),
-  `Engine.Graphics.OpenGL` (`OpenGLGraphicsDevice`), `Engine.Runtime` (`EngineRuntime`), and the
-  `Sandbox.Game` composition root.
-- `Engine.Rendering` remains intentionally empty until Phase 2 (Renderer2D/SpriteBatch).
-- Sandbox smoke mode: `dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30`.
-- Verified on macOS dev machine: build 0 warnings, 15 unit tests passed, smoke run exit code 0.
-  Visual clear-color confirmation and Windows/Linux runtime execution are still open.
+- Phase 1 / Milestone 1 (Engine Core + Platform window + OpenGL context + game loop + clear/present +
+  orderly shutdown): **accepted** (owner confirmed window, clear color, and clean close via the window
+  button; `docs/phase-1-plan.md`).
+- Phase 2A (Milestone 2A): **done** — `Engine.Scene` (`Entity`, `Component`, `Transform`, `Scene`)
+  with 24 unit tests (`Tests/Engine.Scene.Tests`), ADR-005.
+- Phase 2B: **next** — graphics resource contracts, OpenGL resources, `Renderer2D`/`SpriteBatch`,
+  runtime/scene integration; see `docs/phase-2-plan.md`. ADR-006 is **Proposed** pending owner
+  approval (texture decoder dependency, runtime/scene ownership, sprite component placement, batch
+  policy, render hook).
+- Current test totals on macOS dev machine: 39 passed (Scene 24, Core 11, Mathematics 4), build 0 warnings.
+- Tracked counts: Scene module has no project references yet; Runtime→Scene and Rendering→Scene edges
+  are added only when Phase 2B integrates them.
 
 ---
 

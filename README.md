@@ -2,7 +2,7 @@
 
 A modular, desktop, 2D-first custom game engine written in C# on .NET 10, built on Silk.NET with an OpenGL 3.3 Core Profile backend.
 
-> **Status — Phase 1 implementation landed (visual/cross-platform acceptance pending).** The Sandbox opens a desktop window with an OpenGL Core Profile context, runs a fixed/variable game loop, clears the framebuffer to a configurable color, presents frames, and shuts down in deterministic order. Verified by an automated smoke run on macOS (exit code 0, 30 frames). See [`docs/phase-1-plan.md`](docs/phase-1-plan.md) for scope, contracts, and remaining QA items.
+> **Status — Phase 2 in progress (Milestone 2A done, 2B next).** Milestone 1 (window, OpenGL 3.3 Core context, game loop, clear/present, orderly shutdown) is accepted. Phase 2A added the component-based `Engine.Scene` module (Entity, Component, Transform hierarchy, Scene) with 24 unit tests. Phase 2B (graphics resource contracts, OpenGL resources, Renderer2D/SpriteBatch) is planned in [`docs/phase-2-plan.md`](docs/phase-2-plan.md); see [`docs/phase-1-plan.md`](docs/phase-1-plan.md) for the accepted Phase 1 record.
 
 ## Goals
 
@@ -50,16 +50,18 @@ MyGameEngine/
 │   ├── Engine.Graphics/
 │   ├── Engine.Graphics.OpenGL/
 │   ├── Engine.Rendering/
-│   └── Engine.Runtime/
+│   ├── Engine.Runtime/
+│   └── Engine.Scene/
 ├── Sandbox/
 │   └── Sandbox.Game/              # composition root / sample game
 ├── Tests/
 │   ├── Engine.Core.Tests/
-│   └── Engine.Mathematics.Tests/
+│   ├── Engine.Mathematics.Tests/
+│   └── Engine.Scene.Tests/
 └── Assets/                        # Textures, Shaders, Fonts, Audio
 ```
 
-Future modules (`Engine.Scene`, `Engine.Assets`, `Engine.Input`, `Engine.Audio`, `Engine.Physics`, `Engine.Animation`, `Editor/Engine.Editor`) are created incrementally when their milestone begins.
+Future modules (`Engine.Assets`, `Engine.Input`, `Engine.Audio`, `Engine.Physics`, `Engine.Animation`, `Editor/Engine.Editor`) are created incrementally when their milestone begins.
 
 ## Prerequisites
 
@@ -100,8 +102,9 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 - [`docs/architecture/module-dependencies.md`](docs/architecture/module-dependencies.md) — project reference graph and rules.
 - [`docs/architecture/lifecycle.md`](docs/architecture/lifecycle.md) — initialization/shutdown order, ownership and game loop phases.
 - [`docs/architecture/rendering.md`](docs/architecture/rendering.md) — rendering layer responsibilities and Milestone 1 scope.
-- [`docs/architecture/decisions/`](docs/architecture/decisions/) — Architecture Decision Records (ADR-001…004).
-- [`docs/phase-1-plan.md`](docs/phase-1-plan.md) — Phase 1 contract baseline, wave plan, and work packages.
+- [`docs/architecture/decisions/`](docs/architecture/decisions/) — Architecture Decision Records (ADR-001…006).
+- [`docs/phase-1-plan.md`](docs/phase-1-plan.md) — Phase 1 contract baseline, wave plan, and acceptance record.
+- [`docs/phase-2-plan.md`](docs/phase-2-plan.md) — Phase 2 plan: Scene foundation (done) and 2D rendering (next).
 - [`docs/learning/phase-1-concepts.md`](docs/learning/phase-1-concepts.md) — knowledge/concepts needed for Phase 1.
 - [`AGENTS.md`](AGENTS.md) — rules for contributors and AI agents.
 
@@ -110,8 +113,8 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 | Phase | Content | Status |
 | --- | --- | --- |
 | 0 | Architecture definition, repository bootstrap, documentation | Done |
-| 1 | Engine Core + Platform window + OpenGL context + game loop + clear/present | Implemented; automated smoke run passed on macOS; visual & Windows/Linux runtime acceptance pending |
-| 2 | Component-based Scene, Transform hierarchy, SpriteBatch 2D renderer | Planned |
+| 1 | Engine Core + Platform window + OpenGL context + game loop + clear/present | Accepted on macOS |
+| 2 | Component-based Scene, Transform hierarchy, SpriteBatch 2D renderer | 2A Scene done; 2B rendering next |
 | 3+ | Assets, input, audio, physics, editor, 3D renderer | Planned |
 
 Milestone 1 is accepted only when the Sandbox builds, opens a window with an OpenGL 3.3 Core context, renders a configurable clear color through a controlled game loop, and shuts down deterministically.

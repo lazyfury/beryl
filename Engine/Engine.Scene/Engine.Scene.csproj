@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Engine.Scene has no project references yet.
+    Add Engine.Core / Engine.Mathematics when the scene API actually needs them.
+  -->
+
+</Project>

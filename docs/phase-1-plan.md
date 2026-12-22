@@ -257,7 +257,7 @@ Deliverables:
 - Do not add new project references. Current graph is unchanged.
 - Do not add third-party packages. Tests use the existing xUnit tooling.
 
-## 6. Wave 5 QA Status (current)
+## 6. Wave 5 QA Status (Milestone 1 accepted)
 
 Executed on the macOS dev machine (Apple M4, .NET SDK 10.0.405):
 
@@ -274,11 +274,10 @@ Executed on the macOS dev machine (Apple M4, .NET SDK 10.0.405):
     hidden (dock icon only, no error, unthrottled frames). Fixed by starting from `WindowOptions.Default`
     and setting `IsVisible = true`; re-run: 30 frames in ~0.27 s game time, 16 fixed updates, exit code 0.
 
-Not yet verified:
+Owner verification (manual, macOS): the window is visible and shows the configured clear color;
+closing it with the window close button exits cleanly with code 0. **Milestone 1 accepted.**
 
-- Visual confirmation that the clear color is rendered correctly (requires looking at the window).
-- Real window-manager close (close button) — the smoke mode uses `RequestStop`; the close path
-  uses the same loop stop check, but a manual close check is still recommended.
+Remaining platform checks:
 - VSync frame pacing: after making the window visible the smoke run paced at ~9–17 ms per frame; exact
   refresh-rate behavior on macOS was not measured. Verify manually if pacing matters.
 - Windows and Linux runtime execution (build-level checks only on those platforms when available).
