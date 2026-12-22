@@ -117,7 +117,7 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 | --- | --- | --- |
 | 0 | Architecture definition, repository bootstrap, documentation | Done |
 | 1 | Engine Core + Platform window + OpenGL context + game loop + clear/present | Accepted on macOS |
-| 2 | Component-based Scene, Transform hierarchy, SpriteBatch 2D renderer | Implemented (2A Scene, 2B 2D renderer); visual acceptance pending |
+| 2 | Component-based Scene, Transform hierarchy, SpriteBatch 2D renderer | Implemented (2A Scene, 2B 2D renderer); 2B visual acceptance fixed and verified on macOS |
 | 3+ | Input, asset system, audio, physics, editor, 3D renderer | Planned |
 
 Milestone 1 is accepted only when the Sandbox builds, opens a window with an OpenGL 3.3 Core context, renders a configurable clear color through a controlled game loop, and shuts down deterministically.

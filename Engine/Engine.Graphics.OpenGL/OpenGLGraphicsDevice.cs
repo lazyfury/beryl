@@ -202,12 +202,16 @@ public sealed class OpenGLGraphicsDevice : IGraphicsDevice
             throw new ArgumentOutOfRangeException(nameof(indexCount), indexCount, "Index count must be greater than zero.");
         }
 
-        ushort zeroOffset = 0;
-        _gl!.DrawElements(
-            PrimitiveType.Triangles,
-            (uint)indexCount,
-            DrawElementsType.UnsignedShort,
-            ref zeroOffset);
+        // Pass a null pointer as the byte offset into the element buffer. Silk.NET's generic
+        // `ref T` overload takes the address of the argument and would pass a stack pointer here.
+        unsafe
+        {
+            _gl!.DrawElements(
+                PrimitiveType.Triangles,
+                (uint)indexCount,
+                DrawElementsType.UnsignedShort,
+                (void*)0);
+        }
     }
 
     /// <inheritdoc />

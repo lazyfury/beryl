@@ -107,8 +107,13 @@ and committed. Final design is recorded in [ADR-006](architecture/decisions/ADR-
   7 entities, ordered teardown logs.
 - Dependency audit: no Silk/OpenGL types in public contracts; only `Engine.Graphics.OpenGL` calls GL;
   no forbidden reference edges.
-- Not verified: visual confirmation of the rendered sprites (requires looking at the window); Windows/Linux
-  runtime execution.
+- Visual confirmation: initially failed (only the clear color was visible). Root cause: `DrawIndexed`
+  called Silk.NET's generic `DrawElements(..., ref zeroOffset)` overload, which takes the address of the
+  argument and therefore passed a stack pointer as the element-buffer byte offset; every draw fetched
+  out-of-bounds indices and produced no pixels. Fixed by passing a null pointer (`(void*)0`) as the
+  offset and enabling `AllowUnsafeBlocks` in `Engine.Graphics.OpenGL`. Re-verified on macOS: rotating
+  textured sprite, orbiting child quad and four static colored quads all render correctly.
+- Not verified: Windows/Linux runtime execution.
 - Note: on this dev machine `dotnet restore` could not reach the NuGet HTTPS endpoint transiently; the pinned
   StbImageSharp 2.30.16 package was populated into the local NuGet global cache from the downloaded nupkg.
   On other machines a normal `dotnet restore` fetches it.
