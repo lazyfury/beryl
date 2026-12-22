@@ -15,6 +15,7 @@ Significant architectural decisions are recorded here. Do not silently reverse a
 | [ADR-007](ADR-007-input-abstraction.md) | Input abstraction and frame-phase integration | Accepted (Phase 3, implemented) |
 | [ADR-008](ADR-008-asset-system.md) | Asset paths, reference-counted cache, and texture assets | Accepted (Phase 4, implemented) |
 | [ADR-009](ADR-009-sprite-animation.md) | Sprite animation, texture regions, and animation system placement | Accepted (Phase 5, implemented) |
+| [ADR-010](ADR-010-physics-foundations.md) | 2D physics foundations: components, system placement, solver scope | Proposed (Phase 6, owner approval pending) |
 
 ## Template
 

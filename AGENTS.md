@@ -365,7 +365,7 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   disposal), `TextureAsset`, `TextureLoader`; `Engine.Assets → Engine.Graphics` edge added; Sandbox
   loads its sprite through the asset manager; 34 new asset tests; ADR-008 accepted. Path-based identity
   only (editor-style UUIDs deferred).
-- Phase 5 (sprite animation): **implemented, owner acceptance pending** — `Engine.Graphics.TextureRegion`,
+- Phase 5 (sprite animation): **accepted** — `Engine.Graphics.TextureRegion`,
   `SpriteRenderer.SourceRegion`, region-aware `Renderer2D.DrawSprite`, new `Engine.Animation` module
   (`SpriteAnimationFrame`, `SpriteAnimationClip`, `SpriteAnimator`, `SpriteAnimationSystem`), Sandbox
   spritesheet demo (4×64×64 frames); 38 new tests (5 rendering + 33 animation); ADR-009 accepted.
@@ -380,8 +380,8 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   refs. Only `Engine.Graphics.OpenGL` calls OpenGL; public engine contracts expose no Silk/GL types;
   `Engine.Core`, `Engine.Scene`, `Engine.Rendering` have no input dependency; `Engine.Rendering` has no
   Animation dependency; `Engine.Assets` has no Core/Platform/Rendering/Scene or backend dependency.
-- Next: owner acceptance of Phase 5, then Phase 6 planning (audio, physics, editor, 3D renderer as
-  prioritized).
+- Next: Phase 6 (2D physics foundations) is proposed in `docs/phase-6-plan.md` and ADR-010, pending
+  owner approval. Remaining roadmap after that: audio, editor/serialization, 3D renderer.
 
 ---
 

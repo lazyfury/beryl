@@ -1,7 +1,7 @@
 # Phase 5 Plan — Sprite Animation System and Texture Regions
 
-**Status: Implemented** — automated checks, smoke run and visual animation verified; owner acceptance
-pending.
+**Status: Accepted** — automated checks, smoke run and visual animation verified; owner confirmed
+acceptance.
 
 Phase 5 follows Phase 4 (asset system: paths, reference-counted cache/handles, texture assets;
 accepted). It adds spritesheet texture regions to the 2D renderer and a backend-agnostic sprite
@@ -154,7 +154,7 @@ Automated (macOS, .NET SDK 10.0.405):
 Manual / platform checks:
 
 - Input controls remain accepted from Phase 3; Windows/Linux runtime remains unverified.
-- Owner acceptance of Phase 5 is pending.
+- Owner confirmed acceptance of Phase 5.
 
 ## 8. Risks and Notes
 

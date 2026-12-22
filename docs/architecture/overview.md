@@ -68,7 +68,8 @@ Dependency direction is always downward (or sideways within the same layer when 
 | `Engine.Assets` | Asset loading, paths, handles, cache, texture assets, lifetime. | Implemented (Phase 4: paths, reference-counted cache/handles, texture assets) |
 | `Engine.Input` | Backend-agnostic input contracts and deterministic frame-state logic (`InputSystem`). | Implemented (Phase 3) |
 | `Engine.Animation` | Sprite animation clips, animator component, animation system. | Implemented (Phase 5) |
-| `Engine.Audio` / `Engine.Physics` | Domain systems. | Future |
+| `Engine.Physics` | 2D rigidbodies, colliders, collision detection and impulse resolution. | Proposed (Phase 6) |
+| `Engine.Audio` | Audio playback. | Future |
 | `Editor/Engine.Editor` | Scene editor. | Future |
 
 ## 4. Key Boundaries
@@ -126,6 +127,7 @@ Simulation correctness must never depend on rendering frame rate.
 | [ADR-007](decisions/ADR-007-input-abstraction.md) | Input abstraction and frame-phase integration |
 | [ADR-008](decisions/ADR-008-asset-system.md) | Asset paths, cache/handles, and texture assets |
 | [ADR-009](decisions/ADR-009-sprite-animation.md) | Sprite animation, texture regions, and animation system placement |
+| [ADR-010](decisions/ADR-010-physics-foundations.md) | 2D physics components, system placement, and solver scope (proposed) |
 
 New significant decisions require a new ADR under `docs/architecture/decisions/` and owner approval before implementation.
 
@@ -149,5 +151,6 @@ serialization/editor phase. Phase 5 is **implemented** (sprite animation system 
 `docs/phase-5-plan.md` and ADR-009): `TextureRegion`, `SpriteRenderer.SourceRegion`, region-aware
 `Renderer2D.DrawSprite`, `Engine.Animation` (`SpriteAnimationFrame`, `SpriteAnimationClip`,
 `SpriteAnimator`, `SpriteAnimationSystem`), Sandbox spritesheet demo; 143 tests pass, build 0 warnings,
-run + visual animation verified. Owner acceptance is pending. Remaining roadmap items (audio, physics,
-editor, 3D renderer) follow. See `README.md` for the roadmap.
+run + visual animation verified and owner-accepted. Phase 6 (2D physics foundations) is **proposed** in
+`docs/phase-6-plan.md` and ADR-010, pending owner approval. Remaining roadmap items (audio,
+editor/serialization, 3D renderer) follow. See `README.md` for the roadmap.
