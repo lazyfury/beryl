@@ -36,7 +36,9 @@ This document is the authoritative description of the project reference graph.
 | `Engine.Assets` | `Engine.Graphics` | `StbImageSharp` |
 | `Engine.Animation` | `Engine.Graphics`, `Engine.Rendering`, `Engine.Scene` | — |
 | `Engine.Physics` | `Engine.Scene` | `Aether.Physics2D` |
-| `Sandbox.Game` | `Engine.Animation`, `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Graphics.OpenGL`, `Engine.Input`, `Engine.Physics`, `Engine.Platform`, `Engine.Rendering`, `Engine.Runtime`, `Engine.Scene` | — |
+| `Engine.Audio` | `Engine.Assets` | — |
+| `Engine.Audio.OpenAL` | `Engine.Audio` | `Silk.NET.OpenAL` |
+| `Sandbox.Game` | `Engine.Animation`, `Engine.Assets`, `Engine.Audio`, `Engine.Audio.OpenAL`, `Engine.Core`, `Engine.Graphics`, `Engine.Graphics.OpenGL`, `Engine.Input`, `Engine.Physics`, `Engine.Platform`, `Engine.Rendering`, `Engine.Runtime`, `Engine.Scene` | — |
 | `Tests/Engine.Core.Tests` | `Engine.Core` | xUnit test tooling |
 | `Tests/Engine.Mathematics.Tests` | `Engine.Mathematics` | xUnit test tooling |
 | `Tests/Engine.Scene.Tests` | `Engine.Scene` | xUnit test tooling |
@@ -45,6 +47,7 @@ This document is the authoritative description of the project reference graph.
 | `Tests/Engine.Input.Tests` | `Engine.Input` | xUnit test tooling |
 | `Tests/Engine.Animation.Tests` | `Engine.Animation`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | xUnit test tooling |
 | `Tests/Engine.Physics.Tests` | `Engine.Physics`, `Engine.Scene` | xUnit test tooling |
+| `Tests/Engine.Audio.Tests` | `Engine.Assets`, `Engine.Audio` | xUnit test tooling |
 
 ### 1.2 Edges intentionally NOT present
 
@@ -59,6 +62,8 @@ This document is the authoritative description of the project reference graph.
 | `Engine.Rendering` → `Engine.Animation` | Rendering stays animation-free; animation systems write rendering data one-way. |
 | `Engine.Physics` → Rendering / Core / Platform / OpenGL / Silk.NET | Physics is a CPU simulation module; Aether and all backend types stay internal to `Engine.Physics`. |
 | `Engine.Rendering` / `Engine.Animation` / `Engine.Assets` / `Engine.Input` / `Engine.Core` / `Engine.Runtime` → `Engine.Physics` | Other modules stay physics-free; applications invoke `PhysicsSystem` directly. |
+| `Engine.Audio` → Platform / Core / Rendering / Graphics / Scene / Silk.NET | Audio contracts stay backend-agnostic; only `Engine.Audio.OpenAL` references `Silk.NET.OpenAL`. |
+| Other engine modules → `Engine.Audio` | Audio remains isolated; applications wire an `IAudioDevice` explicitly. |
 | `Sandbox.Game` → `Silk.NET.OpenGL` *(directly)* | Game code must not call OpenGL; it only wires backend types. |
 | any → `Sandbox.Game`, `Tests/*` | Leaves of the graph. |
 
@@ -83,11 +88,11 @@ Added only when the corresponding project is created in its milestone:
 | `Engine.Physics` as separate project | Phase 6 — **added** | 2D physics components/system wrapping Aether.Physics2D 2.2.0 (ADR-010) |
 | `Engine.Physics → Engine.Scene` | Phase 6 — **added** | Components derive from `Component`; system uses `Transform` |
 | `Sandbox.Game → Engine.Physics` | Phase 6 — **added** | Demo creates bodies/colliders and steps physics in `OnFixedUpdate` |
-| `Engine.Audio` as separate project | Phase 7 — **proposed** | Backend-agnostic clip/device/source contracts + WAV loader (ADR-011) |
-| `Engine.Audio → Engine.Assets` | Phase 7 — **proposed** | `WavLoader : IAssetLoader<AudioClip>`; `AssetLoadException` |
-| `Engine.Audio.OpenAL` as separate project | Phase 7 — **proposed** | OpenAL implementation wrapping `Silk.NET.OpenAL 2.23.0` |
-| `Engine.Audio.OpenAL → Engine.Audio` | Phase 7 — **proposed** | Implements audio contracts; package only here |
-| `Sandbox.Game` → `Engine.Audio`, `Engine.Audio.OpenAL` | Phase 7 — **proposed** | Composition root wires device/loader; demo plays tone on Space |
+| `Engine.Audio` as separate project | Phase 7 — **added** | Backend-agnostic clip/device/source contracts + WAV loader (ADR-011) |
+| `Engine.Audio → Engine.Assets` | Phase 7 — **added** | `WavLoader : IAssetLoader<AudioClip>`; `AssetLoadException` |
+| `Engine.Audio.OpenAL` as separate project | Phase 7 — **added** | OpenAL implementation wrapping `Silk.NET.OpenAL 2.23.0` |
+| `Engine.Audio.OpenAL → Engine.Audio` | Phase 7 — **added** | Implements audio contracts; package only here |
+| `Sandbox.Game` → `Engine.Audio`, `Engine.Audio.OpenAL` | Phase 7 — **added** | Composition root wires device/loader; demo plays tone on Space |
 | `Engine.Editor` → `Engine.Runtime`, backends | later | Composition root for the editor |
 
 Before adding any new edge, update this document and verify acyclicity.
@@ -175,14 +180,16 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
 - Asset identity is `(Type, AssetPath)`; no global UUIDs were added (editor GUIDs deferred to the
   serialization/editor phase per ADR-008).
 
-### Phase 7 proposal (audio)
+### Phase 7 note (audio)
 
-- Proposed new `Engine.Audio` (refs `Engine.Assets` only) and `Engine.Audio.OpenAL` (refs
-  `Engine.Audio` + pinned `Silk.NET.OpenAL 2.23.0` MIT package); `Sandbox.Game` references both; new
-  `Tests/Engine.Audio.Tests` references `Engine.Audio` + `Engine.Assets`. `Engine.Audio` exposes no
-  Silk/native types; `Engine.Runtime`, `Engine.Core`, `Engine.Platform`, `Engine.Rendering`,
-  `Engine.Graphics`, `Engine.Scene`, `Engine.Animation`, `Engine.Physics` stay audio-free; no
-  `Runtime → Audio` edge (ADR-011 / `docs/phase-7-plan.md`, owner approval pending).
+- Created `Engine.Audio` (refs `Engine.Assets` only) and `Engine.Audio.OpenAL` (refs `Engine.Audio` +
+  pinned `Silk.NET.OpenAL 2.23.0` MIT package); added `Sandbox.Game → Engine.Audio,
+  Engine.Audio.OpenAL` and `Tests/Engine.Audio.Tests` (refs Audio, Assets); ADR-011 accepted and
+  implemented.
+- `Engine.Audio` exposes no Silk/native types; `Engine.Runtime`, `Engine.Core`, `Engine.Platform`,
+  `Engine.Rendering`, `Engine.Graphics`, `Engine.Scene`, `Engine.Animation`, `Engine.Physics` stay
+  audio-free; no `Runtime → Audio` edge. Release packaging should bundle OpenAL Soft per platform
+  (see ADR-011); Phase 7 uses system OpenAL with silent fallback.
 
 ### Phase 6 note (2D physics)
 

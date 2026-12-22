@@ -1,6 +1,7 @@
 using System.Numerics;
 using Engine.Animation;
 using Engine.Assets;
+using Engine.Audio;
 using Engine.Core;
 using Engine.Graphics;
 using Engine.Input;
@@ -12,10 +13,11 @@ using Engine.Scene;
 namespace Sandbox.Game;
 
 /// <summary>
-/// Phase 6 demo application: shows a rotating textured sprite, a spritesheet-animated sprite driven
-/// by <see cref="SpriteAnimationSystem"/>, an orbiting child sprite, static colored quads, and a
-/// physics demo (static floor + falling crate and ball) stepped by <see cref="PhysicsSystem"/> inside
-/// <see cref="IApplication.OnFixedUpdate"/>; textures are loaded through the shared
+/// Phase 7 demo application: shows a rotating textured sprite, a spritesheet-animated sprite driven
+/// by <see cref="SpriteAnimationSystem"/>, an orbiting child sprite, static colored quads, a physics
+/// demo (static floor + falling crate and ball) stepped by <see cref="PhysicsSystem"/> inside
+/// <see cref="IApplication.OnFixedUpdate"/>, and plays a WAV tone when Space is pressed (if an audio
+/// device is available); textures/spritesheet/audio clips are loaded through the shared
 /// <see cref="AssetManager"/> cache. Supports WASD/arrow-key camera panning, mouse-wheel zoom, and
 /// Escape to request shutdown.
 /// </summary>
@@ -30,6 +32,7 @@ internal sealed class SandboxApplication : IApplication, IDisposable
     private readonly Scene _scene;
     private readonly IInputState _input;
     private readonly AssetManager _assets;
+    private readonly IAudioDevice? _audioDevice;
     private readonly SpriteAnimationSystem _animationSystem = new();
     private readonly PhysicsSystem _physicsSystem = new();
     private readonly Renderer2D _renderer;
@@ -39,6 +42,8 @@ internal sealed class SandboxApplication : IApplication, IDisposable
 
     private AssetHandle<TextureAsset>? _spriteTextureHandle;
     private AssetHandle<TextureAsset>? _spritesheetTextureHandle;
+    private AssetHandle<AudioClip>? _toneClipHandle;
+    private IAudioSource? _toneSource;
     private Entity? _pivot;
     private Entity? _rotatingSprite;
     private int _updateCount;
@@ -49,7 +54,8 @@ internal sealed class SandboxApplication : IApplication, IDisposable
     /// <param name="device">Initialized graphics device (context current).</param>
     /// <param name="scene">Scene owned by the composition root.</param>
     /// <param name="input">Frame input state advanced by the runtime each frame.</param>
-    /// <param name="assets">Asset manager with a registered texture loader.</param>
+    /// <param name="assets">Asset manager with registered texture and WAV loaders.</param>
+    /// <param name="audioDevice">Initialized audio device, or <see langword="null"/> when audio is unavailable.</param>
     /// <param name="logger">Logger for lifecycle diagnostics.</param>
     /// <param name="exitAfterFrames">Optional smoke-test frame limit.</param>
     /// <param name="requestStop">Callback used to request runtime stop.</param>
@@ -58,6 +64,7 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         Scene scene,
         IInputState input,
         AssetManager assets,
+        IAudioDevice? audioDevice,
         ILogger logger,
         int? exitAfterFrames = null,
         Action? requestStop = null)
@@ -71,6 +78,7 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         _scene = scene;
         _input = input;
         _assets = assets;
+        _audioDevice = audioDevice;
         _logger = logger;
         _exitAfterFrames = exitAfterFrames;
         _requestStop = requestStop;
@@ -81,7 +89,7 @@ internal sealed class SandboxApplication : IApplication, IDisposable
     public void OnStart()
     {
         _logger.LogInformation("Sandbox application started.");
-        _logger.LogInformation("Controls: WASD/arrows pan, mouse wheel zoom, Escape quit.");
+        _logger.LogInformation("Controls: WASD/arrows pan, mouse wheel zoom, Space play tone, Escape quit.");
 
         const string texturePath = "Assets/sandbox-sprite.png";
         _spriteTextureHandle = _assets.Load<TextureAsset>(texturePath);
@@ -93,6 +101,18 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         _spritesheetTextureHandle = _assets.Load<TextureAsset>(spritesheetPath);
         var spritesheetAsset = _spritesheetTextureHandle.Asset;
         _logger.LogInformation($"Loaded spritesheet '{spritesheetPath}' ({spritesheetAsset.Width}x{spritesheetAsset.Height}).");
+
+        const string tonePath = "Assets/Audio/sandbox-tone.wav";
+        _toneClipHandle = _assets.Load<AudioClip>(tonePath);
+        var toneClip = _toneClipHandle.Asset;
+        _logger.LogInformation(
+            $"Loaded audio clip '{tonePath}' ({toneClip.SampleRate} Hz, {toneClip.ChannelCount} ch, {toneClip.Duration.TotalSeconds:0.00} s).");
+
+        if (_audioDevice is { IsInitialized: true })
+        {
+            _toneSource = _audioDevice.CreateSource(toneClip);
+            _toneSource.Volume = 0.6f;
+        }
 
         // Spritesheet-animated sprite (4 horizontal 64x64 frames, ~0.15 s each, looping).
         var animated = _scene.CreateEntity("AnimatedSprite");
@@ -183,6 +203,13 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         UpdateCamera(time);
         _animationSystem.Update(_scene, (float)time.DeltaTime.TotalSeconds);
 
+        if (_input.WasKeyPressed(Key.Space) && _toneSource is not null)
+        {
+            _toneSource.Stop();
+            _toneSource.Play();
+            _logger.LogInformation("Space pressed; playing audio tone.");
+        }
+
         if (_input.WasKeyPressed(Key.Escape))
         {
             _logger.LogInformation("Escape pressed; requesting stop.");
@@ -247,6 +274,11 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         _spriteTextureHandle = null;
         _spritesheetTextureHandle?.Dispose();
         _spritesheetTextureHandle = null;
+
+        _toneSource?.Dispose();
+        _toneSource = null;
+        _toneClipHandle?.Dispose();
+        _toneClipHandle = null;
 
         _physicsSystem.Dispose();
         _renderer.Dispose();

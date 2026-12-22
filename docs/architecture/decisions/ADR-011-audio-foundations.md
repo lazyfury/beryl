@@ -1,8 +1,8 @@
 # ADR-011: Audio Foundation via Wrapped Silk.NET.OpenAL Backend
 
-- **Status:** Proposed
+- **Status:** Accepted (implemented in Phase 7)
 - **Date:** 2026-12-23
-- **Owner approval:** Pending
+- **Owner approval:** Approved
 
 ## Context
 
@@ -15,7 +15,12 @@ input and OpenGL; `Silk.NET.OpenAL 2.23.0` (MIT, same version family) is availab
 open the system OpenAL device on macOS (OpenAL 1.1, Apple Computer Inc. / Software).
 
 `Silk.NET.OpenAL` is a managed binding over the platform's native OpenAL runtime: macOS ships the
-OpenAL framework, while Windows/Linux require an OpenAL runtime (e.g., OpenAL Soft). Writing custom
+OpenAL framework, while Windows/Linux require an OpenAL runtime (e.g., OpenAL Soft). Steam does not
+install OpenAL automatically; shipping games bundle OpenAL Soft with the game (Windows `OpenAL32.dll`
+next to the executable, Linux `libopenal.so.1` with a configured library search path, macOS framework
+or bundled dylib) or use an install script. OpenAL Soft is LGPL (v2 family; dynamic linking plus
+license/source notice). This distribution step is deferred to a future packaging/release phase; Phase 7
+uses the system OpenAL runtime with graceful silent fallback when unavailable. Writing custom
 P/Invoke bindings would add maintenance without benefit; higher-level libraries such as NAudio are
 not cross-platform-friendly, ManagedBass brings native licensing/deployment concerns, and OpenTK audio
 would add another large dependency family.
@@ -94,8 +99,10 @@ needs. Rejected.
 - Public APIs contain no Silk/OpenAL types; the package and native calls stay confined to
   `Engine.Audio.OpenAL`, and tests can cover clip/WAV logic without an audio device.
 - Adds a native runtime requirement for audio (OpenAL); macOS works via the system framework,
-  Windows/Linux need an OpenAL runtime. Audio initialization failure degrades gracefully to silent
-  mode rather than failing the engine.
+  Windows/Linux need an OpenAL runtime (e.g., OpenAL Soft). Steam does not provide it automatically;
+  release builds should bundle OpenAL Soft per platform (LGPL notice/source obligations apply) or
+  provide an installer, and verify native library loading paths. Audio initialization failure degrades
+  gracefully to silent mode rather than failing the engine.
 - Per-source OpenAL buffer allocation can waste memory under many voices; buffer cache/voice pooling
   is an explicit follow-up.
 - Only 16-bit PCM WAV is supported in Phase 7; compressed formats, streaming, mixing and spatial audio

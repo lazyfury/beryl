@@ -374,9 +374,16 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `Aether.Physics2D 2.2.0` (pure managed, MS-PL; only `Engine.Physics` references it; no Aether types
   in public APIs); Sandbox physics demo (static floor, dynamic crate/ball) stepped in `OnFixedUpdate`;
   24 physics tests; ADR-010 accepted.
-- Current test totals on macOS dev machine: 167 passed (Core 11, Mathematics 4, Scene 24, Rendering 20,
-  Assets 39, Input 12, Animation 33, Physics 24), build 0 warnings; Sandbox smoke run
-  (`--exit-after-frames=60`) exit code 0; visual animation/physics verified via macOS window screenshots.
+- Phase 7 (audio): **implemented, owner acceptance pending** — `Engine.Audio` (`AudioClip`,
+  `AudioDeviceInfo`, `AudioException`, `IAudioDevice`, `IAudioSource`, `WavLoader`), `Engine.Audio.OpenAL`
+  (`OpenALAudioDevice`, `OpenALAudioSource`) wrapping pinned `Silk.NET.OpenAL 2.23.0` (MIT; only
+  Audio.OpenAL references it; no Silk types in public APIs); `Engine.Audio → Engine.Assets`;
+  `Sandbox.Game` loads `Assets/Audio/sandbox-tone.wav` via `AssetManager` and plays on Space with
+  silent fallback if OpenAL is unavailable; 20 audio tests; ADR-011 accepted.
+- Current test totals on macOS dev machine: 187 passed (Core 11, Mathematics 4, Scene 24, Rendering 20,
+  Assets 39, Input 12, Animation 33, Physics 24, Audio 20), build 0 warnings; Sandbox smoke run
+  (`--exit-after-frames=60`) exit code 0; OpenAL device/playback verified programmatically; visual
+  animation/physics verified via macOS window screenshots.
 - Current edges: added in 2B `Engine.Rendering → Engine.Scene`; added in 3 `Engine.Platform →
   Engine.Input`, `Engine.Runtime → Engine.Input`, `Sandbox.Game → Engine.Input`. `Engine.Runtime` still
   has no Scene dependency (composition root owns the Scene). Added in 4 `Engine.Assets → Engine.Graphics`;
@@ -387,9 +394,11 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   Silk/GL types; `Engine.Core`, `Engine.Scene`, `Engine.Rendering` have no input dependency;
   `Engine.Rendering` has no Animation dependency; `Engine.Assets` has no Core/Platform/Rendering/Scene
   or backend dependency; `Engine.Physics` references only `Engine.Scene` plus the pinned
-  `Aether.Physics2D 2.2.0` package (MS-PL, wrapped internally; no Aether types in public APIs).
-- Next: Phase 7 (audio via wrapped Silk.NET.OpenAL 2.23.0 backend) is proposed in `docs/phase-7-plan.md`
-  and ADR-011, pending owner approval. Remaining roadmap after that: editor/serialization, 3D renderer.
+  `Aether.Physics2D 2.2.0` package (MS-PL, wrapped internally; no Aether types in public APIs); added
+  in 7 `Engine.Audio → Engine.Assets`, `Engine.Audio.OpenAL → Engine.Audio` (+ `Silk.NET.OpenAL 2.23.0`
+  package), `Sandbox.Game → Engine.Audio, Engine.Audio.OpenAL`, and `Tests/Engine.Audio.Tests`.
+- Next: owner acceptance of Phase 7 (audible Space-tone check), then Phase 8 planning
+  (editor/serialization with asset GUIDs, or 3D renderer).
 
 ---
 

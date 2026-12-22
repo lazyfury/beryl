@@ -7,11 +7,17 @@
   <ItemGroup>
     <!--
       Silk.NET bindings. All Silk.NET packages MUST stay on the same version.
-      Verified against NuGet: 2.23.0 is the newest published version of all three.
+      Verified against NuGet: 2.23.0 is the newest published version for all of them.
     -->
     <PackageVersion Include="Silk.NET.Windowing" Version="2.23.0" />
     <PackageVersion Include="Silk.NET.Input" Version="2.23.0" />
     <PackageVersion Include="Silk.NET.OpenGL" Version="2.23.0" />
+
+    <!--
+      Audio backend (owner-approved in Phase 7). MIT, managed bindings over native OpenAL.
+      Used only by Engine.Audio.OpenAL; OpenAL types must never leak into public engine APIs.
+    -->
+    <PackageVersion Include="Silk.NET.OpenAL" Version="2.23.0" />
 
     <!--
       Image decoding (owner-approved in Phase 2B). Used only by Engine.Assets to decode

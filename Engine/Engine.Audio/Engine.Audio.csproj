@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Engine.Audio contains backend-agnostic audio contracts, CPU clip data and the WAV loader.
+    The WAV loader plugs into Engine.Assets via IAssetLoader<T>; no backend/Silk types live here.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Engine.Assets\Engine.Assets.csproj" />
+  </ItemGroup>
+
+</Project>

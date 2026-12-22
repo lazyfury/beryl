@@ -1,4 +1,6 @@
 using Engine.Assets;
+using Engine.Audio;
+using Engine.Audio.OpenAL;
 using Engine.Core;
 using Engine.Graphics;
 using Engine.Graphics.OpenGL;
@@ -10,13 +12,13 @@ using Engine.Scene;
 using Sandbox.Game;
 
 var logger = new ConsoleLogger(LogLevel.Information);
-logger.LogInformation("MyGameEngine Sandbox — Phase 6 (2D + input + assets + animation + physics)");
+logger.LogInformation("MyGameEngine Sandbox — Phase 7 (2D + input + assets + animation + physics + audio)");
 
 var exitAfterFrames = ParseExitAfterFrames(args, logger);
 
 var windowOptions = new WindowOptions
 {
-    Title = "MyGameEngine Sandbox — 2D Renderer + Input + Assets + Animation + Physics",
+    Title = "MyGameEngine Sandbox — 2D Renderer + Input + Assets + Animation + Physics + Audio",
     Width = 750,
     Height = 450,
     VSync = true,
@@ -32,6 +34,7 @@ IInputSource? inputSource = null;
 InputSystem? inputSystem = null;
 IGraphicsDevice? device = null;
 AssetManager? assetManager = null;
+IAudioDevice? audioDevice = null;
 EngineRuntime? runtime = null;
 SandboxApplication? application = null;
 var exitCode = 0;
@@ -54,12 +57,31 @@ try
     device = new OpenGLGraphicsDevice(context, logger);
     device.Initialize();
 
-    // Asset cache and GPU texture loader: owned here, disposed before the device/context.
+    // Asset cache and loaders: owned here, disposed before the device/context.
     assetManager = new AssetManager(AppContext.BaseDirectory);
     assetManager.RegisterLoader(new TextureLoader(device));
+    assetManager.RegisterLoader(new WavLoader());
+
+    // Audio device is optional: without a native OpenAL runtime/device the sandbox logs a warning
+    // and continues silently so rendering/smoke tests still work.
+    var openAlDevice = new OpenALAudioDevice();
+    try
+    {
+        openAlDevice.Initialize();
+        var audioInfo = openAlDevice.Info;
+        logger.LogInformation(
+            $"Audio backend initialized: {audioInfo.Backend} {audioInfo.Version} | " +
+            $"vendor: {audioInfo.Vendor} | renderer: {audioInfo.Renderer}");
+        audioDevice = openAlDevice;
+    }
+    catch (Exception exception) when (exception is AudioException or InvalidOperationException)
+    {
+        logger.LogWarning($"Audio unavailable; continuing without sound: {exception.Message}");
+        openAlDevice.Dispose();
+    }
 
     // Steps 5–8: runtime system initialization, application start, game loop, application stop.
-    application = new SandboxApplication(device, scene, inputSystem, assetManager, logger, exitAfterFrames, () => runtime?.RequestStop());
+    application = new SandboxApplication(device, scene, inputSystem, assetManager, audioDevice, logger, exitAfterFrames, () => runtime?.RequestStop());
     runtime = new EngineRuntime(window, device, application, runtimeOptions, logger, inputSystem);
     runtime.Run();
 }
@@ -88,6 +110,16 @@ finally
     catch (Exception exception)
     {
         logger.LogError("Failed to dispose the sandbox application resources.", exception);
+        exitCode = 1;
+    }
+
+    try
+    {
+        audioDevice?.Dispose();
+    }
+    catch (Exception exception)
+    {
+        logger.LogError("Failed to dispose the audio device.", exception);
         exitCode = 1;
     }
 

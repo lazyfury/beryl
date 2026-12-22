@@ -11,6 +11,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Engine\Engine.Animation\Engine.Animation.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Assets\Engine.Assets.csproj" />
+    <ProjectReference Include="..\..\Engine\Engine.Audio\Engine.Audio.csproj" />
+    <ProjectReference Include="..\..\Engine\Engine.Audio.OpenAL\Engine.Audio.OpenAL.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Core\Engine.Core.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Graphics\Engine.Graphics.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Graphics.OpenGL\Engine.Graphics.OpenGL.csproj" />
@@ -25,6 +27,7 @@
   <ItemGroup>
     <Content Include="..\..\Assets\Textures\sandbox-sprite.png" Link="Assets\sandbox-sprite.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\Assets\Textures\sandbox-spritesheet.png" Link="Assets\sandbox-spritesheet.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\Assets\Audio\sandbox-tone.wav" Link="Assets\Audio\sandbox-tone.wav" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
