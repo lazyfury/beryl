@@ -270,15 +270,17 @@ Executed on the macOS dev machine (Apple M4, .NET SDK 10.0.405):
   - window 1280×720 logical, framebuffer 2560×1440 (Retina HiDPI);
   - requested OpenGL 3.3 Core; driver reported `4.1 Metal - 90.5`, `Apple M4`, `GLSL 4.10`
     (macOS returns the highest Core version for a forward-compatible request; validation accepts ≥ 3.3 Core);
-  - 30 updates, 2 fixed updates, accumulator/timing behaved as expected.
+  - first run used `new Silk.NET.Windowing.WindowOptions()` (struct) → `IsVisible=false`, so the window was
+    hidden (dock icon only, no error, unthrottled frames). Fixed by starting from `WindowOptions.Default`
+    and setting `IsVisible = true`; re-run: 30 frames in ~0.27 s game time, 16 fixed updates, exit code 0.
 
 Not yet verified:
 
 - Visual confirmation that the clear color is rendered correctly (requires looking at the window).
 - Real window-manager close (close button) — the smoke mode uses `RequestStop`; the close path
   uses the same loop stop check, but a manual close check is still recommended.
-- VSync frame pacing: the automated run completed 30 frames in ~39 ms, so swap blocking was not
-  observed (possibly occluded window / compositor behavior); verify manually if VSync pacing matters.
+- VSync frame pacing: after making the window visible the smoke run paced at ~9–17 ms per frame; exact
+  refresh-rate behavior on macOS was not measured. Verify manually if pacing matters.
 - Windows and Linux runtime execution (build-level checks only on those platforms when available).
 
 ## 7. Known Risks and Notes

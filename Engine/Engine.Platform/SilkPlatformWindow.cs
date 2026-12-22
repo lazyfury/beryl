@@ -83,19 +83,20 @@ public sealed class SilkPlatformWindow : IPlatformWindow
             throw new InvalidOperationException("The window has already been initialized.");
         }
 
-        var silkOptions = new SilkWindowOptions
-        {
-            Title = _options.Title,
-            Size = new Vector2D<int>(_options.Width, _options.Height),
-            VSync = _options.VSync,
-            // Presentation is explicit through IGraphicsDevice.Present(); the windowing layer must not also swap.
-            ShouldSwapAutomatically = false,
-            API = new GraphicsAPI(
-                ContextAPI.OpenGL,
-                ContextProfile.Core,
-                ContextFlags.ForwardCompatible,
-                new APIVersion(3, 3)),
-        };
+        // Silk.NET's WindowOptions is a struct and `new WindowOptions()` leaves IsVisible=false
+        // (and other fields at zero values). Always start from WindowOptions.Default, then override.
+        var silkOptions = SilkWindowOptions.Default;
+        silkOptions.Title = _options.Title;
+        silkOptions.Size = new Vector2D<int>(_options.Width, _options.Height);
+        silkOptions.VSync = _options.VSync;
+        silkOptions.IsVisible = true;
+        // Presentation is explicit through IGraphicsDevice.Present(); the windowing layer must not also swap.
+        silkOptions.ShouldSwapAutomatically = false;
+        silkOptions.API = new GraphicsAPI(
+            ContextAPI.OpenGL,
+            ContextProfile.Core,
+            ContextFlags.ForwardCompatible,
+            new APIVersion(3, 3));
 
         IWindow? window = null;
 
