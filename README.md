@@ -2,7 +2,7 @@
 
 A modular, desktop, 2D-first custom game engine written in C# on .NET 10, built on Silk.NET with an OpenGL 3.3 Core Profile backend.
 
-> **Status — Phase 9 implemented (demo feedback: contact events, screen-space helpers, render stats).** Milestone 1 and Phases 2–7 are accepted; Phase 8 asset-database/UUID proposal remains deferred. Build 0 warnings, 197 unit tests pass; three Sandbox demos (`showcase`, `physics`, `stress`) pass smoke runs and visual checks on macOS — see [`docs/demos.md`](docs/demos.md) and [`docs/phase-9-plan.md`](docs/phase-9-plan.md). Remaining demo gaps (text/HUD, serialization, audio pooling, input/platform polish, 3D) are the candidate next steps.
+> **Status — Phase 9 accepted.** Milestone 1 and Phases 2–7 are accepted; Phase 9 (demo feedback: contact events, screen-space helpers, render stats) is implemented with 197 tests and demo checks; Phase 8 asset-database/UUID proposal remains deferred. Phase 10 (text rendering + world-space labels + UI system with screen-relative viewports) is proposed in [`docs/phase-10-plan.md`](docs/phase-10-plan.md) (ADR-014/ADR-015), pending owner approval. See [`docs/demos.md`](docs/demos.md) and [`docs/phase-9-plan.md`](docs/phase-9-plan.md).
 
 ## Goals
 
@@ -115,7 +115,8 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 - [`docs/phase-7-plan.md`](docs/phase-7-plan.md) — Phase 7 plan: audio via wrapped Silk.NET.OpenAL (accepted).
 - [`docs/phase-8-plan.md`](docs/phase-8-plan.md) — Phase 8 plan: asset database and stable asset UUID `.meta` sidecars (paused/backlog).
 - [`docs/demos.md`](docs/demos.md) — Sandbox capability demos (`--demo=showcase|physics|stress`) and capability evaluation results/gaps.
-- [`docs/phase-9-plan.md`](docs/phase-9-plan.md) — Phase 9 plan: demo feedback iteration (contact events, screen-space helpers, render stats).
+- [`docs/phase-9-plan.md`](docs/phase-9-plan.md) — Phase 9 plan: demo feedback iteration (contact events, screen-space helpers, render stats) (accepted).
+- [`docs/phase-10-plan.md`](docs/phase-10-plan.md) — Phase 10 plan: text rendering, world-space labels, and UI system with screen-relative viewports (proposed).
 - [`docs/learning/phase-1-concepts.md`](docs/learning/phase-1-concepts.md) — knowledge/concepts needed for Phase 1.
 - [`AGENTS.md`](AGENTS.md) — rules for contributors and AI agents.
 
@@ -132,7 +133,8 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 | 6 | 2D physics via wrapped Aether.Physics2D: rigidbody, colliders, `PhysicsSystem` | Accepted (`docs/phase-6-plan.md`, ADR-010) |
 | 7 | Audio via wrapped Silk.NET.OpenAL: device, sources, WAV clips | Accepted (`docs/phase-7-plan.md`, ADR-011) |
 | 8 | Asset database + stable asset UUID `.meta` sidecars | Paused/deferred (proposal in `docs/phase-8-plan.md`, ADR-012) |
-| 9 | Demo feedback iteration: physics contact events, camera screen-space helpers, renderer stats | Implemented (`docs/phase-9-plan.md`, ADR-013); owner acceptance pending |
-| 10+ | Remaining demo gaps: text/HUD rendering, scene serialization, audio pooling, input/platform polish, 3D rendering | Planned next based on demo review |
+| 9 | Demo feedback iteration: physics contact events, camera screen-space helpers, renderer stats | Accepted (`docs/phase-9-plan.md`, ADR-013) |
+| 10 | Text/font pipeline + world-space labels (`Engine.Text`) and UI system with screen-relative viewports (`Engine.UI`) | Plan proposed (`docs/phase-10-plan.md`, ADR-014/ADR-015); approval pending |
+| 11+ | Remaining demo gaps: scene serialization, audio pooling, input/platform polish, 3D rendering | Planned |
 
 Milestone 1 is accepted only when the Sandbox builds, opens a window with an OpenGL 3.3 Core context, renders a configurable clear color through a controlled game loop, and shuts down deterministically.

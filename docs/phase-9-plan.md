@@ -1,5 +1,7 @@
 # Phase 9 Plan — Demo Feedback Iteration: Contact Events, Screen-Space Helpers, Render Stats
 
+**Status: Accepted** — owner confirmed acceptance (197 tests, demo smoke/visual checks).
+
 Phase 9 follows the Sandbox capability demo evaluation (`docs/demos.md`). It addresses three concrete
 gaps found while building the demos, without adding engine modules, packages or reference edges:
 
@@ -72,7 +74,7 @@ See [ADR-013](architecture/decisions/ADR-013-demo-feedback-iteration.md). Summar
 | 2 | Physics contacts | Queue/dedupe contact begin/end callbacks, dispatch after step, tests | Done |
 | 3 | Camera + render stats | `ScreenToWorld`/`WorldToScreen` with validation; `Renderer2DStats` counters/stats; tests | Done |
 | 4 | Demo integration | Physics click-spawn + contact-driven audio; stress render-stat logging; viewport provider wiring | Done |
-| 5 | QA | Build 0 warnings, full tests, demo smoke runs, visual/log checks, docs update | Done |
+| 5 | QA | Build 0 warnings, full tests, demo smoke runs, visual/log checks, docs update | Done (owner accepted) |
 
 ## 4. Verification
 

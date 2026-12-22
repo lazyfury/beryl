@@ -70,6 +70,8 @@ Dependency direction is always downward (or sideways within the same layer when 
 | `Engine.Animation` | Sprite animation clips, animator component, animation system. | Implemented (Phase 5) |
 | `Engine.Physics` | 2D rigidbodies/colliders and `PhysicsSystem` wrapping Aether.Physics2D. | Implemented (Phase 6) |
 | `Engine.Audio` / `Engine.Audio.OpenAL` | Audio clips, WAV loader, device/source contracts, OpenAL backend wrapper. | Implemented (Phase 7) |
+| `Engine.Text` | Font assets, text layout, glyph atlas/rendering, world-space `TextLabel`. | Proposed (Phase 10) |
+| `Engine.UI` | Retained UI tree, screen-relative viewports, panels/labels/buttons, input. | Proposed (Phase 10) |
 | `Editor/Engine.Editor` | Scene editor. | Future |
 
 ## 4. Key Boundaries
@@ -131,6 +133,8 @@ Simulation correctness must never depend on rendering frame rate.
 | [ADR-011](decisions/ADR-011-audio-foundations.md) | Audio foundation via wrapped Silk.NET.OpenAL backend |
 | [ADR-012](decisions/ADR-012-asset-database.md) | Asset database and stable asset UUID `.meta` sidecars (deferred) |
 | [ADR-013](decisions/ADR-013-demo-feedback-iteration.md) | Demo feedback: physics contact events, camera screen-space helpers, renderer stats |
+| [ADR-014](decisions/ADR-014-text-rendering.md) | Text rendering pipeline and world-space labels (proposed) |
+| [ADR-015](decisions/ADR-015-ui-system.md) | UI system: retained tree, screen-relative viewports, input and clipping (proposed) |
 
 New significant decisions require a new ADR under `docs/architecture/decisions/` and owner approval before implementation.
 
@@ -167,6 +171,8 @@ Phase 8 asset-database/UUID proposal is **deferred**. Three Sandbox capability d
 addressed the highest-friction gaps: `PhysicsSystem.ContactBegun`/`ContactEnded` (+`PhysicsContact`),
 `Camera2D.ScreenToWorld`/`WorldToScreen`, and `Renderer2D.Stats` (`Renderer2DStats`); demos now support
 cursor click-spawning, contact-driven impact tones and render-stat logging. 197 tests pass, build 0
-warnings, all demo smoke runs exit 0. Remaining candidates: text/HUD/font rendering, scene
-serialization/prefabs, audio pooling/streaming, input/platform polish, 3D rendering. See `README.md`
-for the roadmap.
+warnings, all demo smoke runs exit 0. Phase 10 is **proposed** (text/font pipeline + world-space
+`TextLabel` in `Engine.Text`; retained UI tree with screen-relative anchored `UIViewport`s, panels/
+labels/buttons, scissor clipping and pointer input in `Engine.UI`; see `docs/phase-10-plan.md` and
+ADR-014/015), pending owner approval. Other candidates: scene serialization/prefabs, audio pooling/
+streaming, input/platform polish, 3D rendering. See `README.md` for the roadmap.

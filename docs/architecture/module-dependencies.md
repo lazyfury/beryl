@@ -93,6 +93,11 @@ Added only when the corresponding project is created in its milestone:
 | `Engine.Audio.OpenAL` as separate project | Phase 7 — **added** | OpenAL implementation wrapping `Silk.NET.OpenAL 2.23.0` |
 | `Engine.Audio.OpenAL → Engine.Audio` | Phase 7 — **added** | Implements audio contracts; package only here |
 | `Sandbox.Game` → `Engine.Audio`, `Engine.Audio.OpenAL` | Phase 7 — **added** | Composition root wires device/loader; demo plays tone on Space |
+| `Engine.Text` as separate project | Phase 10 — **proposed** | Font assets, text layout, glyph atlas/text renderer, world-space `TextLabel` (ADR-014) |
+| `Engine.Text` → `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | Phase 10 — **proposed** | Font loader, atlas rendering via Renderer2D, world label component |
+| `Engine.UI` as separate project | Phase 10 — **proposed** | Retained UI tree, screen-relative viewports, panels/labels/buttons, input (ADR-015) |
+| `Engine.UI` → `Engine.Core`, `Engine.Graphics`, `Engine.Input`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Text` | Phase 10 — **proposed** | UI layout/render/input; must not reference `Engine.Scene` |
+| `Sandbox.Game` → `Engine.Text`, `Engine.UI` | Phase 10 — **proposed** | `--demo=ui` world labels + anchored viewports + buttons |
 | `Engine.Editor` → `Engine.Runtime`, backends | later | Composition root for the editor |
 
 Before adding any new edge, update this document and verify acyclicity.
@@ -179,6 +184,14 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
   reference `Engine.Graphics` only.
 - Asset identity is `(Type, AssetPath)`; no global UUIDs were added (editor GUIDs deferred to the
   serialization/editor phase per ADR-008).
+
+### Phase 10 proposal (text + UI)
+
+- Proposed package `StbTrueTypeSharp 1.26.13` (only `Engine.Text`) and new `Engine.Text`/`Engine.UI`
+  modules with edges listed above; additive `Renderer2D.BeginScreen` and `IGraphicsDevice.SetScissor`/
+  `ResetScissor` (+ OpenGL backend) APIs; new tests `Tests/Engine.Text.Tests`, `Tests/Engine.UI.Tests`.
+  No runtime/OpenGL/Silk dependencies in Text/UI; `Engine.Rendering` stays Text/UI-free
+  (ADR-014/ADR-015 / `docs/phase-10-plan.md`, owner approval pending).
 
 ### Phase 9 note (demo feedback iteration)
 

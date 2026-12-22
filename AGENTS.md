@@ -400,15 +400,18 @@ The milestone is complete only when the Sandbox application builds, starts, rend
 - Sandbox capability demos: `Sandbox/Sandbox.Game/Demos` adds `showcase`, `physics` and `stress` demos
   selectable with `--demo=<name>`; smoke runs (`--exit-after-frames=60`) all exit 0, build 0 warnings;
   results and remaining gaps recorded in `docs/demos.md`.
-- Phase 9 (demo feedback iteration): **implemented, owner acceptance pending** — `Engine.Physics`
+- Phase 9 (demo feedback iteration): **accepted** — `Engine.Physics`
   `PhysicsContact` + `PhysicsSystem.ContactBegun`/`ContactEnded` (queued after step, deduped per fixture
   pair, sensors flagged `IsTrigger`), `Engine.Rendering.Camera2D.ScreenToWorld`/`WorldToScreen`, and
   `Renderer2D.Stats` (`Renderer2DStats`: quads/draw calls/largest batch); demos updated (physics click
   spawn via viewport size provider + contact-driven tone cooldown, stress render-stat logs); 10 new
   tests (197 total: Rendering 26, Physics 28); ADR-013 accepted.
-- Phase 8 asset-database/UUID proposal remains deferred (`docs/phase-8-plan.md`, ADR-012). Next direction
-  to be chosen from remaining demo gaps (text/HUD/font rendering, scene serialization/prefabs, audio
-  pooling/streaming, input/platform polish, 3D rendering).
+- Phase 10 (text + UI) is **proposed** in `docs/phase-10-plan.md`, ADR-014 (text/font pipeline +
+  world-space `TextLabel` in `Engine.Text`) and ADR-015 (retained UI tree, screen-relative anchored
+  `UIViewport`s, panels/labels/buttons, scissor clipping, pointer input in `Engine.UI`), pending owner
+  approval. Adds package `StbTrueTypeSharp 1.26.13`, modules `Engine.Text`/`Engine.UI`, and additive
+  `Renderer2D.BeginScreen` / `IGraphicsDevice.SetScissor/ResetScissor` APIs.
+- Phase 8 asset-database/UUID proposal remains deferred (`docs/phase-8-plan.md`, ADR-012).
 
 ---
 
