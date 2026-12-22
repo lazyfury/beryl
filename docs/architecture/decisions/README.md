@@ -16,6 +16,7 @@ Significant architectural decisions are recorded here. Do not silently reverse a
 | [ADR-008](ADR-008-asset-system.md) | Asset paths, reference-counted cache, and texture assets | Accepted (Phase 4, implemented) |
 | [ADR-009](ADR-009-sprite-animation.md) | Sprite animation, texture regions, and animation system placement | Accepted (Phase 5, implemented) |
 | [ADR-010](ADR-010-physics-foundations.md) | 2D physics via wrapped Aether.Physics2D backend | Accepted (Phase 6, implemented) |
+| [ADR-011](ADR-011-audio-foundations.md) | Audio foundation via wrapped Silk.NET.OpenAL backend | Proposed (Phase 7, owner approval pending) |
 
 ## Template
 

@@ -83,6 +83,11 @@ Added only when the corresponding project is created in its milestone:
 | `Engine.Physics` as separate project | Phase 6 — **added** | 2D physics components/system wrapping Aether.Physics2D 2.2.0 (ADR-010) |
 | `Engine.Physics → Engine.Scene` | Phase 6 — **added** | Components derive from `Component`; system uses `Transform` |
 | `Sandbox.Game → Engine.Physics` | Phase 6 — **added** | Demo creates bodies/colliders and steps physics in `OnFixedUpdate` |
+| `Engine.Audio` as separate project | Phase 7 — **proposed** | Backend-agnostic clip/device/source contracts + WAV loader (ADR-011) |
+| `Engine.Audio → Engine.Assets` | Phase 7 — **proposed** | `WavLoader : IAssetLoader<AudioClip>`; `AssetLoadException` |
+| `Engine.Audio.OpenAL` as separate project | Phase 7 — **proposed** | OpenAL implementation wrapping `Silk.NET.OpenAL 2.23.0` |
+| `Engine.Audio.OpenAL → Engine.Audio` | Phase 7 — **proposed** | Implements audio contracts; package only here |
+| `Sandbox.Game` → `Engine.Audio`, `Engine.Audio.OpenAL` | Phase 7 — **proposed** | Composition root wires device/loader; demo plays tone on Space |
 | `Engine.Editor` → `Engine.Runtime`, backends | later | Composition root for the editor |
 
 Before adding any new edge, update this document and verify acyclicity.
@@ -169,6 +174,15 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
   reference `Engine.Graphics` only.
 - Asset identity is `(Type, AssetPath)`; no global UUIDs were added (editor GUIDs deferred to the
   serialization/editor phase per ADR-008).
+
+### Phase 7 proposal (audio)
+
+- Proposed new `Engine.Audio` (refs `Engine.Assets` only) and `Engine.Audio.OpenAL` (refs
+  `Engine.Audio` + pinned `Silk.NET.OpenAL 2.23.0` MIT package); `Sandbox.Game` references both; new
+  `Tests/Engine.Audio.Tests` references `Engine.Audio` + `Engine.Assets`. `Engine.Audio` exposes no
+  Silk/native types; `Engine.Runtime`, `Engine.Core`, `Engine.Platform`, `Engine.Rendering`,
+  `Engine.Graphics`, `Engine.Scene`, `Engine.Animation`, `Engine.Physics` stay audio-free; no
+  `Runtime → Audio` edge (ADR-011 / `docs/phase-7-plan.md`, owner approval pending).
 
 ### Phase 6 note (2D physics)
 

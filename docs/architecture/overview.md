@@ -69,7 +69,7 @@ Dependency direction is always downward (or sideways within the same layer when 
 | `Engine.Input` | Backend-agnostic input contracts and deterministic frame-state logic (`InputSystem`). | Implemented (Phase 3) |
 | `Engine.Animation` | Sprite animation clips, animator component, animation system. | Implemented (Phase 5) |
 | `Engine.Physics` | 2D rigidbodies/colliders and `PhysicsSystem` wrapping Aether.Physics2D. | Implemented (Phase 6) |
-| `Engine.Audio` | Audio playback. | Future |
+| `Engine.Audio` | Audio clips, loader, device/source contracts, OpenAL backend wrapper. | Proposed (Phase 7) |
 | `Editor/Engine.Editor` | Scene editor. | Future |
 
 ## 4. Key Boundaries
@@ -128,6 +128,7 @@ Simulation correctness must never depend on rendering frame rate.
 | [ADR-008](decisions/ADR-008-asset-system.md) | Asset paths, cache/handles, and texture assets |
 | [ADR-009](decisions/ADR-009-sprite-animation.md) | Sprite animation, texture regions, and animation system placement |
 | [ADR-010](decisions/ADR-010-physics-foundations.md) | 2D physics via wrapped Aether.Physics2D backend |
+| [ADR-011](decisions/ADR-011-audio-foundations.md) | Audio foundation via wrapped Silk.NET.OpenAL backend (proposed) |
 
 New significant decisions require a new ADR under `docs/architecture/decisions/` and owner approval before implementation.
 
@@ -154,5 +155,6 @@ serialization/editor phase. Phase 5 is **implemented** (sprite animation system 
 run + visual animation verified and owner-accepted. Phase 6 is **implemented** (2D physics via wrapped
 Aether.Physics2D 2.2.0; see `docs/phase-6-plan.md` and ADR-010): `Rigidbody2D`, `BoxCollider2D`,
 `CircleCollider2D`, `PhysicsSystem`, Sandbox physics demo; 167 tests pass, build 0 warnings, smoke run
-and visual physics verified. Owner acceptance is pending. Remaining roadmap items (audio,
-editor/serialization, 3D renderer) follow. See `README.md` for the roadmap.
+and visual physics verified and owner-accepted. Phase 7 (audio via wrapped Silk.NET.OpenAL 2.23.0) is
+**proposed** in `docs/phase-7-plan.md` and ADR-011, pending owner approval. Remaining roadmap items
+(editor/serialization, 3D renderer) follow. See `README.md` for the roadmap.

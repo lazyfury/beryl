@@ -1,7 +1,7 @@
 # Phase 6 Plan — 2D Physics via Aether.Physics2D (Wrapped)
 
-**Status: Implemented** — automated checks, smoke run and visual physics verified; owner acceptance
-pending.
+**Status: Accepted** — automated checks, smoke run and visual physics verified; owner confirmed
+acceptance.
 
 Phase 6 follows Phase 5 (texture regions + sprite animation; accepted). Instead of implementing a
 physics solver from scratch, Phase 6 wraps a mature, pure-C# 2D physics engine
@@ -180,7 +180,7 @@ Automated (macOS, .NET SDK 10.0.405):
 Manual / platform checks:
 
 - Input controls remain accepted from Phase 3; Windows/Linux runtime remains unverified.
-- Owner acceptance of Phase 6 is pending.
+- Owner confirmed acceptance of Phase 6.
 
 ## 8. Risks and Notes
 

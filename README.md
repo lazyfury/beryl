@@ -2,7 +2,7 @@
 
 A modular, desktop, 2D-first custom game engine written in C# on .NET 10, built on Silk.NET with an OpenGL 3.3 Core Profile backend.
 
-> **Status — Phase 6 implemented (owner acceptance pending).** Milestone 1 is accepted; Phase 2 (Scene foundation + 2D renderer) is visually accepted; Phase 3 (input), Phase 4 (assets) and Phase 5 (sprite animation) are accepted. Phase 6 adds 2D physics via a wrapped `Aether.Physics2D 2.2.0` backend: build 0 warnings, 167 unit tests pass, macOS smoke run exit 0 and visual physics verified. See [`docs/phase-1-plan.md`](docs/phase-1-plan.md), [`docs/phase-2-plan.md`](docs/phase-2-plan.md), [`docs/phase-3-plan.md`](docs/phase-3-plan.md), [`docs/phase-4-plan.md`](docs/phase-4-plan.md), [`docs/phase-5-plan.md`](docs/phase-5-plan.md) and [`docs/phase-6-plan.md`](docs/phase-6-plan.md).
+> **Status — Phase 6 accepted.** Milestone 1 is accepted; Phase 2 (Scene foundation + 2D renderer) is visually accepted; Phase 3 (input), Phase 4 (assets), Phase 5 (sprite animation) and Phase 6 (2D physics via wrapped `Aether.Physics2D 2.2.0`) are accepted. Build 0 warnings, 167 unit tests pass, macOS smoke run exit 0, visual animation/physics verified. Phase 7 (audio via wrapped `Silk.NET.OpenAL 2.23.0`) is proposed in [`docs/phase-7-plan.md`](docs/phase-7-plan.md). See [`docs/phase-1-plan.md`](docs/phase-1-plan.md), [`docs/phase-2-plan.md`](docs/phase-2-plan.md), [`docs/phase-3-plan.md`](docs/phase-3-plan.md), [`docs/phase-4-plan.md`](docs/phase-4-plan.md), [`docs/phase-5-plan.md`](docs/phase-5-plan.md) and [`docs/phase-6-plan.md`](docs/phase-6-plan.md).
 
 ## Goals
 
@@ -111,7 +111,8 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 - [`docs/phase-3-plan.md`](docs/phase-3-plan.md) — Phase 3 plan: input system and interactive camera (accepted).
 - [`docs/phase-4-plan.md`](docs/phase-4-plan.md) — Phase 4 plan: asset system — paths, cache, handles, texture assets (accepted).
 - [`docs/phase-5-plan.md`](docs/phase-5-plan.md) — Phase 5 plan: sprite animation system and texture regions (accepted).
-- [`docs/phase-6-plan.md`](docs/phase-6-plan.md) — Phase 6 plan: 2D physics via wrapped Aether.Physics2D (implemented; owner acceptance pending).
+- [`docs/phase-6-plan.md`](docs/phase-6-plan.md) — Phase 6 plan: 2D physics via wrapped Aether.Physics2D (accepted).
+- [`docs/phase-7-plan.md`](docs/phase-7-plan.md) — Phase 7 plan: audio via wrapped Silk.NET.OpenAL (proposed).
 - [`docs/learning/phase-1-concepts.md`](docs/learning/phase-1-concepts.md) — knowledge/concepts needed for Phase 1.
 - [`AGENTS.md`](AGENTS.md) — rules for contributors and AI agents.
 
@@ -125,7 +126,8 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 | 3 | Input system and interactive camera | Accepted on macOS (`docs/phase-3-plan.md`, ADR-007) |
 | 4 | Asset system: paths, reference-counted cache/handles, texture assets | Accepted (`docs/phase-4-plan.md`, ADR-008) |
 | 5 | Sprite animation system and texture regions | Accepted (`docs/phase-5-plan.md`, ADR-009) |
-| 6 | 2D physics via wrapped Aether.Physics2D: rigidbody, colliders, `PhysicsSystem` | Implemented (`docs/phase-6-plan.md`, ADR-010); automated checks + visual physics verified, owner acceptance pending |
-| 7+ | Audio, editor/serialization, 3D renderer | Planned |
+| 6 | 2D physics via wrapped Aether.Physics2D: rigidbody, colliders, `PhysicsSystem` | Accepted (`docs/phase-6-plan.md`, ADR-010) |
+| 7 | Audio via wrapped Silk.NET.OpenAL: device, sources, WAV clips | Plan proposed (`docs/phase-7-plan.md`, ADR-011); approval pending |
+| 8+ | Editor/serialization, 3D renderer | Planned |
 
 Milestone 1 is accepted only when the Sandbox builds, opens a window with an OpenGL 3.3 Core context, renders a configurable clear color through a controlled game loop, and shuts down deterministically.

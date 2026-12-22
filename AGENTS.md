@@ -369,7 +369,7 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `SpriteRenderer.SourceRegion`, region-aware `Renderer2D.DrawSprite`, new `Engine.Animation` module
   (`SpriteAnimationFrame`, `SpriteAnimationClip`, `SpriteAnimator`, `SpriteAnimationSystem`), Sandbox
   spritesheet demo (4×64×64 frames); 38 new tests (5 rendering + 33 animation); ADR-009 accepted.
-- Phase 6 (2D physics): **implemented, owner acceptance pending** — `Engine.Physics` with
+- Phase 6 (2D physics): **accepted** — `Engine.Physics` with
   `BodyType`, `Rigidbody2D`, `BoxCollider2D`, `CircleCollider2D`, `PhysicsSystem` wrapping pinned
   `Aether.Physics2D 2.2.0` (pure managed, MS-PL; only `Engine.Physics` references it; no Aether types
   in public APIs); Sandbox physics demo (static floor, dynamic crate/ball) stepped in `OnFixedUpdate`;
@@ -388,8 +388,8 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `Engine.Rendering` has no Animation dependency; `Engine.Assets` has no Core/Platform/Rendering/Scene
   or backend dependency; `Engine.Physics` references only `Engine.Scene` plus the pinned
   `Aether.Physics2D 2.2.0` package (MS-PL, wrapped internally; no Aether types in public APIs).
-- Next: owner acceptance of Phase 6, then Phase 7 planning (audio, editor/serialization, 3D renderer
-  as prioritized).
+- Next: Phase 7 (audio via wrapped Silk.NET.OpenAL 2.23.0 backend) is proposed in `docs/phase-7-plan.md`
+  and ADR-011, pending owner approval. Remaining roadmap after that: editor/serialization, 3D renderer.
 
 ---
 
