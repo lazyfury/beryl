@@ -25,4 +25,11 @@ public sealed class SpriteRenderer : Component
     /// Defaults to 1x1, centered on the transform origin.
     /// </summary>
     public Vector2 Size { get; set; } = Vector2.One;
+
+    /// <summary>
+    /// Gets or sets the optional pixel-space texture region drawn by this sprite.
+    /// When <see langword="null"/>, the full texture is used; ignored when <see cref="Texture"/> is
+    /// <see langword="null"/>.
+    /// </summary>
+    public TextureRegion? SourceRegion { get; set; }
 }

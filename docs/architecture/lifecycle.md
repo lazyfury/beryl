@@ -79,7 +79,9 @@ Rules:
    - `accumulator += elapsedTime`
    - while `accumulator >= fixedDeltaTime` and `steps < maxCatchUpSteps`: run fixed update, `accumulator -= fixedDeltaTime`
    - If the catch-up cap is reached, discard or clamp excess accumulator time to avoid a runaway spiral (documented policy in Core).
-3. **Variable update** — run variable update with elapsed frame time (for non-simulation logic).
+3. **Variable update** — run variable update with elapsed frame time (for non-simulation logic). The
+   application may advance eager systems here, for example `SpriteAnimationSystem.Update(scene, dt)`
+   (Phase 5); animators remain passive data/components.
 4. **Render** — clear the framebuffer (`RuntimeOptions.ClearColor`), then invoke the application render hook (`IApplication.OnRender`) which submits draw work through `Engine.Rendering` / `Engine.Graphics` contracts. Rendering may interpolate between previous/current fixed states using the accumulator remainder.
 5. **Present** — swap buffers on the window/context.
 

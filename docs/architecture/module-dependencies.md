@@ -34,13 +34,15 @@ This document is the authoritative description of the project reference graph.
 | `Engine.Scene` | *(none yet — adds Core/Mathematics when needed)* | — |
 | `Engine.Input` | *(none yet — uses `System.Numerics` directly)* | — |
 | `Engine.Assets` | `Engine.Graphics` | `StbImageSharp` |
-| `Sandbox.Game` | `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Graphics.OpenGL`, `Engine.Input`, `Engine.Platform`, `Engine.Rendering`, `Engine.Runtime`, `Engine.Scene` | — |
+| `Engine.Animation` | `Engine.Graphics`, `Engine.Rendering`, `Engine.Scene` | — |
+| `Sandbox.Game` | `Engine.Animation`, `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Graphics.OpenGL`, `Engine.Input`, `Engine.Platform`, `Engine.Rendering`, `Engine.Runtime`, `Engine.Scene` | — |
 | `Tests/Engine.Core.Tests` | `Engine.Core` | xUnit test tooling |
 | `Tests/Engine.Mathematics.Tests` | `Engine.Mathematics` | xUnit test tooling |
 | `Tests/Engine.Scene.Tests` | `Engine.Scene` | xUnit test tooling |
 | `Tests/Engine.Rendering.Tests` | `Engine.Core`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | xUnit test tooling |
 | `Tests/Engine.Assets.Tests` | `Engine.Assets`, `Engine.Graphics` | xUnit test tooling |
 | `Tests/Engine.Input.Tests` | `Engine.Input` | xUnit test tooling |
+| `Tests/Engine.Animation.Tests` | `Engine.Animation`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | xUnit test tooling |
 
 ### 1.2 Edges intentionally NOT present
 
@@ -52,6 +54,7 @@ This document is the authoritative description of the project reference graph.
 | `Engine.Scene` → OpenGL / Platform | Scene state is backend-neutral. |
 | `Engine.Core` / `Engine.Scene` / `Engine.Rendering` → `Engine.Input` | Lower/simulation/rendering layers stay input-free; the runtime coordinates input. |
 | `Engine.Input` → backends / Silk.NET | Input contracts must stay backend-agnostic; only `Engine.Platform` references `Silk.NET.Input`. |
+| `Engine.Rendering` → `Engine.Animation` | Rendering stays animation-free; animation systems write rendering data one-way. |
 | `Sandbox.Game` → `Silk.NET.OpenGL` *(directly)* | Game code must not call OpenGL; it only wires backend types. |
 | any → `Sandbox.Game`, `Tests/*` | Leaves of the graph. |
 
@@ -70,9 +73,9 @@ Added only when the corresponding project is created in its milestone:
 | `Engine.Platform` → `Engine.Input` | Phase 3 — **added** | Platform implements `SilkInputSource` exposed via `IPlatformWindow.CreateInputSource()` |
 | `Engine.Runtime` → `Engine.Input` | Phase 3 — **added** | Runtime advances the injected input system after event processing |
 | `Sandbox.Game` → `Engine.Input` | Phase 3 — **added** | Composition root owns the input source/system and shares `IInputState` with the app |
-| `Engine.Animation` as separate project | Phase 5 — **proposed** | Sprite animation clips/animator/system (ADR-009) |
-| `Engine.Animation` → `Engine.Scene`, `Engine.Rendering`, `Engine.Graphics` | Phase 5 — **proposed** | Component base + reads/writes `SpriteRenderer.SourceRegion`; uses `TextureRegion` |
-| `Sandbox.Game` → `Engine.Animation` | Phase 5 — **proposed** | Demo drives `SpriteAnimationSystem` |
+| `Engine.Animation` as separate project | Phase 5 — **added** | Sprite animation clips/animator/system (ADR-009) |
+| `Engine.Animation` → `Engine.Scene`, `Engine.Rendering`, `Engine.Graphics` | Phase 5 — **added** | Component base + reads/writes `SpriteRenderer.SourceRegion`; uses `TextureRegion` |
+| `Sandbox.Game` → `Engine.Animation` | Phase 5 — **added** | Demo drives `SpriteAnimationSystem` |
 | `Engine.Editor` → `Engine.Runtime`, backends | later | Composition root for the editor |
 
 Before adding any new edge, update this document and verify acyclicity.
@@ -160,12 +163,14 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
 - Asset identity is `(Type, AssetPath)`; no global UUIDs were added (editor GUIDs deferred to the
   serialization/editor phase per ADR-008).
 
-### Phase 5 proposal (sprite animation)
+### Phase 5 note (sprite animation)
 
-- Proposed new `Engine.Animation` module with edges to `Engine.Scene`, `Engine.Rendering` and
-  `Engine.Graphics`; `Engine.Rendering` must not reference `Engine.Animation`; `Engine.Scene`,
-  `Engine.Core`, `Engine.Input`, `Engine.Assets`, `Engine.Graphics` stay animation-free; no new packages
-  (ADR-009 / `docs/phase-5-plan.md`, owner approval pending).
+- Created `Engine.Animation` (refs `Engine.Scene`, `Engine.Rendering`, `Engine.Graphics`); added
+  `Sandbox.Game → Engine.Animation` and `Tests/Engine.Animation.Tests` (refs Animation, Graphics,
+  Mathematics, Rendering, Scene); ADR-009 accepted and implemented.
+- `Engine.Rendering` stays animation-free (only gained `TextureRegion` usage via `SpriteRenderer.SourceRegion`
+  and the `Renderer2D` region overload); `Engine.Scene`, `Engine.Core`, `Engine.Input`, `Engine.Assets`,
+  `Engine.Graphics` remain animation-free; no new packages.
 
 ## 7. Package Version Policy
 

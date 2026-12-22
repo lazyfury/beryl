@@ -1,4 +1,5 @@
 using System.Numerics;
+using Engine.Animation;
 using Engine.Assets;
 using Engine.Core;
 using Engine.Graphics;
@@ -10,8 +11,9 @@ using Engine.Scene;
 namespace Sandbox.Game;
 
 /// <summary>
-/// Phase 4 demo application: shows the textured sprite, orbiting child sprite and static colored
-/// quads rendered through <see cref="Renderer2D"/>; the sprite texture is loaded through the shared
+/// Phase 5 demo application: shows a rotating textured sprite, a spritesheet-animated sprite
+/// driven by <see cref="SpriteAnimationSystem"/>, an orbiting child sprite and static colored quads
+/// rendered through <see cref="Renderer2D"/>; textures are loaded through the shared
 /// <see cref="AssetManager"/> cache. Supports WASD/arrow-key camera panning, mouse-wheel zoom, and
 /// Escape to request shutdown.
 /// </summary>
@@ -26,12 +28,14 @@ internal sealed class SandboxApplication : IApplication, IDisposable
     private readonly Scene _scene;
     private readonly IInputState _input;
     private readonly AssetManager _assets;
+    private readonly SpriteAnimationSystem _animationSystem = new();
     private readonly Renderer2D _renderer;
     private readonly Camera2D _camera = new() { Position = Vector2.Zero, OrthographicSize = 6f };
     private readonly int? _exitAfterFrames;
     private readonly Action? _requestStop;
 
     private AssetHandle<TextureAsset>? _spriteTextureHandle;
+    private AssetHandle<TextureAsset>? _spritesheetTextureHandle;
     private Entity? _pivot;
     private Entity? _rotatingSprite;
     private int _updateCount;
@@ -82,6 +86,27 @@ internal sealed class SandboxApplication : IApplication, IDisposable
 
         _logger.LogInformation($"Loaded sprite texture '{texturePath}' ({textureAsset.Width}x{textureAsset.Height}).");
 
+        const string spritesheetPath = "Assets/sandbox-spritesheet.png";
+        _spritesheetTextureHandle = _assets.Load<TextureAsset>(spritesheetPath);
+        var spritesheetAsset = _spritesheetTextureHandle.Asset;
+        _logger.LogInformation($"Loaded spritesheet '{spritesheetPath}' ({spritesheetAsset.Width}x{spritesheetAsset.Height}).");
+
+        // Spritesheet-animated sprite (4 horizontal 64x64 frames, ~0.15 s each, looping).
+        var animated = _scene.CreateEntity("AnimatedSprite");
+        animated.Transform.LocalPosition = new Vector3(0f, -4f, 0f);
+        var animatedSprite = animated.AddComponent<SpriteRenderer>();
+        animatedSprite.Texture = spritesheetAsset.Texture;
+        animatedSprite.Size = new Vector2(2f, 2f);
+        animatedSprite.Color = Color.White;
+        var animator = animated.AddComponent<SpriteAnimator>();
+        animator.Play(new SpriteAnimationClip(
+        [
+            new SpriteAnimationFrame(new TextureRegion(0, 0, 64, 64), 0.15f),
+            new SpriteAnimationFrame(new TextureRegion(64, 0, 64, 64), 0.15f),
+            new SpriteAnimationFrame(new TextureRegion(128, 0, 64, 64), 0.15f),
+            new SpriteAnimationFrame(new TextureRegion(192, 0, 64, 64), 0.15f),
+        ], loop: true));
+
         // Center textured sprite, slowly rotating.
         _rotatingSprite = _scene.CreateEntity("TexturedSprite");
         _rotatingSprite.Transform.LocalScale = Vector3.One * 1.5f;
@@ -116,6 +141,7 @@ internal sealed class SandboxApplication : IApplication, IDisposable
     {
         _updateCount++;
         UpdateCamera(time);
+        _animationSystem.Update(_scene, (float)time.DeltaTime.TotalSeconds);
 
         if (_input.WasKeyPressed(Key.Escape))
         {
@@ -153,7 +179,7 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         {
             if (entity.TryGetComponent<SpriteRenderer>(out var sprite) && sprite is not null)
             {
-                _renderer.DrawSprite(entity.Transform.WorldMatrix, sprite.Size, sprite.Texture, sprite.Color);
+                _renderer.DrawSprite(entity.Transform.WorldMatrix, sprite.Size, sprite.Texture, sprite.Color, sprite.SourceRegion);
             }
         }
 
@@ -179,6 +205,8 @@ internal sealed class SandboxApplication : IApplication, IDisposable
 
         _spriteTextureHandle?.Dispose();
         _spriteTextureHandle = null;
+        _spritesheetTextureHandle?.Dispose();
+        _spritesheetTextureHandle = null;
 
         _renderer.Dispose();
     }

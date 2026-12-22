@@ -1,8 +1,8 @@
 # ADR-009: Sprite Animation, Texture Regions, and Animation System Placement
 
-- **Status:** Proposed
+- **Status:** Accepted (implemented in Phase 5)
 - **Date:** 2026-12-23
-- **Owner approval:** Pending
+- **Owner approval:** Approved
 
 ## Context
 

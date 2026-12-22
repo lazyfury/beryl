@@ -9,6 +9,7 @@
     (Engine.Graphics.OpenGL) so it can wire them to the engine abstractions.
   -->
   <ItemGroup>
+    <ProjectReference Include="..\..\Engine\Engine.Animation\Engine.Animation.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Assets\Engine.Assets.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Core\Engine.Core.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Graphics\Engine.Graphics.csproj" />
@@ -22,6 +23,7 @@
 
   <ItemGroup>
     <Content Include="..\..\Assets\Textures\sandbox-sprite.png" Link="Assets\sandbox-sprite.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\Assets\Textures\sandbox-spritesheet.png" Link="Assets\sandbox-spritesheet.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

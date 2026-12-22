@@ -365,19 +365,23 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   disposal), `TextureAsset`, `TextureLoader`; `Engine.Assets → Engine.Graphics` edge added; Sandbox
   loads its sprite through the asset manager; 34 new asset tests; ADR-008 accepted. Path-based identity
   only (editor-style UUIDs deferred).
-- Current test totals on macOS dev machine: 105 passed (Core 11, Mathematics 4, Scene 24, Rendering 15,
-  Assets 39, Input 12), build 0 warnings; Sandbox smoke run (`--exit-after-frames=30`) exit code 0;
-  visual render verified via macOS window screenshot.
+- Phase 5 (sprite animation): **implemented, owner acceptance pending** — `Engine.Graphics.TextureRegion`,
+  `SpriteRenderer.SourceRegion`, region-aware `Renderer2D.DrawSprite`, new `Engine.Animation` module
+  (`SpriteAnimationFrame`, `SpriteAnimationClip`, `SpriteAnimator`, `SpriteAnimationSystem`), Sandbox
+  spritesheet demo (4×64×64 frames); 38 new tests (5 rendering + 33 animation); ADR-009 accepted.
+- Current test totals on macOS dev machine: 143 passed (Core 11, Mathematics 4, Scene 24, Rendering 20,
+  Assets 39, Input 12, Animation 33), build 0 warnings; Sandbox smoke run
+  (`--exit-after-frames=30`) exit code 0; visual animation frames verified via macOS window screenshots.
 - Current edges: added in 2B `Engine.Rendering → Engine.Scene`; added in 3 `Engine.Platform →
   Engine.Input`, `Engine.Runtime → Engine.Input`, `Sandbox.Game → Engine.Input`. `Engine.Runtime` still
-  has no Scene dependency (composition root owns the Scene). Added in 4 `Engine.Assets → Engine.Graphics`.
-  `Engine.Input` and `Engine.Scene` currently have no engine project refs. Only `Engine.Graphics.OpenGL`
-  calls OpenGL; public engine contracts expose no Silk/GL types; `Engine.Core`, `Engine.Scene`,
-  `Engine.Rendering` have no input dependency; `Engine.Assets` has no Core/Platform/Rendering/Scene or
-  backend dependency.
-- Next: Phase 5 (sprite animation system and texture regions) is proposed in `docs/phase-5-plan.md`
-  and ADR-009, pending owner approval. Remaining roadmap after that: audio, physics, editor, 3D
-  renderer.
+  has no Scene dependency (composition root owns the Scene). Added in 4 `Engine.Assets → Engine.Graphics`;
+  added in 5 `Engine.Animation → Engine.Scene, Engine.Rendering, Engine.Graphics` and
+  `Sandbox.Game → Engine.Animation`. `Engine.Input` and `Engine.Scene` currently have no engine project
+  refs. Only `Engine.Graphics.OpenGL` calls OpenGL; public engine contracts expose no Silk/GL types;
+  `Engine.Core`, `Engine.Scene`, `Engine.Rendering` have no input dependency; `Engine.Rendering` has no
+  Animation dependency; `Engine.Assets` has no Core/Platform/Rendering/Scene or backend dependency.
+- Next: owner acceptance of Phase 5, then Phase 6 planning (audio, physics, editor, 3D renderer as
+  prioritized).
 
 ---
 

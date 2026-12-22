@@ -140,7 +140,8 @@ public sealed class Renderer2D : IDisposable
     }
 
     /// <summary>
-    /// Queues a textured (or solid-color) quad centered on the world transform origin.
+    /// Queues a textured (or solid-color) quad centered on the world transform origin, using the
+    /// full texture.
     /// </summary>
     /// <param name="worldTransform">World transform applied to the quad corners.</param>
     /// <param name="size">Quad size in local world units.</param>
@@ -149,6 +150,28 @@ public sealed class Renderer2D : IDisposable
     /// <exception cref="InvalidOperationException">Thrown when called outside <see cref="Begin"/> / <see cref="End"/>.</exception>
     /// <exception cref="ObjectDisposedException">Thrown when the renderer has been disposed.</exception>
     public void DrawSprite(in Matrix4x4 worldTransform, Vector2 size, ITexture? texture, Color color)
+    {
+        DrawSprite(worldTransform, size, texture, color, null);
+    }
+
+    /// <summary>
+    /// Queues a textured (or solid-color) quad centered on the world transform origin, optionally
+    /// sampling a pixel-space sub-region of the texture.
+    /// </summary>
+    /// <param name="worldTransform">World transform applied to the quad corners.</param>
+    /// <param name="size">Quad size in local world units.</param>
+    /// <param name="texture">Optional texture; <see langword="null"/> draws a solid color and ignores the region.</param>
+    /// <param name="color">Tint color multiplied with the texture.</param>
+    /// <param name="region">Optional pixel-space texture region; <see langword="null"/> uses the full texture.</param>
+    /// <exception cref="InvalidOperationException">Thrown when called outside <see cref="Begin"/> / <see cref="End"/>.</exception>
+    /// <exception cref="ObjectDisposedException">Thrown when the renderer has been disposed.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="region"/> exceeds the texture bounds.</exception>
+    public void DrawSprite(
+        in Matrix4x4 worldTransform,
+        Vector2 size,
+        ITexture? texture,
+        Color color,
+        TextureRegion? region)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
@@ -163,6 +186,26 @@ public sealed class Renderer2D : IDisposable
         }
 
         var effectiveTexture = texture ?? _whiteTexture;
+
+        // Compute and validate UVs before mutating batch state so a bad region cannot corrupt the pass.
+        float u0 = 0f, v0 = 0f, u1 = 1f, v1 = 1f;
+
+        if (texture is not null && region is { } sourceRegion)
+        {
+            if ((long)sourceRegion.X + sourceRegion.Width > texture.Width ||
+                (long)sourceRegion.Y + sourceRegion.Height > texture.Height)
+            {
+                throw new ArgumentException(
+                    $"Texture region ({sourceRegion.X},{sourceRegion.Y} {sourceRegion.Width}x{sourceRegion.Height}) " +
+                    $"exceeds texture bounds {texture.Width}x{texture.Height}.",
+                    nameof(region));
+            }
+
+            u0 = (float)sourceRegion.X / texture.Width;
+            v0 = (float)sourceRegion.Y / texture.Height;
+            u1 = (float)((long)sourceRegion.X + sourceRegion.Width) / texture.Width;
+            v1 = (float)((long)sourceRegion.Y + sourceRegion.Height) / texture.Height;
+        }
 
         if (_currentTexture is not null && !ReferenceEquals(_currentTexture, effectiveTexture) && _quadCount > 0)
         {
@@ -185,19 +228,19 @@ public sealed class Renderer2D : IDisposable
         _vertices[vertexStart + 0] = new SpriteVertex(
             Vector3.Transform(new Vector3(-halfWidth, halfHeight, 0f), worldTransform),
             color,
-            new Vector2(0f, 0f));
+            new Vector2(u0, v0));
         _vertices[vertexStart + 1] = new SpriteVertex(
             Vector3.Transform(new Vector3(halfWidth, halfHeight, 0f), worldTransform),
             color,
-            new Vector2(1f, 0f));
+            new Vector2(u1, v0));
         _vertices[vertexStart + 2] = new SpriteVertex(
             Vector3.Transform(new Vector3(halfWidth, -halfHeight, 0f), worldTransform),
             color,
-            new Vector2(1f, 1f));
+            new Vector2(u1, v1));
         _vertices[vertexStart + 3] = new SpriteVertex(
             Vector3.Transform(new Vector3(-halfWidth, -halfHeight, 0f), worldTransform),
             color,
-            new Vector2(0f, 1f));
+            new Vector2(u0, v1));
 
         _quadCount++;
     }

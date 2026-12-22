@@ -203,6 +203,116 @@ public class Renderer2DTests
         Assert.Null(sprite.Texture);
         Assert.Equal(Color.White, sprite.Color);
         Assert.Equal(Vector2.One, sprite.Size);
+        Assert.Null(sprite.SourceRegion);
+    }
+
+    [Fact]
+    public void TextureRegion_RejectsInvalidBounds()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new TextureRegion(-1, 0, 1, 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new TextureRegion(0, -1, 1, 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new TextureRegion(0, 0, 0, 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new TextureRegion(0, 0, 1, -1));
+
+        var region = new TextureRegion(2, 3, 4, 5);
+        Assert.Equal(2, region.X);
+        Assert.Equal(3, region.Y);
+        Assert.Equal(4, region.Width);
+        Assert.Equal(5, region.Height);
+    }
+
+    [Fact]
+    public void DrawSprite_WithRegion_ProducesExpectedUvs()
+    {
+        var (renderer, device) = CreateRenderer();
+        var texture = device.CreateTexture(new TextureDescription
+        {
+            Width = 4,
+            Height = 4,
+            Pixels = new byte[4 * 4 * 4],
+        });
+
+        renderer.Begin(DefaultCamera);
+        renderer.DrawSprite(Matrix4x4.Identity, new Vector2(2f, 2f), texture, Color.White, new TextureRegion(2, 1, 1, 2));
+        renderer.End();
+
+        var floats = MemoryMarshal.Cast<byte, float>(device.Buffers[0].Updates[^1]);
+
+        // Vertex 0 TL: (0.5, 0.25); Vertex 1 TR: (0.75, 0.25);
+        Assert.Equal(0.5f, floats[7], 5);
+        Assert.Equal(0.25f, floats[8], 5);
+        Assert.Equal(0.75f, floats[16], 5);
+        Assert.Equal(0.25f, floats[17], 5);
+
+        // Vertex 2 BR: (0.75, 0.75); Vertex 3 BL: (0.5, 0.75).
+        Assert.Equal(0.75f, floats[25], 5);
+        Assert.Equal(0.75f, floats[26], 5);
+        Assert.Equal(0.5f, floats[34], 5);
+        Assert.Equal(0.75f, floats[35], 5);
+    }
+
+    [Fact]
+    public void DrawSprite_DifferentRegionsSameTexture_AreBatchedTogether()
+    {
+        var (renderer, device) = CreateRenderer();
+        var texture = device.CreateTexture(new TextureDescription
+        {
+            Width = 8,
+            Height = 4,
+            Pixels = new byte[8 * 4 * 4],
+        });
+
+        renderer.Begin(DefaultCamera);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, texture, Color.White, new TextureRegion(0, 0, 4, 4));
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, texture, Color.White, new TextureRegion(4, 0, 4, 4));
+        renderer.End();
+
+        Assert.Equal(new[] { 12 }, device.DrawIndexCounts);
+        Assert.Equal(8 * 36, device.Buffers[0].Updates[^1].Length);
+    }
+
+    [Fact]
+    public void DrawSprite_RegionOutOfBounds_ThrowsWithoutCorruptingBatch()
+    {
+        var (renderer, device) = CreateRenderer();
+        var texture = device.CreateTexture(new TextureDescription
+        {
+            Width = 4,
+            Height = 4,
+            Pixels = new byte[4 * 4 * 4],
+        });
+
+        renderer.Begin(DefaultCamera);
+        Assert.Throws<ArgumentException>(() =>
+            renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, texture, Color.White, new TextureRegion(3, 0, 2, 1)));
+        Assert.Throws<ArgumentException>(() =>
+            renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, texture, Color.White, new TextureRegion(0, 0, 5, 1)));
+
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, texture, Color.White, new TextureRegion(0, 0, 4, 4));
+        renderer.End();
+
+        Assert.Equal(new[] { 6 }, device.DrawIndexCounts);
+        Assert.Equal(4 * 36, device.Buffers[0].Updates[^1].Length);
+    }
+
+    [Fact]
+    public void DrawSprite_NullTexture_IgnoresRegion()
+    {
+        var (renderer, device) = CreateRenderer();
+
+        renderer.Begin(DefaultCamera);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, null, Color.White, new TextureRegion(10, 10, 5, 5));
+        renderer.End();
+
+        var floats = MemoryMarshal.Cast<byte, float>(device.Buffers[0].Updates[^1]);
+        Assert.Equal(0f, floats[7], 5);
+        Assert.Equal(0f, floats[8], 5);
+        Assert.Equal(1f, floats[16], 5);
+        Assert.Equal(0f, floats[17], 5);
+        Assert.Equal(1f, floats[25], 5);
+        Assert.Equal(1f, floats[26], 5);
+        Assert.Equal(0f, floats[34], 5);
+        Assert.Equal(1f, floats[35], 5);
     }
 
     [Fact]

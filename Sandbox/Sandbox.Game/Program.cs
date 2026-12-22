@@ -10,13 +10,13 @@ using Engine.Scene;
 using Sandbox.Game;
 
 var logger = new ConsoleLogger(LogLevel.Information);
-logger.LogInformation("MyGameEngine Sandbox — Phase 4 (2D renderer + input + assets)");
+logger.LogInformation("MyGameEngine Sandbox — Phase 5 (2D renderer + input + assets + animation)");
 
 var exitAfterFrames = ParseExitAfterFrames(args, logger);
 
 var windowOptions = new WindowOptions
 {
-    Title = "MyGameEngine Sandbox — 2D Renderer + Input + Assets",
+    Title = "MyGameEngine Sandbox — 2D Renderer + Input + Assets + Animation",
     Width = 750,
     Height = 450,
     VSync = true,

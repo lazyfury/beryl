@@ -2,7 +2,7 @@
 
 A modular, desktop, 2D-first custom game engine written in C# on .NET 10, built on Silk.NET with an OpenGL 3.3 Core Profile backend.
 
-> **Status — Phase 4 accepted.** Milestone 1 is accepted; Phase 2 (Scene foundation + 2D renderer) is implemented and visually accepted; Phase 3 (input system + interactive camera) is accepted; Phase 4 adds the asset system (paths, reference-counted cache/handles, texture assets) and is accepted (build 0 warnings, 105 unit tests pass, macOS smoke run exit 0, visual rendering verified). Phase 5 (sprite animation) is proposed in [`docs/phase-5-plan.md`](docs/phase-5-plan.md). See [`docs/phase-1-plan.md`](docs/phase-1-plan.md), [`docs/phase-2-plan.md`](docs/phase-2-plan.md), [`docs/phase-3-plan.md`](docs/phase-3-plan.md) and [`docs/phase-4-plan.md`](docs/phase-4-plan.md).
+> **Status — Phase 5 implemented (owner acceptance pending).** Milestone 1 is accepted; Phase 2 (Scene foundation + 2D renderer) is implemented and visually accepted; Phase 3 (input system + interactive camera) is accepted; Phase 4 (asset system: paths, reference-counted cache/handles, texture assets) is accepted. Phase 5 adds texture regions and sprite animation (`Engine.Animation`): build 0 warnings, 143 unit tests pass, macOS smoke run exit 0 and visual animation verified. See [`docs/phase-1-plan.md`](docs/phase-1-plan.md), [`docs/phase-2-plan.md`](docs/phase-2-plan.md), [`docs/phase-3-plan.md`](docs/phase-3-plan.md), [`docs/phase-4-plan.md`](docs/phase-4-plan.md) and [`docs/phase-5-plan.md`](docs/phase-5-plan.md).
 
 ## Goals
 
@@ -110,7 +110,7 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 - [`docs/phase-2-plan.md`](docs/phase-2-plan.md) — Phase 2 plan: Scene foundation and 2D rendering (implemented).
 - [`docs/phase-3-plan.md`](docs/phase-3-plan.md) — Phase 3 plan: input system and interactive camera (accepted).
 - [`docs/phase-4-plan.md`](docs/phase-4-plan.md) — Phase 4 plan: asset system — paths, cache, handles, texture assets (accepted).
-- [`docs/phase-5-plan.md`](docs/phase-5-plan.md) — Phase 5 plan: sprite animation system and texture regions (proposed).
+- [`docs/phase-5-plan.md`](docs/phase-5-plan.md) — Phase 5 plan: sprite animation system and texture regions (implemented; owner acceptance pending).
 - [`docs/learning/phase-1-concepts.md`](docs/learning/phase-1-concepts.md) — knowledge/concepts needed for Phase 1.
 - [`AGENTS.md`](AGENTS.md) — rules for contributors and AI agents.
 
@@ -123,7 +123,7 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 | 2 | Component-based Scene, Transform hierarchy, SpriteBatch 2D renderer | Implemented (2A Scene, 2B 2D renderer); 2B visual acceptance fixed and verified on macOS |
 | 3 | Input system and interactive camera | Accepted on macOS (`docs/phase-3-plan.md`, ADR-007) |
 | 4 | Asset system: paths, reference-counted cache/handles, texture assets | Accepted (`docs/phase-4-plan.md`, ADR-008) |
-| 5 | Sprite animation system and texture regions | Plan proposed (`docs/phase-5-plan.md`, ADR-009); approval pending |
+| 5 | Sprite animation system and texture regions | Implemented (`docs/phase-5-plan.md`, ADR-009); automated checks + visual animation verified, owner acceptance pending |
 | 6+ | Audio, physics, editor, 3D renderer | Planned |
 
 Milestone 1 is accepted only when the Sandbox builds, opens a window with an OpenGL 3.3 Core context, renders a configurable clear color through a controlled game loop, and shuts down deterministically.

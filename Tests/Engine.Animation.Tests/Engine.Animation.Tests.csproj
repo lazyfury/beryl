@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Engine\Engine.Animation\Engine.Animation.csproj" />
+    <ProjectReference Include="..\..\Engine\Engine.Graphics\Engine.Graphics.csproj" />
+    <ProjectReference Include="..\..\Engine\Engine.Mathematics\Engine.Mathematics.csproj" />
+    <ProjectReference Include="..\..\Engine\Engine.Rendering\Engine.Rendering.csproj" />
+    <ProjectReference Include="..\..\Engine\Engine.Scene\Engine.Scene.csproj" />
+  </ItemGroup>
+
+</Project>
