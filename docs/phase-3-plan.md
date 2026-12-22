@@ -1,5 +1,8 @@
 # Phase 3 Plan — Input System and Interactive Camera
 
+**Status: Accepted** — automated checks passed and the owner confirmed manual interactive acceptance
+of the Sandbox input demo.
+
 Phase 3 follows Phase 2 (Scene foundation + 2D renderer; 2A and 2B implemented, 2B visual acceptance
 verified on macOS). It introduces backend-agnostic input, the first engine system driven by the runtime
 frame phases, and an interactive Sandbox demo.
@@ -65,7 +68,7 @@ See [ADR-007](architecture/decisions/ADR-007-input-abstraction.md). Summary of t
 | 2 | Input logic + tests | Implement `InputSystem` state/edge/delta bookkeeping; add `Tests/Engine.Input.Tests` with a fake `IInputSource` (deterministic, no window) | Done |
 | 3 | Silk input backend | Implement `SilkInputSource` in `Engine.Platform`: create `IInputContext` from the initialized window, map keys/buttons, aggregate devices, track wheel accumulation, clear state on focus loss, dispose context deterministically | Done |
 | 4 | Runtime + Sandbox | Wire input in `EngineRuntime.ProcessEvents()`; construct source/system in `Sandbox.Game` (composition root) and share with app; WASD/arrows pan camera, wheel zooms with clamped `OrthographicSize`, Escape calls `RequestStop()`; keep smoke mode and existing 2B demo | Done |
-| 5 | QA | Build 0 warnings; full unit test run; dependency audit (no Silk/GL types in public contracts; no forbidden edges); smoke run `--exit-after-frames=60` exit code 0; manual interactive checks listed below; docs status update | Partial — automated checks done; interactive checks pending (see §8) |
+| 5 | QA | Build 0 warnings; full unit test run; dependency audit (no Silk/GL types in public contracts; no forbidden edges); smoke run `--exit-after-frames=60` exit code 0; manual interactive checks listed below; docs status update | Done |
 
 ## 4. Acceptance Criteria
 
@@ -133,11 +136,10 @@ Automated (macOS, .NET SDK 10.0.405):
   acyclic; no Silk/OpenGL types in public contracts.
 - 2B scene rendering is unchanged by Phase 3; the smoke run clears, renders and presents without errors.
 
-Manual interactive checks (pending — macOS automation permission blocked synthetic key events):
+Manual interactive checks — **accepted by the owner** (macOS Sandbox run):
 
 - WASD/arrow panning, mouse-wheel zoom clamps, Escape exit, focus-loss unstuck behavior, and resize
-  rendering still need a human run of the Sandbox window. Windows/Linux runtime input behavior is also
-  unverified.
+  rendering confirmed working. Windows/Linux runtime input behavior remains unverified.
 
 ## 8. Risks and Notes
 

@@ -355,11 +355,11 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   renderer, `Engine.Assets` image loader (`StbImageSharp` 2.30.16), `IApplication.OnRender` hook,
   Sandbox 2D demo; ADR-006 accepted. Visual acceptance verified on macOS (fixed `DrawIndexed`
   element-buffer offset bug).
-- Phase 3 (input system): **implemented** — `Engine.Input` (`Key`, `MouseButton`, `IInputSource`,
+- Phase 3 (input system): **accepted** — `Engine.Input` (`Key`, `MouseButton`, `IInputSource`,
   `IInputState`, `IInputSystem`, `InputSystem`), `SilkInputSource` in `Engine.Platform`,
   `IPlatformWindow.CreateInputSource()`, runtime input advance hook in `ProcessEvents()`, Sandbox
-  WASD/arrow pan + wheel zoom + Escape; 12 input tests; ADR-007 accepted. Automated checks pass;
-  manual interactive input verification pending.
+  WASD/arrow pan + wheel zoom + Escape; 12 input tests; ADR-007 accepted and owner-accepted after
+  manual interactive verification.
 - Current test totals on macOS dev machine: 71 passed (Core 11, Mathematics 4, Scene 24, Rendering 15,
   Assets 5, Input 12), build 0 warnings; Sandbox smoke run (`--exit-after-frames=30`) exit code 0.
 - Current edges: added in 2B `Engine.Rendering → Engine.Scene`; added in 3 `Engine.Platform →
@@ -368,6 +368,8 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `Engine.Scene` currently have no engine project refs. Only `Engine.Graphics.OpenGL` calls OpenGL;
   public engine contracts expose no Silk/GL types; `Engine.Core`, `Engine.Scene`, `Engine.Rendering`
   have no input dependency.
+- Next: Phase 4 (asset paths, cache/handles, texture assets) is proposed in `docs/phase-4-plan.md` and
+  ADR-008, pending owner approval.
 
 ---
 

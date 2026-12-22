@@ -120,6 +120,10 @@ Simulation correctness must never depend on rendering frame rate.
 | [ADR-002](decisions/ADR-002-component-architecture.md) | Component-based object model with a migration path to data-oriented ECS |
 | [ADR-003](decisions/ADR-003-resource-ownership.md) | Single-thread context ownership and deterministic GPU resource disposal |
 | [ADR-004](decisions/ADR-004-runtime-composition-and-loop.md) | Runtime composition, explicit loop, and presentation ownership |
+| [ADR-005](decisions/ADR-005-scene-object-model.md) | Scene object model and Transform hierarchy |
+| [ADR-006](decisions/ADR-006-rendering-2d-pipeline.md) | 2D rendering pipeline and graphics resource contracts |
+| [ADR-007](decisions/ADR-007-input-abstraction.md) | Input abstraction and frame-phase integration |
+| [ADR-008](decisions/ADR-008-asset-system.md) | Asset paths, cache/handles, and texture assets (proposed) |
 
 New significant decisions require a new ADR under `docs/architecture/decisions/` and owner approval before implementation.
 
@@ -130,9 +134,10 @@ Milestone 2A added `Engine.Scene` (Entity/Component/Transform/Scene, 24 tests); 
 backend-agnostic graphics resources + OpenGL implementations + `Camera2D`/`SpriteRenderer`/`Renderer2D`
 + `Engine.Assets` image loader (StbImageSharp) + `IApplication.OnRender` (see
 `docs/phase-2-plan.md`, ADR-006). Build/unit tests/smoke run pass (59 tests, exit code 0 on macOS).
-Phase 3 is **implemented** (input system + interactive camera; see `docs/phase-3-plan.md` and ADR-007):
+Phase 3 is **accepted** (input system + interactive camera; see `docs/phase-3-plan.md` and ADR-007):
 `Engine.Input` contracts + `InputSystem`, `SilkInputSource` in `Engine.Platform`, runtime input advance
 hook, Sandbox pan/zoom/Escape demo, 12 input tests (71 tests total). Automated checks pass (build 0
-warnings, smoke run exit 0); manual interactive input verification is still pending. Scene/Rendering/Core
-were untouched. Next: manual interactive acceptance, then the remaining roadmap items (assets/caching,
-animation, audio, physics, editor, 3D renderer) as prioritized. See `README.md` for the roadmap.
+warnings, smoke run exit 0) and the owner confirmed manual interactive acceptance. Scene/Rendering/Core
+were untouched. Phase 4 (asset paths, reference-counted cache/handles, texture assets) is **proposed**
+in `docs/phase-4-plan.md` and ADR-008, pending owner approval. Remaining roadmap items (animation,
+audio, physics, editor, 3D renderer) follow. See `README.md` for the roadmap.
