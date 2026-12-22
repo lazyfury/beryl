@@ -21,6 +21,20 @@ This document defines the required startup/shutdown order, resource ownership ru
 
 Shutdown must be idempotent-safe: a normal close, an exception in the loop, and an explicit exit request all go through the same orderly teardown path (steps 8–12).
 
+### 1.1 Ownership split (Phase 1, ADR-004)
+
+- **Composition root (`Sandbox.Game`)** performs steps 1–4 and 9–12 of the object lifecycle: it
+  constructs and initializes the concrete window (`IPlatformWindow`) and graphics device
+  (`IGraphicsDevice`), and disposes them in strict reverse order after the runtime finishes:
+  `runtime.Dispose()` → `device.Dispose()` → `window.Dispose()`.
+- **`Engine.Runtime`** performs steps 5–8: initializes/stops application systems, runs the loop, and
+  invokes `IApplication.OnStart`/`OnStop` (including on failure paths). It never disposes the window or
+  graphics device.
+- The runtime is explicitly driven: each frame it calls `IPlatformWindow.DoEvents()` for event
+  processing, then the render/present phases call `IGraphicsDevice.Clear(...)` and
+  `IGraphicsDevice.Present()`. Silk.NET's `Run` callback loop and automatic swapping are not used
+  (`ShouldSwapAutomatically = false`, `VSync` still configurable).
+
 ## 2. Ownership Model
 
 | Resource | Owner | Lifetime / Rules |
@@ -35,6 +49,8 @@ Shutdown must be idempotent-safe: a normal close, an exception in the loop, and 
 
 Rules:
 
+- The table lists the type-level owners; in Phase 1 the sandbox composition root is the party that
+  constructs, initializes, and disposes the window and graphics device in the order above.
 - Exactly one owner per resource; no shared disposal.
 - Modules receive dependencies through constructors (explicit ownership/injection), not global statics.
 - `IDisposable` is used for deterministic cleanup; finalizers are not a substitute.
@@ -49,7 +65,8 @@ Rules:
 
 ## 4. Frame Phases
 
-Each iteration of the game loop runs in this order:
+`Engine.Core.GameLoop` drives the phases through the `IGameLoopHost` contract implemented by
+`Engine.Runtime`. Each iteration of the game loop runs in this order:
 
 1. **Event processing** — poll/dispatch window and input events (resize, close, keyboard/mouse). A close request sets the stop flag; the current frame still completes predictably.
 2. **Fixed update** — advance simulation in fixed increments (`fixedDeltaTime`, e.g. 1/60 s) using an accumulator:
@@ -78,3 +95,6 @@ Milestone 1 must demonstrate steps 1–12 with:
 - a configurable clear color rendered and presented each frame,
 - clean exit on window close,
 - GPU/backend resources released before the context is destroyed.
+
+The runtime-driven explicit loop and the composition-root ownership split are recorded in
+[ADR-004](decisions/ADR-004-runtime-composition-and-loop.md).

@@ -28,6 +28,8 @@ Read this file before making changes.
 | `docs/architecture/lifecycle.md` | Startup/shutdown order, ownership, game loop. |
 | `docs/architecture/rendering.md` | Rendering layers and Milestone 1 rendering scope. |
 | `docs/architecture/decisions/` | Architecture Decision Records (ADRs). |
+| `docs/phase-1-plan.md` | Phase 1 contract baseline, wave plan, and work packages. |
+| `docs/learning/phase-1-concepts.md` | Knowledge and concepts needed for Phase 1. |
 
 ---
 
@@ -342,9 +344,13 @@ The milestone is complete only when the Sandbox application builds, starts, rend
 ### Current status
 
 - Phase 0 (architecture definition + repository bootstrap): **done**.
-- Phase 1 (Engine Core / Platform / Graphics implementation): **not started**.
-- Only build configuration, empty projects and documentation exist at this point.
-- `Sandbox/Sandbox.Game/Program.cs` is still the SDK template placeholder and will be replaced in Phase 1.
+- Phase 1: **in progress** — Wave 1 contract baseline landed (`docs/phase-1-plan.md`, ADR-004).
+  Public contracts exist in `Engine.Mathematics` (`Color`), `Engine.Core` (logging, time, game loop,
+  application lifecycle), `Engine.Platform` (window + graphics context), `Engine.Graphics`
+  (graphics device), and `Engine.Runtime` (`RuntimeOptions`).
+- Implementations (Core game loop, Silk.NET platform, OpenGL backend, runtime + sandbox composition)
+  are the next waves.
+- `Sandbox/Sandbox.Game/Program.cs` is still the SDK template placeholder and will be replaced in Wave 4.
 
 ---
 

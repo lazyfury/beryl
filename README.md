@@ -2,7 +2,7 @@
 
 A modular, desktop, 2D-first custom game engine written in C# on .NET 10, built on Silk.NET with an OpenGL 3.3 Core Profile backend.
 
-> **Status — Phase 0 complete.** The repository contains the solution skeleton, build configuration, dependency graph and architecture documentation. Phase 1 (Engine Core + OpenGL window) has not started; no engine implementation exists yet.
+> **Status — Phase 1 in progress (Wave 1 done).** Phase 0 (bootstrap + architecture documentation) is complete. The Phase 1 public contracts for `Engine.Core`, `Engine.Platform`, `Engine.Graphics`, and `Engine.Runtime` are landed with XML docs; implementations (Core game loop, Silk.NET platform, OpenGL backend, runtime + sandbox) follow wave by wave. See [`docs/phase-1-plan.md`](docs/phase-1-plan.md).
 
 ## Goals
 
@@ -91,7 +91,9 @@ The current baseline is expected to restore, build and report zero tests (no tes
 - [`docs/architecture/module-dependencies.md`](docs/architecture/module-dependencies.md) — project reference graph and rules.
 - [`docs/architecture/lifecycle.md`](docs/architecture/lifecycle.md) — initialization/shutdown order, ownership and game loop phases.
 - [`docs/architecture/rendering.md`](docs/architecture/rendering.md) — rendering layer responsibilities and Milestone 1 scope.
-- [`docs/architecture/decisions/`](docs/architecture/decisions/) — Architecture Decision Records.
+- [`docs/architecture/decisions/`](docs/architecture/decisions/) — Architecture Decision Records (ADR-001…004).
+- [`docs/phase-1-plan.md`](docs/phase-1-plan.md) — Phase 1 contract baseline, wave plan, and work packages.
+- [`docs/learning/phase-1-concepts.md`](docs/learning/phase-1-concepts.md) — knowledge/concepts needed for Phase 1.
 - [`AGENTS.md`](AGENTS.md) — rules for contributors and AI agents.
 
 ## Roadmap
@@ -99,7 +101,7 @@ The current baseline is expected to restore, build and report zero tests (no tes
 | Phase | Content | Status |
 | --- | --- | --- |
 | 0 | Architecture definition, repository bootstrap, documentation | Done |
-| 1 | Engine Core + Platform window + OpenGL context + game loop + clear/present | Next |
+| 1 | Engine Core + Platform window + OpenGL context + game loop + clear/present | In progress — contracts landed, implementations next |
 | 2 | Component-based Scene, Transform hierarchy, SpriteBatch 2D renderer | Planned |
 | 3+ | Assets, input, audio, physics, editor, 3D renderer | Planned |
 

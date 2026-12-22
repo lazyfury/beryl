@@ -92,7 +92,22 @@ dotnet list MyGameEngine.sln reference
 
 - A CI/dependency check should assert the forbidden edges in section 1.2 are absent.
 
-## 6. Package Version Policy
+## 6. Phase 1 Contract Notes (Wave 1)
+
+No project references were added or removed by the Wave 1 contracts:
+
+- `Engine.Platform` defines `IPlatformWindow` and `IGraphicsContext`; the Silk.NET window + context
+  implementation stays internal to `Engine.Platform`.
+- `Engine.Graphics.OpenGL` consumes `Engine.Graphics.IGraphicsDevice` and
+  `Engine.Platform.IGraphicsContext` (its existing references).
+- `Engine.Runtime` consumes `Engine.Platform.IPlatformWindow`, `Engine.Graphics.IGraphicsDevice`,
+  `Engine.Core.*`, and owns no concrete backend (ADR-004).
+- `Sandbox.Game` is the composition root that constructs the concrete window and OpenGL device and
+  disposes them in reverse order.
+
+Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-documented source files.
+
+## 7. Package Version Policy
 
 - All Silk.NET packages must share the same version (currently `2.23.0`).
 - Versions are pinned centrally in `Directory.Packages.props`.

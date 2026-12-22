@@ -88,8 +88,23 @@ Out of scope for Milestone 1:
 - All GPU resource creation/destruction and all GL calls occur on the thread that owns the current context.
 - Asynchronous uploads and multiple contexts are explicitly out of scope; any change requires an ADR and owner approval.
 
-## 7. Open Questions to Resolve Before Phase 2
+## 7. Resolved Decisions (Phase 1 Wave 1) and Open Questions
 
-- Exact `Engine.Graphics` contract set for Milestone 1 (device, clear, present) vs. deferred resource contracts.
-- Whether the context handle exposed by Platform is an abstraction interface or an opaque token consumed by the backend.
-- Projection and depth-range conventions for 2D/3D rendering.
+Resolved and recorded in [`../phase-1-plan.md`](../phase-1-plan.md) and
+[ADR-004](decisions/ADR-004-runtime-composition-and-loop.md):
+
+- **Milestone 1 graphics contract set** is `IGraphicsDevice` with `Initialize()`, `Clear(Color)`,
+  `Present()`, `Info`, and `IsInitialized`. GPU resource contracts are deferred to Phase 2.
+- **Context access:** `Engine.Platform.IGraphicsContext` (owned by `IPlatformWindow`) exposes
+  `MakeCurrent`, `SwapBuffers`, `SetSwapInterval`, framebuffer size, and `nint GetProcAddress(string)`.
+  The OpenGL backend loads entry points through this abstraction; no Silk.NET types appear in public APIs.
+- **Presentation** belongs to `IGraphicsDevice.Present()` via `IGraphicsContext.SwapBuffers()`; only one
+  party swaps buffers.
+- **Milestone 1 rendering** clears the framebuffer with `RuntimeOptions.ClearColor` inside the runtime's
+  render phase; `Engine.Rendering` stays empty until Renderer2D/SpriteBatch in Phase 2.
+
+Still open (must be resolved before renderer implementations):
+
+- Projection and depth-range conventions for 2D/3D rendering (right-handed, −Z forward is fixed;
+  clip-space mapping and cull-face defaults are not).
+- Texture/shader/material contract design for `Engine.Graphics` in Phase 2.

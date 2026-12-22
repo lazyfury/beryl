@@ -56,14 +56,14 @@ Dependency direction is always downward (or sideways within the same layer when 
 
 | Module | Responsibility | Status |
 | --- | --- | --- |
-| `Engine.Mathematics` | Shared math helpers built on `System.Numerics`; no engine dependencies. | Created (empty) |
-| `Engine.Core` | Application lifecycle contracts, game loop, time management, logging. | Created (empty) |
-| `Engine.Platform` | Window abstraction, platform/OS services, Silk.NET window + input implementation. | Created (empty) |
-| `Engine.Graphics` | Backend-independent graphics contracts: device, GPU resources, shaders, render targets. | Created (empty) |
-| `Engine.Graphics.OpenGL` | OpenGL 3.3 Core implementation of graphics contracts, context-dependent resources, state. | Created (empty) |
-| `Engine.Rendering` | Render orchestration, cameras, render queue, Renderer2D, future Renderer3D. | Created (empty) |
-| `Engine.Runtime` | Coordinates engine systems, owns runtime initialization/shutdown, drives scene update + render. | Created (empty) |
-| `Sandbox.Game` | Composition root and sample application. | Created (placeholder) |
+| `Engine.Mathematics` | Shared math helpers built on `System.Numerics`; no engine dependencies. | Contracts (`Color`) |
+| `Engine.Core` | Application lifecycle contracts, game loop, time management, logging. | Contracts landed; implementation next |
+| `Engine.Platform` | Window abstraction, platform/OS services, Silk.NET window + input implementation. | Contracts landed; implementation next |
+| `Engine.Graphics` | Backend-independent graphics contracts: device, GPU resources, shaders, render targets. | M1 contracts landed |
+| `Engine.Graphics.OpenGL` | OpenGL 3.3 Core implementation of graphics contracts, context-dependent resources, state. | Pending Wave 3 |
+| `Engine.Rendering` | Render orchestration, cameras, render queue, Renderer2D, future Renderer3D. | Empty until Phase 2 |
+| `Engine.Runtime` | Coordinates engine systems, owns runtime initialization/shutdown, drives scene update + render. | `RuntimeOptions` landed; implementation pending Wave 4 |
+| `Sandbox.Game` | Composition root and sample application. | Placeholder; composition in Wave 4 |
 | `Engine.Scene` | Scene, Entity, Component, Transform, component lifecycle. | Future (Phase 2) |
 | `Engine.Assets` | Asset loading, handles, cache, lifetime. | Future |
 | `Engine.Input` | Input abstraction beyond the initial Silk.NET integration in Platform. | Future |
@@ -119,9 +119,12 @@ Simulation correctness must never depend on rendering frame rate.
 | [ADR-001](decisions/ADR-001-graphics-api.md) | OpenGL 3.3 Core Profile via Silk.NET as the graphics API and bindings |
 | [ADR-002](decisions/ADR-002-component-architecture.md) | Component-based object model with a migration path to data-oriented ECS |
 | [ADR-003](decisions/ADR-003-resource-ownership.md) | Single-thread context ownership and deterministic GPU resource disposal |
+| [ADR-004](decisions/ADR-004-runtime-composition-and-loop.md) | Runtime composition, explicit loop, and presentation ownership |
 
 New significant decisions require a new ADR under `docs/architecture/decisions/` and owner approval before implementation.
 
 ## 8. Current Phase
 
-Phase 0 (architecture + bootstrap) is complete. Phase 1 (Engine Core + Platform window + OpenGL context + game loop + clear/present + orderly shutdown) is next. See `README.md` for the roadmap.
+Phase 0 (architecture + bootstrap) is complete. Phase 1 (Engine Core + Platform window + OpenGL
+context + game loop + clear/present + orderly shutdown) is in progress: the Wave 1 contract baseline is
+landed (`docs/phase-1-plan.md`), implementations follow wave by wave. See `README.md` for the roadmap.
