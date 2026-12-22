@@ -374,7 +374,7 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `Aether.Physics2D 2.2.0` (pure managed, MS-PL; only `Engine.Physics` references it; no Aether types
   in public APIs); Sandbox physics demo (static floor, dynamic crate/ball) stepped in `OnFixedUpdate`;
   24 physics tests; ADR-010 accepted.
-- Phase 7 (audio): **implemented, owner acceptance pending** — `Engine.Audio` (`AudioClip`,
+- Phase 7 (audio): **accepted** — `Engine.Audio` (`AudioClip`,
   `AudioDeviceInfo`, `AudioException`, `IAudioDevice`, `IAudioSource`, `WavLoader`), `Engine.Audio.OpenAL`
   (`OpenALAudioDevice`, `OpenALAudioSource`) wrapping pinned `Silk.NET.OpenAL 2.23.0` (MIT; only
   Audio.OpenAL references it; no Silk types in public APIs); `Engine.Audio → Engine.Assets`;
@@ -397,8 +397,9 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `Aether.Physics2D 2.2.0` package (MS-PL, wrapped internally; no Aether types in public APIs); added
   in 7 `Engine.Audio → Engine.Assets`, `Engine.Audio.OpenAL → Engine.Audio` (+ `Silk.NET.OpenAL 2.23.0`
   package), `Sandbox.Game → Engine.Audio, Engine.Audio.OpenAL`, and `Tests/Engine.Audio.Tests`.
-- Next: owner acceptance of Phase 7 (audible Space-tone check), then Phase 8 planning
-  (editor/serialization with asset GUIDs, or 3D renderer).
+- Next: Phase 8 (asset database and stable asset IDs/UUID `.meta` sidecars) is proposed in
+  `docs/phase-8-plan.md` and ADR-012, pending owner approval. Remaining roadmap after that: scene
+  serialization/editor, 3D renderer.
 
 ---
 

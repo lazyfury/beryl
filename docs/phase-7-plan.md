@@ -1,7 +1,7 @@
 # Phase 7 Plan — Audio Foundation via Silk.NET.OpenAL (Wrapped)
 
-**Status: Implemented** — automated checks, smoke run, programmatic OpenAL playback verification and
-no visual regression verified; owner acceptance pending.
+**Status: Accepted** — automated checks, smoke run, programmatic OpenAL playback verification and
+no visual regression verified; owner confirmed acceptance.
 
 Phase 7 follows Phase 6 (2D physics via wrapped Aether.Physics2D; accepted). It adds a small,
 backend-agnostic audio layer for playing PCM audio clips, implemented on top of
@@ -103,7 +103,7 @@ See [ADR-011](architecture/decisions/ADR-011-audio-foundations.md). Summary of t
 | 2 | Clip + WAV loader + tests | Implement `AudioClip` and RIFF/WAVE PCM16 decoder (`WavLoader`); add `Tests/Engine.Audio.Tests` for clip/WAV validation and error cases | Done |
 | 3 | OpenAL backend | Create `Engine.Audio.OpenAL` (`OpenALAudioDevice`, `OpenALAudioSource`); device/context open+validation+dispose, buffer/source creation, playback/property state, disposal guards | Done |
 | 4 | Sandbox demo + asset | Generate `Assets/Audio/sandbox-tone.wav`, copy to output; register `WavLoader`; init audio device with graceful fallback; load clip via `AssetManager`; Space plays; strict teardown | Done |
-| 5 | QA | Build 0 warnings, full test run, dependency/API audit (no Silk types in `Engine.Audio`; package only in `Engine.Audio.OpenAL`), smoke run with audio init log, visual no-regression, manual sound verification, docs status | Partial — automated + programmatic playback checks done; owner manual listen/acceptance pending |
+| 5 | QA | Build 0 warnings, full test run, dependency/API audit (no Silk types in `Engine.Audio`; package only in `Engine.Audio.OpenAL`), smoke run with audio init log, visual no-regression, manual sound verification, docs status | Done (owner accepted) |
 
 ## 4. Acceptance Criteria
 
@@ -183,9 +183,9 @@ Automated (macOS, .NET SDK 10.0.405):
 
 Manual / platform checks:
 
-- Audible playback on Space needs owner listening confirmation on the macOS machine. Windows/Linux
-  runtime audio and OpenAL runtime deployment remain unverified. Release builds should bundle OpenAL
-  Soft per platform (see ADR-011); Phase 7 uses system OpenAL with silent fallback.
+- Owner confirmed acceptance of Phase 7 (audible Space-tone check). Windows/Linux runtime audio and
+  OpenAL runtime deployment remain unverified. Release builds should bundle OpenAL Soft per platform
+  (see ADR-011); Phase 7 uses system OpenAL with silent fallback.
 
 ## 8. Risks and Notes
 

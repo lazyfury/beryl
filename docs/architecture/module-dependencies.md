@@ -180,6 +180,13 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
 - Asset identity is `(Type, AssetPath)`; no global UUIDs were added (editor GUIDs deferred to the
   serialization/editor phase per ADR-008).
 
+### Phase 8 proposal (asset database)
+
+- No new projects, reference edges or packages: `AssetId`, `AssetDatabase` and
+  `AssetDatabaseException` are added to `Engine.Assets` using BCL `System.Text.Json`/`Guid`; `Sandbox`
+  adds committed `.meta` sidecars and uses the `Assets` output directory as shared content root
+  (ADR-012 / `docs/phase-8-plan.md`, owner approval pending).
+
 ### Phase 7 note (audio)
 
 - Created `Engine.Audio` (refs `Engine.Assets` only) and `Engine.Audio.OpenAL` (refs `Engine.Audio` +
