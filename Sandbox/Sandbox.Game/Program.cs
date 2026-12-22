@@ -1,3 +1,4 @@
+using Engine.Assets;
 using Engine.Core;
 using Engine.Graphics;
 using Engine.Graphics.OpenGL;
@@ -9,13 +10,13 @@ using Engine.Scene;
 using Sandbox.Game;
 
 var logger = new ConsoleLogger(LogLevel.Information);
-logger.LogInformation("MyGameEngine Sandbox — Phase 3 (2D renderer + input)");
+logger.LogInformation("MyGameEngine Sandbox — Phase 4 (2D renderer + input + assets)");
 
 var exitAfterFrames = ParseExitAfterFrames(args, logger);
 
 var windowOptions = new WindowOptions
 {
-    Title = "MyGameEngine Sandbox — 2D Renderer + Input",
+    Title = "MyGameEngine Sandbox — 2D Renderer + Input + Assets",
     Width = 750,
     Height = 450,
     VSync = true,
@@ -30,6 +31,7 @@ IPlatformWindow? window = null;
 IInputSource? inputSource = null;
 InputSystem? inputSystem = null;
 IGraphicsDevice? device = null;
+AssetManager? assetManager = null;
 EngineRuntime? runtime = null;
 SandboxApplication? application = null;
 var exitCode = 0;
@@ -52,8 +54,12 @@ try
     device = new OpenGLGraphicsDevice(context, logger);
     device.Initialize();
 
+    // Asset cache and GPU texture loader: owned here, disposed before the device/context.
+    assetManager = new AssetManager(AppContext.BaseDirectory);
+    assetManager.RegisterLoader(new TextureLoader(device));
+
     // Steps 5–8: runtime system initialization, application start, game loop, application stop.
-    application = new SandboxApplication(device, scene, inputSystem, logger, exitAfterFrames, () => runtime?.RequestStop());
+    application = new SandboxApplication(device, scene, inputSystem, assetManager, logger, exitAfterFrames, () => runtime?.RequestStop());
     runtime = new EngineRuntime(window, device, application, runtimeOptions, logger, inputSystem);
     runtime.Run();
 }
@@ -82,6 +88,16 @@ finally
     catch (Exception exception)
     {
         logger.LogError("Failed to dispose the sandbox application resources.", exception);
+        exitCode = 1;
+    }
+
+    try
+    {
+        assetManager?.Dispose();
+    }
+    catch (Exception exception)
+    {
+        logger.LogError("Failed to dispose the asset manager.", exception);
         exitCode = 1;
     }
 

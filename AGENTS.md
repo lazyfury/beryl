@@ -360,16 +360,23 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `IPlatformWindow.CreateInputSource()`, runtime input advance hook in `ProcessEvents()`, Sandbox
   WASD/arrow pan + wheel zoom + Escape; 12 input tests; ADR-007 accepted and owner-accepted after
   manual interactive verification.
-- Current test totals on macOS dev machine: 71 passed (Core 11, Mathematics 4, Scene 24, Rendering 15,
-  Assets 5, Input 12), build 0 warnings; Sandbox smoke run (`--exit-after-frames=30`) exit code 0.
+- Phase 4 (asset system): **implemented, owner acceptance pending** — `Engine.Assets` gained
+  `AssetPath`, `IAssetLoader<T>`, `AssetHandle<T>`, `AssetManager` (reference-counted cache, deterministic
+  disposal), `TextureAsset`, `TextureLoader`; `Engine.Assets → Engine.Graphics` edge added; Sandbox
+  loads its sprite through the asset manager; 34 new asset tests; ADR-008 accepted. Path-based identity
+  only (editor-style UUIDs deferred).
+- Current test totals on macOS dev machine: 105 passed (Core 11, Mathematics 4, Scene 24, Rendering 15,
+  Assets 39, Input 12), build 0 warnings; Sandbox smoke run (`--exit-after-frames=30`) exit code 0;
+  visual render verified via macOS window screenshot.
 - Current edges: added in 2B `Engine.Rendering → Engine.Scene`; added in 3 `Engine.Platform →
   Engine.Input`, `Engine.Runtime → Engine.Input`, `Sandbox.Game → Engine.Input`. `Engine.Runtime` still
-  has no Scene dependency (composition root owns the Scene). `Engine.Input`, `Engine.Assets` and
-  `Engine.Scene` currently have no engine project refs. Only `Engine.Graphics.OpenGL` calls OpenGL;
-  public engine contracts expose no Silk/GL types; `Engine.Core`, `Engine.Scene`, `Engine.Rendering`
-  have no input dependency.
-- Next: Phase 4 (asset paths, cache/handles, texture assets) is proposed in `docs/phase-4-plan.md` and
-  ADR-008, pending owner approval.
+  has no Scene dependency (composition root owns the Scene). Added in 4 `Engine.Assets → Engine.Graphics`.
+  `Engine.Input` and `Engine.Scene` currently have no engine project refs. Only `Engine.Graphics.OpenGL`
+  calls OpenGL; public engine contracts expose no Silk/GL types; `Engine.Core`, `Engine.Scene`,
+  `Engine.Rendering` have no input dependency; `Engine.Assets` has no Core/Platform/Rendering/Scene or
+  backend dependency.
+- Next: owner acceptance of Phase 4, then Phase 5 planning (animation, audio, physics, editor, 3D
+  renderer as prioritized).
 
 ---
 

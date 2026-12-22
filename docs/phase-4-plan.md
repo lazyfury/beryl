@@ -1,13 +1,16 @@
 # Phase 4 Plan — Asset System: Paths, Cache, Handles, Texture Assets
 
+**Status: Implemented** — automated checks, smoke run and visual rendering verified; owner acceptance
+pending.
+
 Phase 4 follows Phase 3 (input system + interactive camera, accepted). Phase 2B introduced only a
 minimal `ImageLoader` in `Engine.Assets`; the Sandbox still creates and owns its GPU texture manually.
 Phase 4 adds deterministic asset identity, shared loading, reference-counted lifetime, and texture
 assets built on the existing `Engine.Graphics` contracts.
 
 Rules from [`AGENTS.md`](../AGENTS.md) and ADRs 001–007 apply unchanged. The asset decisions are
-recorded in [ADR-008](architecture/decisions/ADR-008-asset-system.md) (Proposed — owner approval
-required before implementation).
+recorded in [ADR-008](architecture/decisions/ADR-008-asset-system.md) (Accepted — owner approved,
+implemented).
 
 ## 1. Scope
 
@@ -35,9 +38,9 @@ Out of scope (unchanged from roadmap):
 - Scene/runtime-owned asset systems: assets remain composition-root/application scoped.
 - Render targets, animation, physics, editor, 3D renderer, Vulkan.
 
-## 2. Proposed Architecture (owner approval)
+## 2. Architecture (owner approved)
 
-See [ADR-008](architecture/decisions/ADR-008-asset-system.md). Summary of owner decisions needed:
+See [ADR-008](architecture/decisions/ADR-008-asset-system.md). Summary of the decisions:
 
 1. **Asset identity and paths.** `AssetPath` is a validated, normalized content-relative path.
    `AssetManager` is constructed with a content root directory and resolves relative paths under it;
@@ -65,16 +68,20 @@ See [ADR-008](architecture/decisions/ADR-008-asset-system.md). Summary of owner 
    application holds the `AssetHandle<TextureAsset>` for the sprite and disposes it in its `Dispose`.
 7. **Teardown order:** `runtime` → application (releases handle; texture disposed if last reference) →
    `assetManager` (remaining cached assets) → `inputSource` → `device` → `window`.
+8. **Identity scope (no global UUIDs in Phase 4).** Assets are identified by `(type, AssetPath)`.
+   Unity-style editor GUIDs are deliberately deferred to a future editor/serialization ADR; the
+   identity stays behind `AssetPath`/`AssetManager` so a manifest/GUID database can be added later
+   without breaking runtime loaders or call sites.
 
 ## 3. Milestone 4 Waves
 
 | Wave | Work package | Key deliverables | Status |
 | --- | --- | --- | --- |
-| 1 | Architecture contracts | Finalize/approve ADR-008; define `AssetPath`, `IAssetLoader<T>`, `AssetHandle<T>`, `AssetManager`, `TextureAsset`, `TextureLoader` contracts; update `module-dependencies.md`, `lifecycle.md`, `overview.md`, `README.md` | Proposed |
-| 2 | Cache + handles | Implement path validation/normalization, typed loader registry, cache, reference-counted handles, deterministic disposal and error handling | Proposed |
-| 3 | Texture assets | Implement `TextureAsset` + `TextureLoader` using `ImageLoader`/`IGraphicsDevice`; add `Engine.Assets → Engine.Graphics` | Proposed |
-| 4 | Tests | Extend `Tests/Engine.Assets.Tests`: paths, cache sharing, refcount unload/reload, handle/manager disposal, failure rollback, loader registry errors, texture loader/asset fakes | Proposed |
-| 5 | Sandbox + QA | Wire asset manager/texture handle in `Sandbox.Game` (with teardown order), no visual regression; build 0 warnings, full test run, dependency audit, smoke run, docs status | Proposed |
+| 1 | Architecture contracts | Finalize/approve ADR-008; define `AssetPath`, `IAssetLoader<T>`, `AssetHandle<T>`, `AssetManager`, `TextureAsset`, `TextureLoader` contracts; update `module-dependencies.md`, `lifecycle.md`, `overview.md`, `README.md` | Done |
+| 2 | Cache + handles | Implement path validation/normalization, typed loader registry, cache, reference-counted handles, deterministic disposal and error handling | Done |
+| 3 | Texture assets | Implement `TextureAsset` + `TextureLoader` using `ImageLoader`/`IGraphicsDevice`; add `Engine.Assets → Engine.Graphics` | Done |
+| 4 | Tests | Extend `Tests/Engine.Assets.Tests`: paths, cache sharing, refcount unload/reload, handle/manager disposal, failure rollback, loader registry errors, texture loader/asset fakes | Done |
+| 5 | Sandbox + QA | Wire asset manager/texture handle in `Sandbox.Game` (with teardown order), no visual regression; build 0 warnings, full test run, dependency audit, smoke run, docs status | Done |
 
 ## 4. Acceptance Criteria
 
@@ -114,7 +121,46 @@ Manual (macOS first, Windows/Linux when available):
 `Engine.Core`, `Engine.Platform`, `Engine.Rendering` or `Engine.Scene`. Any new edge is recorded in
 `docs/architecture/module-dependencies.md` before implementation.
 
-## 6. Risks and Notes
+## 6. Delivered (Phase 4)
+
+- `Engine.Assets`: `AssetPath` (validated/normalized relative paths), `IAssetLoader<T>`,
+  `AssetHandle<T>` (reference-counted lease, idempotent disposal), `AssetManager` (typed loader registry,
+  cache keyed by `(Type, AssetPath)`, failure rollback, deterministic disposal), `TextureAsset`,
+  `TextureLoader` (StbImageSharp decode + `IGraphicsDevice.CreateTexture`, filter option).
+- `Engine.Assets → Engine.Graphics` project reference added; no new packages; no UUID/global IDs
+  introduced (path identity; editor GUIDs deferred to serialization/editor phase).
+- `Sandbox.Game`: composition root creates `AssetManager(AppContext.BaseDirectory)`, registers
+  `TextureLoader(device)` after `device.Initialize()`, passes the manager to `SandboxApplication`;
+  the app loads `Assets/sandbox-sprite.png` through a handle and releases it in `Dispose`; teardown
+  order: `runtime → application → assetManager → inputSource → device → window`.
+- `Tests/Engine.Assets.Tests`: 34 new tests (39 total in the project) covering path validation and
+  normalization, cache sharing, independent types/paths, reference-counted eviction/reload, handle and
+  manager disposal semantics, failure rollback, loader registry errors, texture loader filtering and
+  disposal, and asset-manager + texture-loader integration.
+
+## 7. Verification
+
+Automated (macOS, .NET SDK 10.0.405):
+
+- `dotnet build`: 0 warnings, 0 errors.
+- `dotnet test`: 105 passed, 0 failed (Core 11, Mathematics 4, Scene 24, Rendering 15, Assets 39,
+  Input 12).
+- Sandbox smoke run `--exit-after-frames=30`: exit code 0; texture loaded via `AssetManager`
+  (`Assets/sandbox-sprite.png`, 64×64), ordered teardown logs, no errors.
+- Visual check (macOS screenshot of the running window): title
+  `MyGameEngine Sandbox — 2D Renderer + Input + Assets`; rotating textured sprite, orbiting child quad
+  and four colored quads render unchanged from Phase 3.
+- Dependency audit: `Engine.Assets → Engine.Graphics` only; no OpenGL/Silk/Platform/Core/Rendering/
+  Scene references; `Engine.Input` and `Engine.Scene` remain dependency-free; graph acyclic; no new
+  packages.
+
+Manual / platform checks:
+
+- Input controls remain accepted from Phase 3; re-run the Sandbox window for manual pan/zoom/Escape if
+  desired. Windows/Linux runtime execution remains unverified.
+- Owner acceptance of Phase 4 is pending.
+
+## 8. Risks and Notes
 
 - **Reference counting:** a leaked handle keeps a texture (and its GPU memory) alive until manager
   disposal; a handle accessed after its own or the manager's disposal throws. Document and test both.
@@ -132,7 +178,7 @@ Manual (macOS first, Windows/Linux when available):
 - **Single-threaded:** `AssetManager` is not thread-safe; all calls happen on the main/rendering thread
   in Phase 4.
 
-## 7. Change Control
+## 9. Change Control
 
 - `Engine.Graphics`, `Engine.Rendering`, `Engine.Scene`, `Engine.Input`, `Engine.Core` and
   `Engine.Runtime` public APIs remain unchanged in Phase 4.

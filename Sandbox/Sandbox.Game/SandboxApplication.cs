@@ -10,9 +10,10 @@ using Engine.Scene;
 namespace Sandbox.Game;
 
 /// <summary>
-/// Phase 3 demo application: shows the Phase 2B scene (rotating textured sprite, orbiting child
-/// sprite, static colored quads) rendered through <see cref="Renderer2D"/>, with WASD/arrow-key
-/// camera panning, mouse-wheel zoom, and Escape to request shutdown.
+/// Phase 4 demo application: shows the textured sprite, orbiting child sprite and static colored
+/// quads rendered through <see cref="Renderer2D"/>; the sprite texture is loaded through the shared
+/// <see cref="AssetManager"/> cache. Supports WASD/arrow-key camera panning, mouse-wheel zoom, and
+/// Escape to request shutdown.
 /// </summary>
 internal sealed class SandboxApplication : IApplication, IDisposable
 {
@@ -21,16 +22,16 @@ internal sealed class SandboxApplication : IApplication, IDisposable
     private const float ZoomStepPerScrollUnit = 0.5f;
     private const float PanSpeedFactor = 0.75f;
 
-    private readonly IGraphicsDevice _device;
     private readonly ILogger _logger;
     private readonly Scene _scene;
     private readonly IInputState _input;
+    private readonly AssetManager _assets;
     private readonly Renderer2D _renderer;
     private readonly Camera2D _camera = new() { Position = Vector2.Zero, OrthographicSize = 6f };
     private readonly int? _exitAfterFrames;
     private readonly Action? _requestStop;
 
-    private ITexture? _spriteTexture;
+    private AssetHandle<TextureAsset>? _spriteTextureHandle;
     private Entity? _pivot;
     private Entity? _rotatingSprite;
     private int _updateCount;
@@ -41,6 +42,7 @@ internal sealed class SandboxApplication : IApplication, IDisposable
     /// <param name="device">Initialized graphics device (context current).</param>
     /// <param name="scene">Scene owned by the composition root.</param>
     /// <param name="input">Frame input state advanced by the runtime each frame.</param>
+    /// <param name="assets">Asset manager with a registered texture loader.</param>
     /// <param name="logger">Logger for lifecycle diagnostics.</param>
     /// <param name="exitAfterFrames">Optional smoke-test frame limit.</param>
     /// <param name="requestStop">Callback used to request runtime stop.</param>
@@ -48,6 +50,7 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         IGraphicsDevice device,
         Scene scene,
         IInputState input,
+        AssetManager assets,
         ILogger logger,
         int? exitAfterFrames = null,
         Action? requestStop = null)
@@ -55,11 +58,12 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         ArgumentNullException.ThrowIfNull(device);
         ArgumentNullException.ThrowIfNull(scene);
         ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(assets);
         ArgumentNullException.ThrowIfNull(logger);
 
-        _device = device;
         _scene = scene;
         _input = input;
+        _assets = assets;
         _logger = logger;
         _exitAfterFrames = exitAfterFrames;
         _requestStop = requestStop;
@@ -72,24 +76,17 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         _logger.LogInformation("Sandbox application started.");
         _logger.LogInformation("Controls: WASD/arrows pan, mouse wheel zoom, Escape quit.");
 
-        var texturePath = Path.Combine(AppContext.BaseDirectory, "Assets", "sandbox-sprite.png");
-        var image = ImageLoader.Load(texturePath);
+        const string texturePath = "Assets/sandbox-sprite.png";
+        _spriteTextureHandle = _assets.Load<TextureAsset>(texturePath);
+        var textureAsset = _spriteTextureHandle.Asset;
 
-        _spriteTexture = _device.CreateTexture(new TextureDescription
-        {
-            Width = image.Width,
-            Height = image.Height,
-            Pixels = image.RgbaPixels,
-            Filter = TextureFilter.Linear,
-        });
-
-        _logger.LogInformation($"Loaded sprite texture '{texturePath}' ({image.Width}x{image.Height}).");
+        _logger.LogInformation($"Loaded sprite texture '{texturePath}' ({textureAsset.Width}x{textureAsset.Height}).");
 
         // Center textured sprite, slowly rotating.
         _rotatingSprite = _scene.CreateEntity("TexturedSprite");
         _rotatingSprite.Transform.LocalScale = Vector3.One * 1.5f;
         var sprite = _rotatingSprite.AddComponent<SpriteRenderer>();
-        sprite.Texture = _spriteTexture;
+        sprite.Texture = textureAsset.Texture;
         sprite.Size = new Vector2(2.4f, 2.4f);
         sprite.Color = Color.White;
 
@@ -180,8 +177,8 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         _disposed = true;
         _logger.LogInformation("Disposing sandbox rendering resources.");
 
-        _spriteTexture?.Dispose();
-        _spriteTexture = null;
+        _spriteTextureHandle?.Dispose();
+        _spriteTextureHandle = null;
 
         _renderer.Dispose();
     }

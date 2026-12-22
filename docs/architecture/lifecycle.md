@@ -30,6 +30,10 @@ Shutdown must be idempotent-safe: a normal close, an exception in the loop, and 
 - **`Engine.Runtime`** performs steps 5–8: initializes/stops application systems, runs the loop, and
   invokes `IApplication.OnStart`/`OnStop` (including on failure paths). It never disposes the window or
   graphics device.
+- **Composition root** also owns the input source (Phase 3) and the `AssetManager` (Phase 4). Asset
+  handles are released by their owning application objects before `AssetManager.Dispose()`; the
+  manager releases any remaining cached assets (including GPU textures) before the device and window
+  are disposed.
 - The runtime is explicitly driven: each frame it calls `IPlatformWindow.DoEvents()` for event
   processing, then the render/present phases call `IGraphicsDevice.Clear(...)` and
   `IGraphicsDevice.Present()`. Silk.NET's `Run` callback loop and automatic swapping are not used
@@ -46,6 +50,7 @@ Shutdown must be idempotent-safe: a normal close, an exception in the loop, and 
 | Runtime services / render coordinator | `Engine.Runtime` | Created in step 5, stopped in step 8. |
 | Scene entities and components | `Engine.Scene` via composition root | Updated in loop; disposed in step 8 (CPU-side); GPU handles released in step 9. |
 | Input source (`IInputSource`, wraps the Silk input context) | Composition root | Created after window init, advanced by the runtime through `IInputSystem.Update()`; disposed before the window/context is destroyed. |
+| Asset cache, handles and texture assets (`AssetManager`, `AssetHandle<T>`, `TextureAsset`) | Composition root creates `AssetManager`; handle owners release handles; manager owns cached assets | Created after device init; handles disposed before manager, manager disposed before input source/device/window while the context is current. |
 | Application/game state | Sandbox or game application | Orchestrates the lifecycle; owns the composition root. |
 
 Rules:

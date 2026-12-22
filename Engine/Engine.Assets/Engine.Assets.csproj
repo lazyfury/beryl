@@ -4,4 +4,8 @@
     <PackageReference Include="StbImageSharp" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Engine.Graphics\Engine.Graphics.csproj" />
+  </ItemGroup>
+
 </Project>

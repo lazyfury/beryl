@@ -1,8 +1,8 @@
 # ADR-008: Asset Paths, Reference-Counted Cache, and Texture Assets
 
-- **Status:** Proposed
+- **Status:** Accepted (implemented in Phase 4)
 - **Date:** 2026-12-23
-- **Owner approval:** Pending
+- **Owner approval:** Approved
 
 ## Context
 
@@ -68,6 +68,11 @@ conflict with the engine's explicit ownership rules (ADR-003). Rejected.
    `SandboxApplication`. The application owns its `AssetHandle<TextureAsset>` and disposes it before
    `AssetManager.Dispose()`. Teardown order:
    `runtime` → application (handles) → `assetManager` → `inputSource` → `device` → `window`.
+7. **Identity scope (no global UUIDs in Phase 4).** Asset identity is the content-relative
+   `AssetPath` (plus asset type). Unity-style editor GUIDs are deliberately not introduced yet: there is
+   no editor, scene serialization, or import pipeline consuming them. The identity stays encapsulated
+   behind `AssetPath`/`AssetManager` so an editor/serialization phase can add an asset database
+   (`AssetId`/GUID manifest mapping to paths) without changing loaders or runtime call sites.
 
 ## Consequences
 
@@ -80,3 +85,5 @@ conflict with the engine's explicit ownership rules (ADR-003). Rejected.
 - `TextureLoader` is synchronous and requires a current graphics context on the calling thread; async
   loading, hot reload and asset packs remain future work.
 - Existing `ImageLoader`/`ImageData`/`AssetLoadException` contracts stay valid and unchanged.
+- Path-based identity is sufficient for runtime caching; editor-style GUIDs/UUIDs are deferred to a
+  future serialization/editor ADR, which will define import/rename handling and stable IDs.

@@ -13,7 +13,7 @@ Significant architectural decisions are recorded here. Do not silently reverse a
 | [ADR-005](ADR-005-scene-object-model.md) | Scene object model and Transform hierarchy | Accepted (Phase 2A, implemented) |
 | [ADR-006](ADR-006-rendering-2d-pipeline.md) | 2D rendering pipeline and graphics resource contracts | Accepted (Phase 2B, implemented) |
 | [ADR-007](ADR-007-input-abstraction.md) | Input abstraction and frame-phase integration | Accepted (Phase 3, implemented) |
-| [ADR-008](ADR-008-asset-system.md) | Asset paths, reference-counted cache, and texture assets | Proposed (Phase 4, owner approval pending) |
+| [ADR-008](ADR-008-asset-system.md) | Asset paths, reference-counted cache, and texture assets | Accepted (Phase 4, implemented) |
 
 ## Template
 

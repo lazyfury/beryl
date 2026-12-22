@@ -33,13 +33,13 @@ This document is the authoritative description of the project reference graph.
 | `Engine.Runtime` | `Engine.Core`, `Engine.Platform`, `Engine.Graphics`, `Engine.Input`, `Engine.Rendering` | — |
 | `Engine.Scene` | *(none yet — adds Core/Mathematics when needed)* | — |
 | `Engine.Input` | *(none yet — uses `System.Numerics` directly)* | — |
-| `Engine.Assets` | *(none yet — adds Graphics/Mathematics when needed)* | `StbImageSharp` |
+| `Engine.Assets` | `Engine.Graphics` | `StbImageSharp` |
 | `Sandbox.Game` | `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Graphics.OpenGL`, `Engine.Input`, `Engine.Platform`, `Engine.Rendering`, `Engine.Runtime`, `Engine.Scene` | — |
 | `Tests/Engine.Core.Tests` | `Engine.Core` | xUnit test tooling |
 | `Tests/Engine.Mathematics.Tests` | `Engine.Mathematics` | xUnit test tooling |
 | `Tests/Engine.Scene.Tests` | `Engine.Scene` | xUnit test tooling |
 | `Tests/Engine.Rendering.Tests` | `Engine.Core`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | xUnit test tooling |
-| `Tests/Engine.Assets.Tests` | `Engine.Assets` | xUnit test tooling |
+| `Tests/Engine.Assets.Tests` | `Engine.Assets`, `Engine.Graphics` | xUnit test tooling |
 | `Tests/Engine.Input.Tests` | `Engine.Input` | xUnit test tooling |
 
 ### 1.2 Edges intentionally NOT present
@@ -64,7 +64,7 @@ Added only when the corresponding project is created in its milestone:
 | `Engine.Rendering` → `Engine.Scene` | Phase 2B — **added** | Reads Transform/`SpriteRenderer` data; Scene stays independent |
 | `Engine.Runtime` → `Engine.Scene` | later | Only if/when the runtime integrates scene systems (not needed in 2B; Scene is composition-root owned) |
 | `Engine.Scene` → `Engine.Core`, `Engine.Mathematics` | later | Only when the Scene API actually needs them (currently no refs) |
-| `Engine.Assets` → `Engine.Graphics` | Phase 4 — **proposed** | `TextureAsset`/`TextureLoader` use `ITexture`/`IGraphicsDevice` contracts (ADR-008) |
+| `Engine.Assets` → `Engine.Graphics` | Phase 4 — **added** | `TextureAsset`/`TextureLoader` use `ITexture`/`IGraphicsDevice` contracts (ADR-008) |
 | `Engine.Assets` → `Engine.Mathematics` | later | Only when asset APIs need shared math types |
 | `Engine.Input` as separate project | Phase 3 — **added** | Backend-agnostic input contracts + `InputSystem`; no project refs (ADR-007) |
 | `Engine.Platform` → `Engine.Input` | Phase 3 — **added** | Platform implements `SilkInputSource` exposed via `IPlatformWindow.CreateInputSource()` |
@@ -147,12 +147,15 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
   no backend types leak into `Engine.Input`.
 - Added test project `Tests/Engine.Input.Tests`.
 
-### Phase 4 proposal (assets)
+### Phase 4 note (assets)
 
-- Proposed `Engine.Assets → Engine.Graphics` for `TextureAsset`/`TextureLoader`; owner approval pending
-  (ADR-008 / `docs/phase-4-plan.md`).
+- Added `Engine.Assets → Engine.Graphics` for `TextureAsset`/`TextureLoader` (`ITexture`,
+  `IGraphicsDevice`, `TextureDescription`); ADR-008 accepted and implemented.
 - `Engine.Assets` stays free of `Engine.Core`, `Engine.Platform`, `Engine.Rendering`, `Engine.Scene`,
-  OpenGL and Silk.NET references; no new packages.
+  OpenGL and Silk.NET references; no new packages. `Engine.Assets` and `Tests/Engine.Assets.Tests`
+  reference `Engine.Graphics` only.
+- Asset identity is `(Type, AssetPath)`; no global UUIDs were added (editor GUIDs deferred to the
+  serialization/editor phase per ADR-008).
 
 ## 7. Package Version Policy
 

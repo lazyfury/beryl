@@ -65,7 +65,7 @@ Dependency direction is always downward (or sideways within the same layer when 
 | `Engine.Runtime` | Coordinates engine systems, owns runtime initialization/shutdown, drives frame phases. | Implemented (`EngineRuntime`, `OnRender` + input advance hooks) |
 | `Sandbox.Game` | Composition root and sample application. | Implemented (2D renderer demo) |
 | `Engine.Scene` | Scene, Entity, Component, Transform, component lifecycle. | Implemented (Milestone 2A) |
-| `Engine.Assets` | Asset loading, handles, cache, lifetime. | Minimal image loader (Phase 2B, StbImageSharp) |
+| `Engine.Assets` | Asset loading, paths, handles, cache, texture assets, lifetime. | Implemented (Phase 4: paths, reference-counted cache/handles, texture assets) |
 | `Engine.Input` | Backend-agnostic input contracts and deterministic frame-state logic (`InputSystem`). | Implemented (Phase 3) |
 | `Engine.Audio` / `Engine.Physics` / `Engine.Animation` | Domain systems. | Future |
 | `Editor/Engine.Editor` | Scene editor. | Future |
@@ -138,6 +138,10 @@ Phase 3 is **accepted** (input system + interactive camera; see `docs/phase-3-pl
 `Engine.Input` contracts + `InputSystem`, `SilkInputSource` in `Engine.Platform`, runtime input advance
 hook, Sandbox pan/zoom/Escape demo, 12 input tests (71 tests total). Automated checks pass (build 0
 warnings, smoke run exit 0) and the owner confirmed manual interactive acceptance. Scene/Rendering/Core
-were untouched. Phase 4 (asset paths, reference-counted cache/handles, texture assets) is **proposed**
-in `docs/phase-4-plan.md` and ADR-008, pending owner approval. Remaining roadmap items (animation,
-audio, physics, editor, 3D renderer) follow. See `README.md` for the roadmap.
+were untouched. Phase 4 is **implemented** (asset paths, reference-counted cache/handles and texture
+assets; see `docs/phase-4-plan.md` and ADR-008): `AssetPath`, `IAssetLoader<T>`, `AssetHandle<T>`,
+`AssetManager`, `TextureAsset`, `TextureLoader`, `Engine.Assets → Engine.Graphics` edge, Sandbox
+wired through the asset manager; 105 tests pass, build 0 warnings, smoke run and visual rendering
+verified. Owner acceptance is pending. Asset identity remains path-based; editor-style UUIDs are
+deferred to the serialization/editor phase. Remaining roadmap items (animation, audio, physics, editor,
+3D renderer) follow. See `README.md` for the roadmap.
