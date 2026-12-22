@@ -18,6 +18,7 @@ Significant architectural decisions are recorded here. Do not silently reverse a
 | [ADR-010](ADR-010-physics-foundations.md) | 2D physics via wrapped Aether.Physics2D backend | Accepted (Phase 6, implemented) |
 | [ADR-011](ADR-011-audio-foundations.md) | Audio foundation via wrapped Silk.NET.OpenAL backend | Accepted (Phase 7, implemented) |
 | [ADR-012](ADR-012-asset-database.md) | Asset database and stable asset UUID `.meta` sidecars | Deferred (proposed; Phase 8 paused for demo/capability evaluation) |
+| [ADR-013](ADR-013-demo-feedback-iteration.md) | Demo feedback: physics contact events, camera screen-space helpers, renderer stats | Accepted (Phase 9, implemented) |
 
 ## Template
 

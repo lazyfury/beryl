@@ -180,6 +180,14 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
 - Asset identity is `(Type, AssetPath)`; no global UUIDs were added (editor GUIDs deferred to the
   serialization/editor phase per ADR-008).
 
+### Phase 9 note (demo feedback iteration)
+
+- Additive APIs only; no new projects, packages or reference edges: `Engine.Physics` gained
+  `PhysicsContact` + `PhysicsSystem.ContactBegun`/`ContactEnded`; `Engine.Rendering` gained
+  `Camera2D.ScreenToWorld`/`WorldToScreen` and `Renderer2DStats`/`Renderer2D.Stats`. `Sandbox.Game`
+  demo code updated (viewport provider from `IPlatformWindow.Size`, click-spawn, contact tone, render
+  stats logging). ADR-013 accepted and implemented.
+
 ### Phase 8 proposal (asset database — paused/deferred)
 
 - Paused pending demo/capability evaluation (`docs/demos.md`); no edges/packages changed by the

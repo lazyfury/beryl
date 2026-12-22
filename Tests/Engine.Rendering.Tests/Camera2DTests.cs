@@ -52,4 +52,63 @@ public class Camera2DTests
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             new Camera2D().GetProjectionMatrix(0f));
     }
+
+    [Fact]
+    public void ScreenToWorld_MapsViewportCornersAndCenter()
+    {
+        var camera = new Camera2D { Position = Vector2.Zero, OrthographicSize = 6f };
+        var viewport = new Vector2(800f, 600f); // aspect 4/3 -> half width 8
+
+        Assert.Equal(new Vector2(-8f, 6f), camera.ScreenToWorld(new Vector2(0f, 0f), viewport));
+        Assert.Equal(new Vector2(8f, 6f), camera.ScreenToWorld(new Vector2(800f, 0f), viewport));
+        Assert.Equal(new Vector2(0f, 0f), camera.ScreenToWorld(new Vector2(400f, 300f), viewport));
+        Assert.Equal(new Vector2(8f, -6f), camera.ScreenToWorld(new Vector2(800f, 600f), viewport));
+    }
+
+    [Fact]
+    public void ScreenToWorld_RespectsCameraPositionAndZoom()
+    {
+        var camera = new Camera2D { Position = new Vector2(2f, -3f), OrthographicSize = 4f };
+        var viewport = new Vector2(1000f, 500f); // aspect 2 -> half width 8
+
+        Assert.Equal(new Vector2(2f, -3f), camera.ScreenToWorld(new Vector2(500f, 250f), viewport));
+        Assert.Equal(new Vector2(-6f, 1f), camera.ScreenToWorld(new Vector2(0f, 0f), viewport));
+    }
+
+    [Fact]
+    public void WorldToScreen_IsInverseOfScreenToWorld()
+    {
+        var camera = new Camera2D { Position = new Vector2(1.5f, -2.5f), OrthographicSize = 5f };
+        var viewport = new Vector2(1280f, 720f);
+        var screenPoints = new[]
+        {
+            new Vector2(0f, 0f),
+            new Vector2(640f, 360f),
+            new Vector2(1280f, 720f),
+            new Vector2(123f, 456f),
+        };
+
+        foreach (var screenPoint in screenPoints)
+        {
+            var world = camera.ScreenToWorld(screenPoint, viewport);
+            var roundTrip = camera.WorldToScreen(world, viewport);
+
+            Assert.Equal(screenPoint.X, roundTrip.X, 3);
+            Assert.Equal(screenPoint.Y, roundTrip.Y, 3);
+        }
+    }
+
+    [Fact]
+    public void ScreenMapping_RejectsInvalidViewportOrPosition()
+    {
+        var camera = new Camera2D();
+        var viewport = new Vector2(800f, 600f);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => camera.ScreenToWorld(Vector2.Zero, new Vector2(0f, 600f)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => camera.WorldToScreen(Vector2.Zero, new Vector2(800f, -1f)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => camera.ScreenToWorld(Vector2.Zero, new Vector2(float.NaN, 600f)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => camera.ScreenToWorld(new Vector2(float.PositiveInfinity, 0f), viewport));
+        Assert.Throws<InvalidOperationException>(() =>
+            new Camera2D { OrthographicSize = 0f }.ScreenToWorld(Vector2.Zero, viewport));
+    }
 }

@@ -1,3 +1,4 @@
+using System.Numerics;
 using Engine.Assets;
 using Engine.Audio;
 using Engine.Audio.OpenAL;
@@ -82,7 +83,12 @@ try
 
     // Steps 5–8: runtime system initialization, application start, game loop, application stop.
     var demo = DemoFactory.Create(demoName);
-    application = new SandboxApplication(device, demo, inputSystem, assetManager, audioDevice, logger, exitAfterFrames, () => runtime?.RequestStop());
+    Func<Vector2> viewportSizeProvider = () =>
+    {
+        var size = window!.Size;
+        return new Vector2(size.Width, size.Height);
+    };
+    application = new SandboxApplication(device, demo, inputSystem, assetManager, audioDevice, viewportSizeProvider, logger, exitAfterFrames, () => runtime?.RequestStop());
     runtime = new EngineRuntime(window, device, application, runtimeOptions, logger, inputSystem);
     runtime.Run();
 }

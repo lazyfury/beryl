@@ -111,6 +111,9 @@ public class Renderer2DTests
         Assert.Equal(
             new[] { Renderer2D.MaxQuadsPerBatch * 6, 6 },
             device.DrawIndexCounts);
+        Assert.Equal(
+            new Renderer2DStats(Renderer2D.MaxQuadsPerBatch + 1, 2, Renderer2D.MaxQuadsPerBatch),
+            renderer.Stats);
     }
 
     [Fact]
@@ -178,6 +181,36 @@ public class Renderer2DTests
         renderer.End();
 
         Assert.Empty(device.DrawIndexCounts);
+        Assert.Equal(default, renderer.Stats);
+    }
+
+    [Fact]
+    public void Stats_ReportsQuadsDrawCallsAndLargestBatch()
+    {
+        var (renderer, device) = CreateRenderer();
+        var texture = device.CreateTexture(CreateTextureDescription());
+        var second = device.CreateTexture(CreateTextureDescription());
+
+        renderer.Begin(DefaultCamera);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, texture, Color.White);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, texture, Color.White);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, second, Color.White);
+        renderer.End();
+
+        Assert.Equal(new Renderer2DStats(3, 2, 2), renderer.Stats);
+        Assert.Equal(new[] { 12, 6 }, device.DrawIndexCounts);
+    }
+
+    [Fact]
+    public void Stats_ZeroQuads_ReportsZero()
+    {
+        var (renderer, device) = CreateRenderer();
+        _ = device;
+
+        renderer.Begin(DefaultCamera);
+        renderer.End();
+
+        Assert.Equal(default, renderer.Stats);
     }
 
     [Fact]

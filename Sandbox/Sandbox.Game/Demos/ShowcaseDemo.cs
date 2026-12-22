@@ -143,7 +143,7 @@ internal sealed class ShowcaseDemo : IDemo
         _physicsSystem.Step(Scene, fixedDeltaSeconds);
     }
 
-    public void OnUpdate(float deltaSeconds, float totalSeconds, IInputState input)
+    public void OnUpdate(float deltaSeconds, float totalSeconds, IInputState input, Vector2 viewportSize)
     {
         if (input.WasKeyPressed(Key.Space) && _toneSource is not null)
         {
@@ -163,6 +163,10 @@ internal sealed class ShowcaseDemo : IDemo
         }
 
         _animationSystem.Update(Scene, deltaSeconds);
+    }
+
+    public void OnRenderComplete(Renderer2DStats stats)
+    {
     }
 
     public void Dispose()

@@ -29,6 +29,9 @@ public sealed class Renderer2D : IDisposable
 
     private ITexture? _currentTexture;
     private int _quadCount;
+    private int _statsQuadCount;
+    private int _statsDrawCallCount;
+    private int _statsMaxQuadsInBatch;
     private bool _isDrawing;
     private bool _skipFrame;
     private bool _disposed;
@@ -99,6 +102,12 @@ public sealed class Renderer2D : IDisposable
     public bool IsDrawing => _isDrawing;
 
     /// <summary>
+    /// Gets diagnostics for the most recently completed frame (updated in <see cref="End"/>).
+    /// Zero before the first frame or after a zero-sized framebuffer frame.
+    /// </summary>
+    public Renderer2DStats Stats { get; private set; }
+
+    /// <summary>
     /// Begins a draw pass for one frame. Must be paired with <see cref="End"/>.
     /// </summary>
     /// <param name="camera">The camera used to compute the view-projection matrix.</param>
@@ -118,6 +127,10 @@ public sealed class Renderer2D : IDisposable
         _isDrawing = true;
         _quadCount = 0;
         _currentTexture = null;
+        _statsQuadCount = 0;
+        _statsDrawCallCount = 0;
+        _statsMaxQuadsInBatch = 0;
+        Stats = default;
 
         var width = _device.FramebufferWidth;
         var height = _device.FramebufferHeight;
@@ -243,6 +256,7 @@ public sealed class Renderer2D : IDisposable
             new Vector2(u0, v1));
 
         _quadCount++;
+        _statsQuadCount++;
     }
 
     /// <summary>Flushes any pending sprites and ends the draw pass.</summary>
@@ -261,6 +275,8 @@ public sealed class Renderer2D : IDisposable
         {
             Flush();
         }
+
+        Stats = new Renderer2DStats(_statsQuadCount, _statsDrawCallCount, _statsMaxQuadsInBatch);
 
         _isDrawing = false;
         _skipFrame = false;
@@ -324,6 +340,12 @@ public sealed class Renderer2D : IDisposable
         _currentTexture!.Bind(0);
         _vertexBuffer.UpdateData(MemoryMarshal.AsBytes(_vertices.AsSpan(0, vertexCount)));
         _device.DrawIndexed(_quadCount * IndicesPerQuad);
+
+        _statsDrawCallCount++;
+        if (_quadCount > _statsMaxQuadsInBatch)
+        {
+            _statsMaxQuadsInBatch = _quadCount;
+        }
 
         _quadCount = 0;
     }

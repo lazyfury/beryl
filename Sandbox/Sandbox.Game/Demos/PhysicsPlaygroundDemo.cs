@@ -34,10 +34,12 @@ internal sealed class PhysicsPlaygroundDemo : IDemo
     private Entity? _player;
     private Rigidbody2D? _playerBody;
     private int _spawnCount;
+    private int _collisionCooldown;
+    private bool _firstContactLogged;
 
     public string Name => "physics";
 
-    public string Controls => "WASD/arrows move kinematic player, Space spawn crate/ball + tone, Escape quit.";
+    public string Controls => "WASD/arrows move kinematic player, Left click spawn at cursor, Space spawn at top, Escape quit.";
 
     public Scene Scene { get; } = new("PhysicsPlayground");
 
@@ -86,16 +88,23 @@ internal sealed class PhysicsPlaygroundDemo : IDemo
             _toneSource.Volume = 0.5f;
         }
 
+        _physicsSystem.ContactBegun += OnContactBegun;
+
         logger.LogInformation(
-            $"PhysicsPlayground ready: {Scene.EntityCount} entities (kinematic player, stack, balls); tone loaded.");
+            $"PhysicsPlayground ready: {Scene.EntityCount} entities (kinematic player, stack, balls); tone loaded; contact events subscribed.");
     }
 
     public void OnFixedUpdate(float fixedDeltaSeconds)
     {
+        if (_collisionCooldown > 0)
+        {
+            _collisionCooldown--;
+        }
+
         _physicsSystem.Step(Scene, fixedDeltaSeconds);
     }
 
-    public void OnUpdate(float deltaSeconds, float totalSeconds, IInputState input)
+    public void OnUpdate(float deltaSeconds, float totalSeconds, IInputState input, Vector2 viewportSize)
     {
         if (_player is not null && _playerBody is not null)
         {
@@ -142,15 +151,27 @@ internal sealed class PhysicsPlaygroundDemo : IDemo
         if (input.WasKeyPressed(Key.Space))
         {
             SpawnBody();
-            _toneSource?.Stop();
-            _toneSource?.Play();
+            PlayTone();
+        }
+
+        if (input.WasMouseButtonPressed(MouseButton.Left))
+        {
+            var world = Camera.ScreenToWorld(input.MousePosition, viewportSize);
+            var position = new Vector3(Math.Clamp(world.X, -8f, 8f), Math.Clamp(world.Y, -4f, 4.8f), 0f);
+            SpawnBody(position);
+            PlayTone();
         }
 
         DespawnFallenBodies();
     }
 
+    public void OnRenderComplete(Renderer2DStats stats)
+    {
+    }
+
     public void Dispose()
     {
+        _physicsSystem.ContactBegun -= OnContactBegun;
         _toneSource?.Dispose();
         _toneSource = null;
         _toneClipHandle?.Dispose();
@@ -160,18 +181,22 @@ internal sealed class PhysicsPlaygroundDemo : IDemo
 
     private void SpawnBody()
     {
+        var x = -1.5f + ((((_spawnCount + 1) * 37) % 100) / 100f * 3f);
+        SpawnBody(new Vector3(x, 5f, 0f));
+    }
+
+    private void SpawnBody(Vector3 position)
+    {
         _spawnCount++;
-        var x = -1.5f + (((_spawnCount * 37) % 100) / 100f * 3f);
-        var y = 5f;
         Entity entity;
 
         if (_spawnCount % 2 == 0)
         {
-            entity = AddDynamicBox($"SpawnBox{_spawnCount}", new Vector3(x, y, 0f), new Vector2(1f, 1f), CrateColor(_spawnCount));
+            entity = AddDynamicBox($"SpawnBox{_spawnCount}", position, new Vector2(1f, 1f), CrateColor(_spawnCount));
         }
         else
         {
-            entity = AddDynamicCircle($"SpawnBall{_spawnCount}", new Vector3(x, y, 0f), 0.5f, Color.FromBytes(255, 200, 120), 0.5f);
+            entity = AddDynamicCircle($"SpawnBall{_spawnCount}", position, 0.5f, Color.FromBytes(255, 200, 120), 0.5f);
         }
 
         _spawned.Enqueue(entity);
@@ -187,6 +212,29 @@ internal sealed class PhysicsPlaygroundDemo : IDemo
         }
 
         _logger?.LogInformation($"Spawned {entity.Name}; live entities={Scene.EntityCount}, queued spawns={_spawned.Count}.");
+    }
+
+    private void OnContactBegun(PhysicsContact contact)
+    {
+        if (!_firstContactLogged)
+        {
+            _firstContactLogged = true;
+            _logger?.LogInformation(
+                $"First physics contact: {contact.EntityA.Name} <-> {contact.EntityB.Name} " +
+                $"(trigger={contact.IsTrigger}).");
+        }
+
+        if (_collisionCooldown <= 0)
+        {
+            PlayTone();
+            _collisionCooldown = 8;
+        }
+    }
+
+    private void PlayTone()
+    {
+        _toneSource?.Stop();
+        _toneSource?.Play();
     }
 
     private void DespawnFallenBodies()

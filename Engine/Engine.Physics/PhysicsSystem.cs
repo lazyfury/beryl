@@ -23,6 +23,18 @@ public sealed class PhysicsSystem : IDisposable
     private bool _disposed;
 
     /// <summary>
+    /// Raised after <see cref="Step"/> for each fixture pair whose collision/touch began during that step.
+    /// Subscribers run on the stepping thread after the solver is unlocked and may safely modify entities.
+    /// </summary>
+    public event Action<PhysicsContact>? ContactBegun;
+
+    /// <summary>
+    /// Raised after <see cref="Step"/> for each fixture pair whose collision/touch ended during that step.
+    /// Subscribers run on the stepping thread after the solver is unlocked and may safely modify entities.
+    /// </summary>
+    public event Action<PhysicsContact>? ContactEnded;
+
+    /// <summary>
     /// Gets or sets world gravity in world units per second squared. Defaults to <c>(0, -9.81)</c>.
     /// Applied to dynamic bodies scaled by each body's <see cref="Rigidbody2D.GravityScale"/>.
     /// </summary>
@@ -71,10 +83,16 @@ public sealed class PhysicsSystem : IDisposable
         EnsureBodiesAndSync(scene, state);
         ApplyGravity(state);
 
+        state.BegunContacts.Clear();
+        state.EndedContacts.Clear();
+        state.BegunPairs.Clear();
+        state.EndedPairs.Clear();
+
         state.World.Step(fixedDeltaSeconds);
         state.World.ClearForces();
 
         SyncFromBodies(state);
+        DispatchContacts(state);
     }
 
     /// <summary>Removes all tracked bodies for <paramref name="scene"/> from this system.</summary>
@@ -166,7 +184,7 @@ public sealed class PhysicsSystem : IDisposable
 
             if (!state.Bodies.TryGetValue(entity, out var body))
             {
-                body = CreateBody(state.World, entity, rigidbody);
+                body = CreateBody(state, entity, rigidbody);
                 state.Bodies[entity] = body;
             }
 
@@ -174,10 +192,10 @@ public sealed class PhysicsSystem : IDisposable
         }
     }
 
-    private static AetherBody CreateBody(AetherWorld world, Entity entity, Rigidbody2D rigidbody)
+    private static AetherBody CreateBody(SceneState state, Entity entity, Rigidbody2D rigidbody)
     {
         var position = entity.Transform.LocalPosition;
-        var body = world.CreateBody(
+        var body = state.World.CreateBody(
             new AetherVector2(position.X, position.Y),
             GetRotationZ(entity.Transform.LocalRotation),
             ToAether(rigidbody.Type));
@@ -193,7 +211,7 @@ public sealed class PhysicsSystem : IDisposable
                         box.Size.Y,
                         box.Density,
                         ToAether(box.Offset));
-                    ApplyFixture(fixture, box.Friction, box.Restitution, box.IsSensor);
+                    ApplyFixture(state, fixture, entity, box.Friction, box.Restitution, box.IsSensor);
                     break;
                 }
 
@@ -203,7 +221,7 @@ public sealed class PhysicsSystem : IDisposable
                         circle.Radius,
                         circle.Density,
                         ToAether(circle.Offset));
-                    ApplyFixture(fixture, circle.Friction, circle.Restitution, circle.IsSensor);
+                    ApplyFixture(state, fixture, entity, circle.Friction, circle.Restitution, circle.IsSensor);
                     break;
                 }
             }
@@ -213,11 +231,80 @@ public sealed class PhysicsSystem : IDisposable
         return body;
     }
 
-    private static void ApplyFixture(AetherFixture fixture, float friction, float restitution, bool isSensor)
+    private static void ApplyFixture(
+        SceneState state,
+        AetherFixture fixture,
+        Entity entity,
+        float friction,
+        float restitution,
+        bool isSensor)
     {
         fixture.Friction = friction;
         fixture.Restitution = restitution;
         fixture.IsSensor = isSensor;
+        fixture.Tag = entity;
+        fixture.OnCollision += (self, other, _) => HandleCollision(state, self, other);
+        fixture.OnSeparation += (self, other, _) => HandleSeparation(state, self, other);
+    }
+
+    private static bool HandleCollision(SceneState state, AetherFixture self, AetherFixture other)
+    {
+        if (self.Tag is Entity entityA && other.Tag is Entity entityB &&
+            TryAddUniquePair(state.BegunPairs, self, other))
+        {
+            // Aether invokes callbacks on both fixtures; keep one engine-level event per fixture pair per step.
+            state.BegunContacts.Add(new PhysicsContact(entityA, entityB, self.IsSensor || other.IsSensor));
+        }
+
+        return true;
+    }
+
+    private static void HandleSeparation(SceneState state, AetherFixture self, AetherFixture other)
+    {
+        if (self.Tag is Entity entityA && other.Tag is Entity entityB &&
+            TryAddUniquePair(state.EndedPairs, self, other))
+        {
+            state.EndedContacts.Add(new PhysicsContact(entityA, entityB, self.IsSensor || other.IsSensor));
+        }
+    }
+
+    private static bool TryAddUniquePair(
+        HashSet<(AetherFixture A, AetherFixture B)> pairs,
+        AetherFixture self,
+        AetherFixture other)
+    {
+        if (!pairs.Add((self, other)))
+        {
+            return false;
+        }
+
+        pairs.Add((other, self));
+        return true;
+    }
+
+    private void DispatchContacts(SceneState state)
+    {
+        if (state.BegunContacts.Count > 0)
+        {
+            var begun = state.BegunContacts.ToArray();
+            state.BegunContacts.Clear();
+
+            foreach (var contact in begun)
+            {
+                ContactBegun?.Invoke(contact);
+            }
+        }
+
+        if (state.EndedContacts.Count > 0)
+        {
+            var ended = state.EndedContacts.ToArray();
+            state.EndedContacts.Clear();
+
+            foreach (var contact in ended)
+            {
+                ContactEnded?.Invoke(contact);
+            }
+        }
     }
 
     private static void SyncToBody(Entity entity, Rigidbody2D rigidbody, AetherBody body)
@@ -370,5 +457,13 @@ public sealed class PhysicsSystem : IDisposable
         public AetherWorld World { get; } = new();
 
         public Dictionary<Entity, AetherBody> Bodies { get; } = new();
+
+        public List<PhysicsContact> BegunContacts { get; } = new();
+
+        public List<PhysicsContact> EndedContacts { get; } = new();
+
+        public HashSet<(AetherFixture, AetherFixture)> BegunPairs { get; } = new();
+
+        public HashSet<(AetherFixture, AetherFixture)> EndedPairs { get; } = new();
     }
 }

@@ -27,6 +27,7 @@ internal sealed class SandboxApplication : IApplication, IDisposable
     private readonly IInputState _input;
     private readonly AssetManager _assets;
     private readonly IAudioDevice? _audioDevice;
+    private readonly Func<Vector2> _viewportSizeProvider;
     private readonly IDemo _demo;
     private readonly Renderer2D _renderer;
     private readonly int? _exitAfterFrames;
@@ -42,6 +43,7 @@ internal sealed class SandboxApplication : IApplication, IDisposable
     /// <param name="input">Frame input state advanced by the runtime each frame.</param>
     /// <param name="assets">Asset manager with registered loaders.</param>
     /// <param name="audioDevice">Initialized audio device, or <see langword="null"/> when audio is unavailable.</param>
+    /// <param name="viewportSizeProvider">Provides the current logical client viewport size in pixels.</param>
     /// <param name="logger">Logger for lifecycle diagnostics.</param>
     /// <param name="exitAfterFrames">Optional smoke-test frame limit.</param>
     /// <param name="requestStop">Callback used to request runtime stop.</param>
@@ -51,6 +53,7 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         IInputState input,
         AssetManager assets,
         IAudioDevice? audioDevice,
+        Func<Vector2> viewportSizeProvider,
         ILogger logger,
         int? exitAfterFrames = null,
         Action? requestStop = null)
@@ -59,12 +62,14 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         ArgumentNullException.ThrowIfNull(demo);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(assets);
+        ArgumentNullException.ThrowIfNull(viewportSizeProvider);
         ArgumentNullException.ThrowIfNull(logger);
 
         _demo = demo;
         _input = input;
         _assets = assets;
         _audioDevice = audioDevice;
+        _viewportSizeProvider = viewportSizeProvider;
         _logger = logger;
         _exitAfterFrames = exitAfterFrames;
         _requestStop = requestStop;
@@ -100,7 +105,11 @@ internal sealed class SandboxApplication : IApplication, IDisposable
             UpdateFreeCamera(time);
         }
 
-        _demo.OnUpdate((float)time.DeltaTime.TotalSeconds, (float)time.TotalTime.TotalSeconds, _input);
+        _demo.OnUpdate(
+            (float)time.DeltaTime.TotalSeconds,
+            (float)time.TotalTime.TotalSeconds,
+            _input,
+            _viewportSizeProvider());
 
         if (_input.WasKeyPressed(Key.Escape))
         {
@@ -136,6 +145,7 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         }
 
         _renderer.End();
+        _demo.OnRenderComplete(_renderer.Stats);
     }
 
     /// <inheritdoc />

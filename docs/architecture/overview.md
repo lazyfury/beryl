@@ -129,7 +129,8 @@ Simulation correctness must never depend on rendering frame rate.
 | [ADR-009](decisions/ADR-009-sprite-animation.md) | Sprite animation, texture regions, and animation system placement |
 | [ADR-010](decisions/ADR-010-physics-foundations.md) | 2D physics via wrapped Aether.Physics2D backend |
 | [ADR-011](decisions/ADR-011-audio-foundations.md) | Audio foundation via wrapped Silk.NET.OpenAL backend |
-| [ADR-012](decisions/ADR-012-asset-database.md) | Asset database and stable asset UUID `.meta` sidecars (proposed) |
+| [ADR-012](decisions/ADR-012-asset-database.md) | Asset database and stable asset UUID `.meta` sidecars (deferred) |
+| [ADR-013](decisions/ADR-013-demo-feedback-iteration.md) | Demo feedback: physics contact events, camera screen-space helpers, renderer stats |
 
 New significant decisions require a new ADR under `docs/architecture/decisions/` and owner approval before implementation.
 
@@ -160,8 +161,12 @@ and visual physics verified and owner-accepted. Phase 7 is **implemented** (audi
 Silk.NET.OpenAL 2.23.0; see `docs/phase-7-plan.md` and ADR-011): `AudioClip`, `WavLoader`,
 `IAudioDevice`/`IAudioSource`, `OpenALAudioDevice`/`OpenALAudioSource`, Sandbox Space-triggered tone;
 187 tests pass, build 0 warnings, smoke run + programmatic OpenAL playback verified and owner-accepted.
-Phase 8+ feature work is **paused**: three Sandbox capability demos (`--demo=showcase|physics|stress`)
-were added under `Sandbox/Sandbox.Game/Demos` and evaluated (see `docs/demos.md` for results and gaps
-such as missing text/HUD rendering, screen-to-world mouse helper, collision events, scene serialization
-and render stats). Next direction will be chosen after reviewing the demo results. See `README.md` for
-the roadmap.
+Phase 8 asset-database/UUID proposal is **deferred**. Three Sandbox capability demos
+(`--demo=showcase|physics|stress`) were added under `Sandbox/Sandbox.Game/Demos` and evaluated (see
+`docs/demos.md`). Phase 9 (**demo feedback iteration**, see `docs/phase-9-plan.md` and ADR-013)
+addressed the highest-friction gaps: `PhysicsSystem.ContactBegun`/`ContactEnded` (+`PhysicsContact`),
+`Camera2D.ScreenToWorld`/`WorldToScreen`, and `Renderer2D.Stats` (`Renderer2DStats`); demos now support
+cursor click-spawning, contact-driven impact tones and render-stat logging. 197 tests pass, build 0
+warnings, all demo smoke runs exit 0. Remaining candidates: text/HUD/font rendering, scene
+serialization/prefabs, audio pooling/streaming, input/platform polish, 3D rendering. See `README.md`
+for the roadmap.

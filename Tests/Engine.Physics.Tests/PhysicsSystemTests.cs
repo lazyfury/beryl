@@ -354,6 +354,112 @@ public class PhysicsSystemTests
     }
 
     [Fact]
+    public void ContactBegun_RaisesOnceWithEntitiesForFloorContact()
+    {
+        using var physics = new PhysicsSystem();
+        var scene = new SceneType();
+        var floor = CreateStaticBox(scene, new Vector2(0f, 0f), new Vector2(10f, 1f));
+        var dynamic = CreateDynamicBox(scene, new Vector2(0f, 1.6f), new Vector2(1f, 1f));
+        var body = dynamic.GetComponent<Rigidbody2D>()!;
+        body.GravityScale = 0f;
+        body.LinearVelocity = new Vector2(0f, -4f);
+
+        var begun = new List<PhysicsContact>();
+        physics.ContactBegun += contact => begun.Add(contact);
+
+        Step(physics, scene, 40);
+
+        Assert.Single(begun);
+        var contact = begun[0];
+        Assert.False(contact.IsTrigger);
+        Assert.Equal(
+            new[] { floor, dynamic }.OrderBy(entity => entity.Id),
+            new[] { contact.EntityA, contact.EntityB }.OrderBy(entity => entity.Id));
+    }
+
+    [Fact]
+    public void ContactEvents_MarkSensorContactsAsTriggers()
+    {
+        using var physics = new PhysicsSystem();
+        var scene = new SceneType();
+        _ = CreateStaticBox(scene, new Vector2(0f, 0f), new Vector2(10f, 1f), sensor: true);
+        var dynamic = CreateDynamicBox(scene, new Vector2(0f, 1.6f), new Vector2(1f, 1f));
+        var body = dynamic.GetComponent<Rigidbody2D>()!;
+        body.GravityScale = 0f;
+        body.LinearVelocity = new Vector2(0f, -2f);
+
+        var begun = new List<PhysicsContact>();
+        physics.ContactBegun += contact => begun.Add(contact);
+
+        Step(physics, scene, 60);
+
+        Assert.NotEmpty(begun);
+        Assert.All(begun, contact => Assert.True(contact.IsTrigger));
+    }
+
+    [Fact]
+    public void ContactEnded_RaisesWhenBodiesSeparate()
+    {
+        using var physics = new PhysicsSystem();
+        var scene = new SceneType();
+        _ = CreateStaticBox(scene, new Vector2(0f, 0f), new Vector2(10f, 1f));
+        var dynamic = CreateDynamicBox(scene, new Vector2(0f, 1.6f), new Vector2(1f, 1f));
+        var body = dynamic.GetComponent<Rigidbody2D>()!;
+        body.GravityScale = 0f;
+        body.LinearVelocity = new Vector2(0f, -4f);
+
+        var begun = 0;
+        var ended = new List<PhysicsContact>();
+        physics.ContactBegun += _ => begun++;
+        physics.ContactEnded += contact => ended.Add(contact);
+
+        for (var step = 0; step < 60 && begun == 0; step++)
+        {
+            physics.Step(scene, Dt);
+        }
+
+        Assert.Equal(1, begun);
+        Assert.Empty(ended);
+
+        dynamic.Transform.LocalPosition = new Vector3(0f, 10f, 0f);
+        physics.Step(scene, Dt);
+
+        Assert.Single(ended);
+        Assert.False(ended[0].IsTrigger);
+    }
+
+    [Fact]
+    public void ContactHandler_CanModifySceneSafely()
+    {
+        using var physics = new PhysicsSystem();
+        var scene = new SceneType();
+        var floor = CreateStaticBox(scene, new Vector2(0f, 0f), new Vector2(10f, 1f));
+        var dynamic = CreateDynamicBox(scene, new Vector2(0f, 1.6f), new Vector2(1f, 1f));
+        var body = dynamic.GetComponent<Rigidbody2D>()!;
+        body.GravityScale = 0f;
+        body.LinearVelocity = new Vector2(0f, -4f);
+
+        var destroyedInHandler = false;
+        physics.ContactBegun += contact =>
+        {
+            var other = ReferenceEquals(contact.EntityA, floor) ? contact.EntityB : contact.EntityA;
+            if (ReferenceEquals(other, dynamic) && !destroyedInHandler)
+            {
+                destroyedInHandler = scene.DestroyEntity(dynamic);
+            }
+        };
+
+        Step(physics, scene, 60);
+
+        Assert.True(destroyedInHandler);
+        Assert.True(dynamic.IsDestroyed);
+
+        // Next step must clean up the removed body and keep working.
+        Step(physics, scene, 2);
+        Assert.Equal(1, scene.EntityCount);
+    }
+
+    [Fact]
     public void IdenticalScenes_ProduceDeterministicResults()
     {
         using var firstPhysics = new PhysicsSystem();

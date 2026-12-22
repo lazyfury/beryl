@@ -1,3 +1,4 @@
+using System.Numerics;
 using Engine.Assets;
 using Engine.Audio;
 using Engine.Core;
@@ -32,5 +33,13 @@ internal interface IDemo : IDisposable
     void OnFixedUpdate(float fixedDeltaSeconds);
 
     /// <summary>Advances demo logic on the variable update.</summary>
-    void OnUpdate(float deltaSeconds, float totalSeconds, IInputState input);
+    /// <param name="deltaSeconds">Variable frame delta in seconds.</param>
+    /// <param name="totalSeconds">Total elapsed loop time in seconds.</param>
+    /// <param name="input">Current frame input snapshot.</param>
+    /// <param name="viewportSize">Logical client viewport size in pixels (for screen/world conversion).</param>
+    void OnUpdate(float deltaSeconds, float totalSeconds, IInputState input, Vector2 viewportSize);
+
+    /// <summary>Called after the scene render pass with the renderer's frame diagnostics.</summary>
+    /// <param name="stats">Stats for the just-rendered frame.</param>
+    void OnRenderComplete(Renderer2DStats stats);
 }

@@ -55,4 +55,72 @@ public sealed class Camera2D
     /// <param name="aspectRatio">Viewport width divided by height; must be positive.</param>
     public Matrix4x4 GetViewProjectionMatrix(float aspectRatio) =>
         GetViewMatrix() * GetProjectionMatrix(aspectRatio);
+
+    /// <summary>
+    /// Converts a screen-space position in logical client pixels (top-left origin, +Y down) to a
+    /// world-space XY position on the camera plane.
+    /// </summary>
+    /// <param name="screenPosition">Mouse/screen position in logical client pixels.</param>
+    /// <param name="viewportSize">Viewport size in logical client pixels (width/height positive).</param>
+    /// <returns>World-space XY position.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <see cref="OrthographicSize"/> is not positive.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="viewportSize"/> is not finite/positive or the position is not finite.</exception>
+    public Vector2 ScreenToWorld(Vector2 screenPosition, Vector2 viewportSize)
+    {
+        ValidateScreenMath(screenPosition, viewportSize);
+
+        var aspectRatio = viewportSize.X / viewportSize.Y;
+        var halfWidth = OrthographicSize * aspectRatio;
+        var halfHeight = OrthographicSize;
+        var normalizedX = ((screenPosition.X / viewportSize.X) * 2f) - 1f;
+        var normalizedY = 1f - ((screenPosition.Y / viewportSize.Y) * 2f);
+
+        return new Vector2(Position.X + (normalizedX * halfWidth), Position.Y + (normalizedY * halfHeight));
+    }
+
+    /// <summary>
+    /// Converts a world-space XY position on the camera plane to screen-space logical client pixels
+    /// (top-left origin, +Y down).
+    /// </summary>
+    /// <param name="worldPosition">World-space XY position.</param>
+    /// <param name="viewportSize">Viewport size in logical client pixels (width/height positive).</param>
+    /// <returns>Screen position in logical client pixels.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <see cref="OrthographicSize"/> is not positive.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="viewportSize"/> is not finite/positive or the position is not finite.</exception>
+    public Vector2 WorldToScreen(Vector2 worldPosition, Vector2 viewportSize)
+    {
+        ValidateScreenMath(worldPosition, viewportSize);
+
+        var aspectRatio = viewportSize.X / viewportSize.Y;
+        var halfWidth = OrthographicSize * aspectRatio;
+        var halfHeight = OrthographicSize;
+        var normalizedX = (worldPosition.X - Position.X) / halfWidth;
+        var normalizedY = (worldPosition.Y - Position.Y) / halfHeight;
+
+        return new Vector2(
+            (normalizedX + 1f) * 0.5f * viewportSize.X,
+            (1f - normalizedY) * 0.5f * viewportSize.Y);
+    }
+
+    private void ValidateScreenMath(Vector2 position, Vector2 viewportSize)
+    {
+        if (OrthographicSize <= 0f || !float.IsFinite(OrthographicSize))
+        {
+            throw new InvalidOperationException("OrthographicSize must be finite and greater than zero.");
+        }
+
+        if (!float.IsFinite(position.X) || !float.IsFinite(position.Y))
+        {
+            throw new ArgumentOutOfRangeException(nameof(position), position, "Position components must be finite.");
+        }
+
+        if (!float.IsFinite(viewportSize.X) || !float.IsFinite(viewportSize.Y) ||
+            viewportSize.X <= 0f || viewportSize.Y <= 0f)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(viewportSize),
+                viewportSize,
+                "Viewport width and height must be finite and greater than zero.");
+        }
+    }
 }

@@ -397,15 +397,18 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `Aether.Physics2D 2.2.0` package (MS-PL, wrapped internally; no Aether types in public APIs); added
   in 7 `Engine.Audio → Engine.Assets`, `Engine.Audio.OpenAL → Engine.Audio` (+ `Silk.NET.OpenAL 2.23.0`
   package), `Sandbox.Game → Engine.Audio, Engine.Audio.OpenAL`, and `Tests/Engine.Audio.Tests`.
-- Sandbox capability demos (current focus): `Sandbox/Sandbox.Game/Demos` adds `showcase`, `physics`
-  and `stress` demos selectable with `--demo=<name>`; smoke runs (`--exit-after-frames=60`) all exit 0,
-  build 0 warnings, 187 engine tests unchanged; visual checks pass for physics/stress on macOS. Results
-  and capability gaps (no text/HUD, no screen-to-world mouse helper, no collision events, no scene
-  serialization/reset, no render stats, minimal audio, Windows/Linux unverified) recorded in
-  `docs/demos.md`.
-- Phase 8+ feature work is **paused** pending demo/capability evaluation; the Phase 8 asset-database/UUID
-  proposal remains deferred in `docs/phase-8-plan.md` and ADR-012. Next direction to be chosen from the
-  demo findings (3D rendering, serialization/editor, text/UI + render stats, audio/physics extensions).
+- Sandbox capability demos: `Sandbox/Sandbox.Game/Demos` adds `showcase`, `physics` and `stress` demos
+  selectable with `--demo=<name>`; smoke runs (`--exit-after-frames=60`) all exit 0, build 0 warnings;
+  results and remaining gaps recorded in `docs/demos.md`.
+- Phase 9 (demo feedback iteration): **implemented, owner acceptance pending** — `Engine.Physics`
+  `PhysicsContact` + `PhysicsSystem.ContactBegun`/`ContactEnded` (queued after step, deduped per fixture
+  pair, sensors flagged `IsTrigger`), `Engine.Rendering.Camera2D.ScreenToWorld`/`WorldToScreen`, and
+  `Renderer2D.Stats` (`Renderer2DStats`: quads/draw calls/largest batch); demos updated (physics click
+  spawn via viewport size provider + contact-driven tone cooldown, stress render-stat logs); 10 new
+  tests (197 total: Rendering 26, Physics 28); ADR-013 accepted.
+- Phase 8 asset-database/UUID proposal remains deferred (`docs/phase-8-plan.md`, ADR-012). Next direction
+  to be chosen from remaining demo gaps (text/HUD/font rendering, scene serialization/prefabs, audio
+  pooling/streaming, input/platform polish, 3D rendering).
 
 ---
 

@@ -23,7 +23,7 @@ engine runtime/window/input/asset/audio stack and exit with code 0 on smoke runs
 | Demo | Focus | Controls |
 | --- | --- | --- |
 | `showcase` | Full current feature mix: textures, spritesheet animation, transform hierarchy, static quads, physics floor/crate/ball, audio tone | WASD/arrows pan camera, mouse wheel zoom, Space play tone, Escape quit |
-| `physics` | Walled arena: kinematic player box pushes dynamic crate stack + bouncing balls; Space spawns alternating crate/ball (with tone) and despawns old spawns to exercise physics body cleanup | WASD/arrows move kinematic player, Space spawn body + tone, Escape quit |
+| `physics` | Walled arena: kinematic player box pushes dynamic crate stack + bouncing balls; physics contact events log first contact and play cooldown-limited impact tones; Space/left click spawn alternating crate/ball and despawn old spawns | WASD/arrows move kinematic player, Left click spawn at cursor, Space spawn at top, Escape quit |
 | `stress` | Rendering/animation throughput: 2500 moving colored quads + 300 spritesheet-animated sprites (2800 entities, two texture batches); logs average frame time every 30 frames | WASD/arrows pan camera, mouse wheel zoom, Escape quit |
 
 ## Capability Evaluation Results (macOS, Apple M4, .NET 10)
@@ -52,25 +52,29 @@ What works well:
   sync, kinematic bodies (demo setup), and runtime entity creation/removal paths.
 - Input/camera and optional audio device wiring share one composition-root path across demos.
 
-Gaps / friction found while building demos:
+Gaps / friction found while building demos (Phase 9 addressed 2/3/5):
 
 1. **No on-screen text/HUD**: instructions, entity counts and stress FPS can only be logged to console;
    no font/text rendering pipeline yet.
-2. **No screen-to-world mouse helper**: `IInputState.MousePosition` is logical pixels while rendering
-   uses camera/framebuffer space; click-picking/spawning at cursor would need an engine helper (demos
-   spawn via keyboard instead).
-3. **No collision/trigger events**: sounds/score/despawn reactions cannot be triggered by physics
-   contacts yet (Space-triggered tone is input-driven).
+2. ~~**No screen-to-world mouse helper**~~ — **addressed (Phase 9)**: `Camera2D.ScreenToWorld` /
+   `WorldToScreen` take logical viewport size; `physics` demo spawns bodies on left click at the cursor
+   using `IPlatformWindow.Size` supplied by the composition root.
+3. ~~**No collision/trigger events**~~ — **addressed (Phase 9)**: `PhysicsSystem.ContactBegun` /
+   `ContactEnded` (`PhysicsContact` with entities + trigger flag, queued/deduped after step); `physics`
+   demo logs the first contact and plays cooldown-limited impact tones.
 4. **No scene serialization/reset/prefabs**: each demo is hardcoded C#; no save/load or runtime scene
-   switching beyond `--demo=`.
-5. **No render stats/diagnostics API**: stress logging measures frame delta only; engine does not expose
-   draw-call/quad/batch counters.
+   switching beyond `--demo=` (Phase 8 asset-database/UUID proposal remains deferred).
+5. ~~**No render stats/diagnostics API**~~ — **addressed (Phase 9)**: `Renderer2D.Stats` reports
+   `QuadCount`, `DrawCallCount`, `MaxQuadsInBatch`; `stress` demo logs
+   `quads=2800, drawCalls=2, largestBatch=2500`.
 6. **Audio is minimal**: single source per clip, no buffer sharing/pooling, no music streaming or
-   mixer; audible retrigger is limited to one voice.
+   mixer; audible retrigger/impact tones are limited (cooldown used in physics demo).
 7. **Input/platform polish**: no mouse capture/cursor modes, no gamepad, no UI to pick demos without
    restarting.
 8. **Cross-platform runtime still unverified**: only macOS runtime was exercised; OpenAL Soft
    bundling for Windows/Linux remains a packaging task.
+
+Phase 9 (demo feedback iteration) is tracked in `docs/phase-9-plan.md` / ADR-013.
 
 Manual interactive checks still pending (macOS automation permission prevents synthetic input):
 
