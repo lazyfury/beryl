@@ -56,14 +56,14 @@ Dependency direction is always downward (or sideways within the same layer when 
 
 | Module | Responsibility | Status |
 | --- | --- | --- |
-| `Engine.Mathematics` | Shared math helpers built on `System.Numerics`; no engine dependencies. | Contracts (`Color`) |
-| `Engine.Core` | Application lifecycle contracts, game loop, time management, logging. | Contracts landed; implementation next |
-| `Engine.Platform` | Window abstraction, platform/OS services, Silk.NET window + input implementation. | Contracts landed; implementation next |
-| `Engine.Graphics` | Backend-independent graphics contracts: device, GPU resources, shaders, render targets. | M1 contracts landed |
-| `Engine.Graphics.OpenGL` | OpenGL 3.3 Core implementation of graphics contracts, context-dependent resources, state. | Pending Wave 3 |
+| `Engine.Mathematics` | Shared math helpers built on `System.Numerics`; no engine dependencies. | Implemented (`Color`) |
+| `Engine.Core` | Application lifecycle contracts, game loop, time management, logging. | Implemented |
+| `Engine.Platform` | Window abstraction, platform/OS services, Silk.NET window + input implementation. | Implemented (Milestone 1 scope) |
+| `Engine.Graphics` | Backend-independent graphics contracts: device, GPU resources, shaders, render targets. | Milestone 1 contracts |
+| `Engine.Graphics.OpenGL` | OpenGL 3.3 Core implementation of graphics contracts, context-dependent resources, state. | Implemented (`OpenGLGraphicsDevice`) |
 | `Engine.Rendering` | Render orchestration, cameras, render queue, Renderer2D, future Renderer3D. | Empty until Phase 2 |
-| `Engine.Runtime` | Coordinates engine systems, owns runtime initialization/shutdown, drives scene update + render. | `RuntimeOptions` landed; implementation pending Wave 4 |
-| `Sandbox.Game` | Composition root and sample application. | Placeholder; composition in Wave 4 |
+| `Engine.Runtime` | Coordinates engine systems, owns runtime initialization/shutdown, drives scene update + render. | Implemented (`EngineRuntime`) |
+| `Sandbox.Game` | Composition root and sample application. | Implemented (`SandboxApplication` + composition root) |
 | `Engine.Scene` | Scene, Entity, Component, Transform, component lifecycle. | Future (Phase 2) |
 | `Engine.Assets` | Asset loading, handles, cache, lifetime. | Future |
 | `Engine.Input` | Input abstraction beyond the initial Silk.NET integration in Platform. | Future |
@@ -126,5 +126,7 @@ New significant decisions require a new ADR under `docs/architecture/decisions/`
 ## 8. Current Phase
 
 Phase 0 (architecture + bootstrap) is complete. Phase 1 (Engine Core + Platform window + OpenGL
-context + game loop + clear/present + orderly shutdown) is in progress: the Wave 1 contract baseline is
-landed (`docs/phase-1-plan.md`), implementations follow wave by wave. See `README.md` for the roadmap.
+context + game loop + clear/present + orderly shutdown) has its implementation landed: build 0
+warnings, 15 unit tests passing, and an automated smoke run on macOS completed with exit code 0
+(`docs/phase-1-plan.md` §7). Visual clear-color acceptance and Windows/Linux runtime checks remain
+before Milestone 1 can be declared fully accepted. See `README.md` for the roadmap.

@@ -344,13 +344,16 @@ The milestone is complete only when the Sandbox application builds, starts, rend
 ### Current status
 
 - Phase 0 (architecture definition + repository bootstrap): **done**.
-- Phase 1: **in progress** — Wave 1 contract baseline landed (`docs/phase-1-plan.md`, ADR-004).
-  Public contracts exist in `Engine.Mathematics` (`Color`), `Engine.Core` (logging, time, game loop,
-  application lifecycle), `Engine.Platform` (window + graphics context), `Engine.Graphics`
-  (graphics device), and `Engine.Runtime` (`RuntimeOptions`).
-- Implementations (Core game loop, Silk.NET platform, OpenGL backend, runtime + sandbox composition)
-  are the next waves.
-- `Sandbox/Sandbox.Game/Program.cs` is still the SDK template placeholder and will be replaced in Wave 4.
+- Phase 1: **implementation landed** — Waves 1–4 complete; Wave 5 automated QA done, visual and
+  cross-platform acceptance pending.
+- Implemented: `Engine.Mathematics` (`Color`), `Engine.Core` (logger, stopwatch clock, `GameLoop`, lifecycle contracts),
+  `Engine.Platform` (`SilkPlatformWindow` + internal context adapter), `Engine.Graphics` (device contracts),
+  `Engine.Graphics.OpenGL` (`OpenGLGraphicsDevice`), `Engine.Runtime` (`EngineRuntime`), and the
+  `Sandbox.Game` composition root.
+- `Engine.Rendering` remains intentionally empty until Phase 2 (Renderer2D/SpriteBatch).
+- Sandbox smoke mode: `dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30`.
+- Verified on macOS dev machine: build 0 warnings, 15 unit tests passed, smoke run exit code 0.
+  Visual clear-color confirmation and Windows/Linux runtime execution are still open.
 
 ---
 

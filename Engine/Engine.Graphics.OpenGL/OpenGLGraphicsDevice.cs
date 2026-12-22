@@ -1,0 +1,201 @@
+using Engine.Core;
+using Engine.Mathematics;
+using Engine.Platform;
+using Silk.NET.OpenGL;
+
+namespace Engine.Graphics.OpenGL;
+
+/// <summary>
+/// OpenGL 3.3 Core Profile implementation of <see cref="IGraphicsDevice"/>.
+/// All members must be called on the thread that owns and has made current the associated context.
+/// </summary>
+public sealed class OpenGLGraphicsDevice : IGraphicsDevice
+{
+    private const int RequiredMajorVersion = 3;
+    private const int RequiredMinorVersion = 3;
+
+    private readonly IGraphicsContext _context;
+    private readonly ILogger _logger;
+
+    private GL? _gl;
+    private GraphicsDeviceInfo? _info;
+    private bool _initialized;
+    private bool _disposed;
+    private int _viewportWidth = -1;
+    private int _viewportHeight = -1;
+
+    /// <summary>Creates a device bound to a platform graphics context.</summary>
+    /// <param name="context">The context owned by the platform window; it must be current during initialization and usage.</param>
+    /// <param name="logger">Logger used for backend diagnostics.</param>
+    /// <exception cref="ArgumentNullException">Thrown when an argument is <see langword="null"/>.</exception>
+    public OpenGLGraphicsDevice(IGraphicsContext context, ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(logger);
+
+        _context = context;
+        _logger = logger;
+    }
+
+    /// <inheritdoc />
+    public bool IsInitialized => _initialized;
+
+    /// <inheritdoc />
+    public GraphicsDeviceInfo Info =>
+        _info ?? throw new InvalidOperationException("The graphics device has not been initialized.");
+
+    /// <inheritdoc />
+    public void Initialize()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (_initialized)
+        {
+            throw new InvalidOperationException("The graphics device has already been initialized.");
+        }
+
+        if (!_context.IsCurrent)
+        {
+            throw new GraphicsException(
+                "The graphics context must be current on the calling thread before initializing the OpenGL backend.");
+        }
+
+        GL? gl = null;
+        GraphicsDeviceInfo info;
+
+        try
+        {
+            gl = GL.GetApi(name => _context.GetProcAddress(name));
+
+            var versionString = gl.GetStringS(StringName.Version) ?? string.Empty;
+            var vendor = gl.GetStringS(StringName.Vendor) ?? string.Empty;
+            var renderer = gl.GetStringS(StringName.Renderer) ?? string.Empty;
+            var shadingLanguageVersion = gl.GetStringS(StringName.ShadingLanguageVersion) ?? string.Empty;
+
+            var major = gl.GetInteger(GLEnum.MajorVersion);
+            var minor = gl.GetInteger(GLEnum.MinorVersion);
+            var profileMask = gl.GetInteger(GLEnum.ContextProfileMask);
+            var isCoreProfile = (profileMask & (int)GLEnum.ContextCoreProfileBit) != 0;
+
+            if (major < RequiredMajorVersion ||
+                (major == RequiredMajorVersion && minor < RequiredMinorVersion) ||
+                !isCoreProfile)
+            {
+                throw new GraphicsException(
+                    $"OpenGL {RequiredMajorVersion}.{RequiredMinorVersion} Core Profile is required, " +
+                    $"but the active context reported version {major}.{minor} " +
+                    $"(\"{versionString}\"), profile mask 0x{profileMask:X8} " +
+                    $"({(isCoreProfile ? "Core" : "non-Core")}), " +
+                    $"renderer \"{renderer}\", vendor \"{vendor}\".");
+            }
+
+            info = new GraphicsDeviceInfo
+            {
+                Backend = "OpenGL",
+                ApiVersion = new Version(major, minor),
+                VersionString = versionString,
+                Vendor = vendor,
+                Renderer = renderer,
+                ShadingLanguageVersion = shadingLanguageVersion,
+            };
+        }
+        catch (Exception exception)
+        {
+            gl?.Dispose();
+
+            if (exception is GraphicsException)
+            {
+                throw;
+            }
+
+            throw new GraphicsException(
+                "Failed to load or validate the OpenGL 3.3 Core backend against the current context.",
+                exception);
+        }
+
+        _gl = gl;
+        _info = info;
+        _initialized = true;
+
+        _logger.LogInformation(
+            $"OpenGL backend initialized: {info.VersionString} | renderer: {info.Renderer} | " +
+            $"vendor: {info.Vendor} | GLSL: {info.ShadingLanguageVersion}");
+    }
+
+    /// <inheritdoc />
+    public void Clear(Color color)
+    {
+        EnsureReady();
+        var gl = _gl!;
+
+        var width = _context.FramebufferWidth;
+        var height = _context.FramebufferHeight;
+
+        if (width > 0 && height > 0 && (width != _viewportWidth || height != _viewportHeight))
+        {
+            gl.Viewport(0, 0, (uint)width, (uint)height);
+            _viewportWidth = width;
+            _viewportHeight = height;
+        }
+
+        gl.ClearColor(color.R, color.G, color.B, color.A);
+        gl.Clear(ClearBufferMask.ColorBufferBit);
+    }
+
+    /// <inheritdoc />
+    public void Present()
+    {
+        EnsureReady();
+        _context.SwapBuffers();
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _initialized = false;
+
+        var gl = _gl;
+        _gl = null;
+
+        if (gl is null)
+        {
+            return;
+        }
+
+        if (!_context.IsCurrent)
+        {
+            _logger.LogWarning(
+                "Disposing the OpenGL backend while the graphics context is not current on the calling thread.");
+        }
+
+        try
+        {
+            gl.Dispose();
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError("Failed to dispose the OpenGL function table.", exception);
+        }
+    }
+
+    private void EnsureReady()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (!_initialized)
+        {
+            throw new InvalidOperationException("The graphics device has not been initialized.");
+        }
+
+        if (!_context.IsCurrent)
+        {
+            throw new GraphicsException("The graphics context is not current on the calling thread.");
+        }
+    }
+}

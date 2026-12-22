@@ -2,7 +2,7 @@
 
 A modular, desktop, 2D-first custom game engine written in C# on .NET 10, built on Silk.NET with an OpenGL 3.3 Core Profile backend.
 
-> **Status — Phase 1 in progress (Wave 1 done).** Phase 0 (bootstrap + architecture documentation) is complete. The Phase 1 public contracts for `Engine.Core`, `Engine.Platform`, `Engine.Graphics`, and `Engine.Runtime` are landed with XML docs; implementations (Core game loop, Silk.NET platform, OpenGL backend, runtime + sandbox) follow wave by wave. See [`docs/phase-1-plan.md`](docs/phase-1-plan.md).
+> **Status — Phase 1 implementation landed (visual/cross-platform acceptance pending).** The Sandbox opens a desktop window with an OpenGL Core Profile context, runs a fixed/variable game loop, clears the framebuffer to a configurable color, presents frames, and shuts down in deterministic order. Verified by an automated smoke run on macOS (exit code 0, 30 frames). See [`docs/phase-1-plan.md`](docs/phase-1-plan.md) for scope, contracts, and remaining QA items.
 
 ## Goals
 
@@ -82,7 +82,16 @@ dotnet build
 dotnet test
 ```
 
-The current baseline is expected to restore, build and report zero tests (no test code exists yet).
+## Run the Sandbox
+
+```bash
+# interactive: opens the Milestone 1 window; close it to exit cleanly
+dotnet run --project Sandbox/Sandbox.Game
+
+# smoke mode: stop after N frames and exit with code 0
+# (useful for automated lifecycle verification; does not test the window close button)
+dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
+```
 
 ## Documentation
 
@@ -101,7 +110,7 @@ The current baseline is expected to restore, build and report zero tests (no tes
 | Phase | Content | Status |
 | --- | --- | --- |
 | 0 | Architecture definition, repository bootstrap, documentation | Done |
-| 1 | Engine Core + Platform window + OpenGL context + game loop + clear/present | In progress — contracts landed, implementations next |
+| 1 | Engine Core + Platform window + OpenGL context + game loop + clear/present | Implemented; automated smoke run passed on macOS; visual & Windows/Linux runtime acceptance pending |
 | 2 | Component-based Scene, Transform hierarchy, SpriteBatch 2D renderer | Planned |
 | 3+ | Assets, input, audio, physics, editor, 3D renderer | Planned |
 

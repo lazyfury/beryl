@@ -172,6 +172,14 @@ composition root does (see ADR-004).
 
 ## 4. Wave Plan and Work Packages
 
+| Wave | Owner | Status |
+| --- | --- | --- |
+| 1 | Architecture | Done |
+| 2 | Core + Platform | Done (`GameLoop`/clock/logger + unit tests; `SilkPlatformWindow`) |
+| 3 | Graphics.OpenGL | Done (`OpenGLGraphicsDevice`) |
+| 4 | Runtime + Sandbox | Done (`EngineRuntime` + sandbox composition; smoke run passed on macOS) |
+| 5 | QA | Automated checks done; visual/manual acceptance and Windows/Linux runtime checks pending |
+
 ### Wave 1 — Architecture Agent (done)
 
 - Landed contracts listed in section 2 and ADR-004.
@@ -249,7 +257,31 @@ Deliverables:
 - Do not add new project references. Current graph is unchanged.
 - Do not add third-party packages. Tests use the existing xUnit tooling.
 
-## 6. Known Risks and Notes
+## 6. Wave 5 QA Status (current)
+
+Executed on the macOS dev machine (Apple M4, .NET SDK 10.0.405):
+
+- `dotnet build`: 0 warnings, 0 errors.
+- `dotnet test`: 15 passed, 0 failed (`Engine.Core.Tests` 11, `Engine.Mathematics.Tests` 4).
+- Dependency audit: project references unchanged; no Silk.NET/OpenGL types in `Engine.Core`,
+  `Engine.Graphics`, `Engine.Rendering` or `Engine.Runtime`; only `Engine.Graphics.OpenGL` calls OpenGL.
+- Sandbox smoke run: `dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30`
+  - exit code 0, orderly `OnStart` → loop → `OnStop` → teardown log order;
+  - window 1280×720 logical, framebuffer 2560×1440 (Retina HiDPI);
+  - requested OpenGL 3.3 Core; driver reported `4.1 Metal - 90.5`, `Apple M4`, `GLSL 4.10`
+    (macOS returns the highest Core version for a forward-compatible request; validation accepts ≥ 3.3 Core);
+  - 30 updates, 2 fixed updates, accumulator/timing behaved as expected.
+
+Not yet verified:
+
+- Visual confirmation that the clear color is rendered correctly (requires looking at the window).
+- Real window-manager close (close button) — the smoke mode uses `RequestStop`; the close path
+  uses the same loop stop check, but a manual close check is still recommended.
+- VSync frame pacing: the automated run completed 30 frames in ~39 ms, so swap blocking was not
+  observed (possibly occluded window / compositor behavior); verify manually if VSync pacing matters.
+- Windows and Linux runtime execution (build-level checks only on those platforms when available).
+
+## 7. Known Risks and Notes
 
 - `Silk.NET.Windowing 2.23.0` is a meta-package pulling `Windowing.Common`, `Windowing.Glfw`,
   `Windowing.Sdl` (and GLFW/SDL native bindings). Platform Agent should confirm the selected window
