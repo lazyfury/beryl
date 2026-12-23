@@ -168,10 +168,12 @@ Manual (macOS first, Windows/Linux when available):
   Owner feedback: the original sprite texture on a 3D cube showed transparent corners (alpha blending
   without alpha cutoff); replaced by `Mesh.CreateDice` geometric pips on an opaque body.
 - `Mesh.CreateDice(device, size, faceColor?, pipColor?, pipSegments, edgeBevel, bevelSegments)`:
-  procedural rounded/chamfered die model (rounded-box face grids produce flat faces, rounded edges
-  and rounded corners with smooth bevel normals; `edgeBevel` default 0.08, `bevelSegments` default 8,
-  zero bevel gives a sharp cube) with opposite faces summing to 7 and 21 pip discs (polygon fans lifted
-  slightly from faces, vertex-colored separately); no texture/alpha involved; tests verify
+  procedural rounded/chamfered die model (rounded-box mapping of non-uniform per-face grids: dense
+  samples across rounded bands plus flat interior, producing smooth cylindrical edges/spherical
+  corners with smooth bevel normals; `edgeBevel` default 0.14 (max 0.25), `bevelSegments` default 4
+  rounded-band subdivisions, zero bevel gives a sharp cube; pip layout/radius scale with the flat
+  face region) with opposite faces summing to 7 and 21 pip discs (polygon fans lifted slightly from
+  faces, vertex-colored separately); no texture/alpha involved; tests verify
   vertex/index counts, colors, per-face pip counts, rounded bevel normals, bounds and validation.
 - Tests: 12 new `Engine.Rendering.Tests` 3D/dice tests (Camera3D, Mesh primitives/dice, Renderer3D
   state/uniforms/stats/draw-scene/zero-framebuffer/disposal) plus fakes updated.
@@ -186,8 +188,8 @@ Automated (macOS, .NET SDK 10.0.405):
 - Sandbox smoke runs `--exit-after-frames=60` (`showcase`, `physics`, `stress`, `ui`, `3d`): all exit 0,
   ordered teardown; `3d` logs 4 entities ready and draws successfully.
 - Visual check (macOS window screenshots of `--demo=3d`): perspective ground plane, depth-occluded
-  rounded procedural dice (rounded edges/corners with smooth bevel shading, crisp opaque pips on
-  visible faces), colored cubes shaded by Lambert directional light, and crisp UI HUD overlay text;
+  rounded procedural red die with white opaque pips (large smooth rounded edges/corners matching the
+  reference image), colored cubes shaded by Lambert directional light, and crisp UI HUD overlay text;
   earlier textured cube transparency issue confirmed fixed by geometric dice, and owner-requested
   rounded bevels are visible.
 - Dependency audit: no new projects/packages/edges; OpenGL-only GL calls; public APIs expose engine/

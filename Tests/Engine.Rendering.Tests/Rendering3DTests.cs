@@ -167,9 +167,9 @@ public class Rendering3DTests
         var ink = Color.FromBytes(20, 30, 40);
         using var dice = Mesh.CreateDice(device, 2f, body, ink, pipSegments: 8, edgeBevel: 0.08f, bevelSegments: 4);
 
-        // Rounded cube faces: 6 faces x (4+1)^2 grid vertices; pips: 21 x (1 center + 8 ring).
-        var faceVertices = 6 * 5 * 5;
-        var faceIndices = 6 * 4 * 4 * 6;
+        // Rounded cube faces: 6 faces x 10x10 non-uniform grid vertices (4 segments per rounded band); pips: 21 x (1 center + 8 ring).
+        var faceVertices = 6 * 10 * 10;
+        var faceIndices = 6 * 9 * 9 * 6;
         Assert.Equal(faceVertices + (21 * 9), dice.VertexCount);
         Assert.Equal(faceIndices + (21 * 8 * 3), dice.IndexCount);
 
@@ -214,14 +214,15 @@ public class Rendering3DTests
         using var sharp = Mesh.CreateDice(device, 1f, pipSegments: 3, edgeBevel: 0f, bevelSegments: 1);
         var sharpBodyVertices = 6 * 2 * 2;
         Assert.Equal(sharpBodyVertices + (21 * 4), sharp.VertexCount);
+        Assert.Equal(36 + (21 * 3 * 3), sharp.IndexCount);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => Mesh.CreateDice(device, 0f));
         Assert.Throws<ArgumentOutOfRangeException>(() => Mesh.CreateDice(device, 1f, pipSegments: 2));
         Assert.Throws<ArgumentOutOfRangeException>(() => Mesh.CreateDice(device, 1f, pipSegments: 65));
         Assert.Throws<ArgumentOutOfRangeException>(() => Mesh.CreateDice(device, 1f, edgeBevel: -0.1f));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Mesh.CreateDice(device, 1f, edgeBevel: 0.2f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Mesh.CreateDice(device, 1f, edgeBevel: 0.3f));
         Assert.Throws<ArgumentOutOfRangeException>(() => Mesh.CreateDice(device, 1f, bevelSegments: 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Mesh.CreateDice(device, 1f, bevelSegments: 33));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Mesh.CreateDice(device, 1f, bevelSegments: 17));
     }
 
     [Fact]

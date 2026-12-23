@@ -56,7 +56,11 @@ internal sealed class ThreeDDemo : IDemo
         _renderer3D.DirectionalLightDirection = new Vector3(-0.5f, -1f, -0.4f);
         _renderer3D.AmbientColor = new Vector3(0.28f, 0.30f, 0.36f);
 
-        _diceMesh = Mesh.CreateDice(device, 1.8f);
+        _diceMesh = Mesh.CreateDice(
+            device,
+            1.8f,
+            Color.FromBytes(196, 44, 48),
+            Color.FromBytes(250, 246, 240));
         _cubeMesh = Mesh.CreateCube(device, 1.6f);
         _planeMesh = Mesh.CreatePlane(device, 14f, 14f);
 
