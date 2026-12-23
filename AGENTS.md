@@ -472,14 +472,16 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `Tests/Engine.Architecture.Tests` dependency/package/cycle/solution rules + `.github/workflows/ci.yml`
   (Release `-warnaserror` build, tests, format checks). 9 new tests (total 349); build 0 warnings;
   format checks pass; all 8 demo smokes exit 0.
-- P2 follow-up (in progress): `Transform` caches `LocalMatrix`/`WorldMatrix` with dirty subtraction
+- P2 follow-up (in progress): `Transform` caches `LocalMatrix`/`WorldMatrix` with dirty subtree
   invalidation on local value changes and reparenting (`Transform.WorldMatrix` no longer recomputes
-  recursively per access); 1 new scene test (Scene 28). Remaining P2 candidates: glyph atlas
-  eviction/disposed-font purge, Renderer3D uniform-location cache + normal inverse-transpose,
-  physics collider property resync, DrawSprites sort caching, input polling optimization, API
-  validation and repo hygiene items.
-- Current test totals on macOS dev machine: 350 passed (Core 11, Mathematics 4, Scene 28, Rendering 55,
-  Assets 55, Input 12, Animation 33, Physics 28, Audio 21, Text 21, UI 36, Procedural 21, Models 19,
+  recursively per access); 1 new scene test (Scene 28). `TextRenderer` adds `ReleaseFont(FontFace)` and
+  `PurgeDisposedFonts()` (disposes/disposes-atlas pages for released/disposed fonts; auto-purges
+  disposed fonts at world-label draw start and before creating a new atlas); 2 new text tests (Text 23).
+  Remaining P2 candidates: glyph page LRU/deferred eviction, Renderer3D uniform-location cache +
+  normal inverse-transpose, physics collider property resync, DrawSprites sort caching, input polling
+  optimization, API validation and repo hygiene items.
+- Current test totals on macOS dev machine: 352 passed (Core 11, Mathematics 4, Scene 28, Rendering 55,
+  Assets 55, Input 12, Animation 33, Physics 28, Audio 21, Text 23, UI 36, Procedural 21, Models 19,
   Architecture 6), build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`,
   `graybox`, `model`, `atlas`; `--exit-after-frames=60`) exit code 0; visual UI/3D/graybox/model/atlas
   checks verified via macOS screenshots.

@@ -209,6 +209,89 @@ public class TextRendererTests
     }
 
     [Fact]
+    public void ReleaseFont_DisposesOnlyThatFontAtlas_AndAllowsReuse()
+    {
+        var device = new FakeGraphicsDevice();
+        using var renderer = new Renderer2D(device, new FakeLogger());
+        using var fontA = TrueTypeFontLoader.LoadFromMemory(File.ReadAllBytes(FontPath));
+        using var fontB = TrueTypeFontLoader.LoadFromMemory(File.ReadAllBytes(FontPath));
+        using var textRenderer = new TextRenderer(device, new FakeLogger());
+        var layoutA = TextLayoutEngine.Layout(fontA, "A", new TextLayoutOptions { FontSize = 20f });
+        var layoutB = TextLayoutEngine.Layout(fontB, "B", new TextLayoutOptions { FontSize = 20f });
+
+        void Draw(FontFace font, TextLayoutResult layout)
+        {
+            renderer.BeginScreen(200f, 100f);
+            textRenderer.DrawScreenLayout(renderer, font, layout, Vector2.Zero, Color.White, 100f);
+            renderer.End();
+        }
+
+        Draw(fontA, layoutA);
+        Draw(fontB, layoutB);
+        var atlasTextures = device.Textures.Where(texture => texture.Description.Width == 1024).ToList();
+        Assert.Equal(2, atlasTextures.Count);
+
+        Assert.True(textRenderer.ReleaseFont(fontA));
+        Assert.False(textRenderer.ReleaseFont(fontA));
+        Assert.True(atlasTextures[0].IsDisposed);
+        Assert.False(atlasTextures[1].IsDisposed);
+
+        Draw(fontA, layoutA);
+        Assert.Equal(3, device.Textures.Count(texture => texture.Description.Width == 1024));
+        var newAtlas = device.Textures.Last(texture => texture.Description.Width == 1024);
+        Assert.False(newAtlas.IsDisposed);
+    }
+
+    [Fact]
+    public void PurgeDisposedFonts_ReleasesOnlyDisposedAtlases_AndWorldDrawPurgesAutomatically()
+    {
+        var device = new FakeGraphicsDevice();
+        using var renderer = new Renderer2D(device, new FakeLogger());
+        using var fontA = TrueTypeFontLoader.LoadFromMemory(File.ReadAllBytes(FontPath));
+        using var fontB = TrueTypeFontLoader.LoadFromMemory(File.ReadAllBytes(FontPath));
+        using var textRenderer = new TextRenderer(device, new FakeLogger());
+        var layoutA = TextLayoutEngine.Layout(fontA, "A", new TextLayoutOptions { FontSize = 20f });
+        var layoutB = TextLayoutEngine.Layout(fontB, "B", new TextLayoutOptions { FontSize = 20f });
+
+        renderer.BeginScreen(200f, 100f);
+        textRenderer.DrawScreenLayout(renderer, fontA, layoutA, Vector2.Zero, Color.White, 100f);
+        textRenderer.DrawScreenLayout(renderer, fontB, layoutB, Vector2.Zero, Color.White, 100f);
+        renderer.End();
+
+        var atlases = device.Textures.Where(texture => texture.Description.Width == 1024).ToList();
+        Assert.Equal(2, atlases.Count);
+
+        fontA.Dispose();
+        Assert.Equal(1, textRenderer.PurgeDisposedFonts());
+        Assert.Equal(0, textRenderer.PurgeDisposedFonts());
+        Assert.True(atlases[0].IsDisposed);
+        Assert.False(atlases[1].IsDisposed);
+
+        // World label drawing purges atlases of disposed fonts automatically.
+        var fontC = TrueTypeFontLoader.LoadFromMemory(File.ReadAllBytes(FontPath));
+        using var holder = fontC;
+        var scene = new SceneType("labels");
+        var label = scene.CreateEntity("Label").AddComponent<TextLabel>();
+        label.Font = fontC;
+        label.Text = "C";
+        label.FontSize = 1f;
+        var camera = new Camera2D();
+
+        renderer.Begin(camera);
+        textRenderer.DrawWorldLabels(renderer, scene);
+        renderer.End();
+
+        label.Font = null;
+        fontC.Dispose();
+        renderer.Begin(camera);
+        textRenderer.DrawWorldLabels(renderer, scene);
+        renderer.End();
+
+        var fontCAtlas = device.Textures.Last(texture => texture.Description.Width == 1024);
+        Assert.True(fontCAtlas.IsDisposed);
+    }
+
+    [Fact]
     public void Constructor_RequiresInitializedDevice()
     {
         var uninitialized = new FakeGraphicsDevice { IsInitialized = false };

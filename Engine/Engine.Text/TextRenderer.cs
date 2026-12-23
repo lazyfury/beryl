@@ -46,6 +46,35 @@ public sealed class TextRenderer : IDisposable
     /// <summary>Gets diagnostics (layout rebuilds vs cache hits) for the last <see cref="DrawWorldLabels"/> call.</summary>
     public TextRendererStats LastWorldLayoutStats { get; private set; }
 
+    /// <summary>
+    /// Releases all glyph atlases cached for <paramref name="font"/> and returns whether any were
+    /// removed. Does not dispose <paramref name="font"/>. Call outside an active renderer pass so
+    /// atlas textures are not disposed while queued draws may still reference them.
+    /// </summary>
+    /// <param name="font">Font face whose cached atlases should be released.</param>
+    /// <returns><see langword="true"/> when at least one atlas was released.</returns>
+    /// <exception cref="ObjectDisposedException">Thrown when the text renderer has been disposed.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="font"/> is null.</exception>
+    public bool ReleaseFont(FontFace font)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentNullException.ThrowIfNull(font);
+        return RemoveAtlases(key => ReferenceEquals(key.Face, font)) > 0;
+    }
+
+    /// <summary>
+    /// Releases glyph atlases whose <see cref="FontFace"/> has already been disposed and returns
+    /// the number of atlases released. Call outside an active renderer pass so atlas textures are
+    /// not disposed while queued draws may still reference them.
+    /// </summary>
+    /// <returns>Number of font atlas caches released.</returns>
+    /// <exception cref="ObjectDisposedException">Thrown when the text renderer has been disposed.</exception>
+    public int PurgeDisposedFonts()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return RemoveAtlases(static key => key.Face.IsDisposed);
+    }
+
     /// <summary>Draws all visible <see cref="TextLabel"/> components of <paramref name="scene"/> into the current world pass.</summary>
     /// <param name="renderer">Renderer currently inside a <see cref="Renderer2D.Begin(Camera2D)"/> pass.</param>
     /// <param name="scene">Scene whose labels are drawn.</param>
@@ -56,6 +85,8 @@ public sealed class TextRenderer : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(renderer);
         ArgumentNullException.ThrowIfNull(scene);
+
+        RemoveAtlases(static key => key.Face.IsDisposed);
 
         var buildCount = 0;
         var hitCount = 0;
@@ -224,11 +255,46 @@ public sealed class TextRenderer : IDisposable
 
         if (!_atlases.TryGetValue(key, out var atlas))
         {
+            RemoveAtlases(static existingKey => existingKey.Face.IsDisposed);
             atlas = new FontAtlas(key, _device);
             _atlases[key] = atlas;
         }
 
         return atlas.GetOrAddGlyph(codepoint);
+    }
+
+    private int RemoveAtlases(Func<AtlasKey, bool> predicate)
+    {
+        if (_atlases.Count == 0)
+        {
+            return 0;
+        }
+
+        List<AtlasKey>? keysToRemove = null;
+
+        foreach (var pair in _atlases)
+        {
+            if (predicate(pair.Key))
+            {
+                keysToRemove ??= [];
+                keysToRemove.Add(pair.Key);
+            }
+        }
+
+        if (keysToRemove is null)
+        {
+            return 0;
+        }
+
+        foreach (var key in keysToRemove)
+        {
+            if (_atlases.Remove(key, out var atlas))
+            {
+                atlas.Dispose();
+            }
+        }
+
+        return keysToRemove.Count;
     }
 
     private readonly record struct AtlasKey(FontFace Face, int RasterPixelSize);
