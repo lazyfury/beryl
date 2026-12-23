@@ -37,10 +37,12 @@ public sealed unsafe class FontFace : IDisposable
             throw new Engine.Assets.AssetLoadException($"Failed to parse TrueType font data: {exception.Message}", exception);
         }
 
+#pragma warning disable CA1508 // StbTrueTypeSharp's CreateFont return is not nullable-annotated but can be null.
         if (info is null)
         {
             throw new Engine.Assets.AssetLoadException("Failed to parse TrueType font data: unsupported or invalid font file.");
         }
+#pragma warning restore CA1508
 
         // Validate basic metrics so malformed fonts fail at load rather than during layout.
         try

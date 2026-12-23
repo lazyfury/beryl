@@ -25,8 +25,6 @@ internal sealed class ThreeDDemo : IDemo
         FieldOfView = 55f,
     };
 
-    private IGraphicsDevice? _device;
-    private ILogger? _logger;
     private Renderer3D? _renderer3D;
     private AssetHandle<FontFace>? _fontHandle;
     private Mesh? _diceMesh;
@@ -50,8 +48,6 @@ internal sealed class ThreeDDemo : IDemo
 
     public void Initialize(AssetManager assets, IAudioDevice? audioDevice, IGraphicsDevice device, ILogger logger)
     {
-        _device = device;
-        _logger = logger;
         _renderer3D = new Renderer3D(device, logger)
         {
             DirectionalLightDirection = new Vector3(-0.5f, -1f, -0.4f),

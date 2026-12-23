@@ -413,10 +413,12 @@ public class PhysicsSystemTests
         physics.ContactBegun += _ => begun++;
         physics.ContactEnded += contact => ended.Add(contact);
 
+#pragma warning disable CA1508 // ContactBegun event handler mutates 'begun' while Step runs.
         for (var step = 0; step < 60 && begun == 0; step++)
         {
             physics.Step(scene, Dt);
         }
+#pragma warning restore CA1508
 
         Assert.Equal(1, begun);
         Assert.Empty(ended);

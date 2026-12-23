@@ -26,14 +26,10 @@ internal sealed class OpenGLVertexArray : IVertexArray
         OpenGLBuffer? indexBuffer = null;
         if (description.IndexBuffer is not null)
         {
-            if (description.IndexBuffer is not OpenGLBuffer buffer)
-            {
-                throw new ArgumentException(
+            indexBuffer = description.IndexBuffer as OpenGLBuffer
+                ?? throw new ArgumentException(
                     "The index buffer must have been created by this OpenGL graphics device.",
                     nameof(description));
-            }
-
-            indexBuffer = buffer;
         }
 
         var layout = description.Layout;

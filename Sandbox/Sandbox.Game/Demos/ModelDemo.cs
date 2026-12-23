@@ -32,8 +32,6 @@ internal sealed class ModelDemo : IDemo
 
     private readonly List<Mesh> _meshes = [];
     private readonly List<TextureAsset> _textures = [];
-    private IGraphicsDevice? _device;
-    private ILogger? _logger;
     private Renderer3D? _renderer3D;
     private AssetHandle<FontFace>? _fontHandle;
     private AssetHandle<MeshAsset>? _crateHandle;
@@ -53,8 +51,6 @@ internal sealed class ModelDemo : IDemo
 
     public void Initialize(AssetManager assets, IAudioDevice? audioDevice, IGraphicsDevice device, ILogger logger)
     {
-        _device = device;
-        _logger = logger;
         _renderer3D = new Renderer3D(device, logger)
         {
             DirectionalLightDirection = new Vector3(-0.5f, -1f, -0.35f),

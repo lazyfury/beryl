@@ -32,7 +32,6 @@ internal sealed class GrayboxDemo : IDemo
 
     private readonly List<Mesh> _meshes = [];
     private readonly List<TextureAsset> _textures = [];
-    private ILogger? _logger;
     private Renderer3D? _renderer3D;
     private AssetHandle<FontFace>? _fontHandle;
     private TextRenderer? _textRenderer;
@@ -50,7 +49,6 @@ internal sealed class GrayboxDemo : IDemo
 
     public void Initialize(AssetManager assets, IAudioDevice? audioDevice, IGraphicsDevice device, ILogger logger)
     {
-        _logger = logger;
         SetDevice(device);
         _renderer3D = new Renderer3D(device, logger)
         {
