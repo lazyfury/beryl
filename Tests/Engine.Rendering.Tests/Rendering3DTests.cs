@@ -160,23 +160,25 @@ public class Rendering3DTests
     }
 
     [Fact]
-    public void Mesh_Dice_GeneratesCubeWithMathematicalPips()
+    public void Mesh_Dice_GeneratesRoundedCubeWithMathematicalPips()
     {
         var device = new FakeGraphicsDevice();
         var body = Color.FromBytes(250, 240, 220);
         var ink = Color.FromBytes(20, 30, 40);
-        using var dice = Mesh.CreateDice(device, 2f, body, ink, pipSegments: 8);
+        using var dice = Mesh.CreateDice(device, 2f, body, ink, pipSegments: 8, edgeBevel: 0.08f, bevelSegments: 4);
 
-        // 21 pips (1+2+3+4+5+6) x (1 center + 8 ring) vertices + 24 cube face vertices.
-        Assert.Equal(24 + (21 * 9), dice.VertexCount);
-        Assert.Equal(36 + (21 * 8 * 3), dice.IndexCount);
+        // Rounded cube faces: 6 faces x (4+1)^2 grid vertices; pips: 21 x (1 center + 8 ring).
+        var faceVertices = 6 * 5 * 5;
+        var faceIndices = 6 * 4 * 4 * 6;
+        Assert.Equal(faceVertices + (21 * 9), dice.VertexCount);
+        Assert.Equal(faceIndices + (21 * 8 * 3), dice.IndexCount);
 
         var vertices = MemoryMarshal.Cast<byte, MeshVertex>(device.Buffers[0].Updates[^1]).ToArray();
         Assert.Equal(dice.VertexCount, vertices.Length);
 
         var bodyCount = vertices.Count(vertex => vertex.Color == body);
         var inkCount = vertices.Count(vertex => vertex.Color == ink);
-        Assert.Equal(24, bodyCount);
+        Assert.Equal(faceVertices, bodyCount);
         Assert.Equal(21 * 9, inkCount);
 
         // Pips per face: +Z=1, -Z=6, +X=2, -X=5, +Y=3, -Y=4; each pip contributes 9 vertices.
@@ -187,7 +189,19 @@ public class Rendering3DTests
         Assert.Equal(3 * 9, vertices.Count(v => v.Color == ink && v.Normal == Vector3.UnitY));
         Assert.Equal(4 * 9, vertices.Count(v => v.Color == ink && v.Normal == -Vector3.UnitY));
 
-        // Pips lie on faces and are lifted slightly outward; body stays on the cube bounds.
+        // Rounded edges/corners produce smooth non-axis normals on body vertices.
+        Assert.Contains(vertices, vertex =>
+            vertex.Color == body &&
+            MathF.Abs(vertex.Normal.X) > 0.01f &&
+            MathF.Abs(vertex.Normal.Y) > 0.01f &&
+            MathF.Abs(vertex.Normal.Z) > 0.01f);
+        Assert.Contains(vertices, vertex =>
+            vertex.Color == body &&
+            MathF.Abs(vertex.Normal.X) > 0.01f &&
+            MathF.Abs(vertex.Normal.Z) > 0.01f &&
+            MathF.Abs(vertex.Normal.Y) < 1e-4f);
+
+        // Body/pips stay within the rounded bounds (flat face plane at +-half, pips lifted slightly).
         Assert.All(vertices, vertex =>
         {
             Assert.InRange(MathF.Abs(vertex.Position.X), 0f, 1.01f);
@@ -196,9 +210,18 @@ public class Rendering3DTests
             Assert.InRange(vertex.Normal.Length(), 0.999f, 1.001f);
         });
 
+        // Sharp cube configuration (bevel 0, 1 segment) still produces the plain 24-vertex cube surface.
+        using var sharp = Mesh.CreateDice(device, 1f, pipSegments: 3, edgeBevel: 0f, bevelSegments: 1);
+        var sharpBodyVertices = 6 * 2 * 2;
+        Assert.Equal(sharpBodyVertices + (21 * 4), sharp.VertexCount);
+
         Assert.Throws<ArgumentOutOfRangeException>(() => Mesh.CreateDice(device, 0f));
         Assert.Throws<ArgumentOutOfRangeException>(() => Mesh.CreateDice(device, 1f, pipSegments: 2));
         Assert.Throws<ArgumentOutOfRangeException>(() => Mesh.CreateDice(device, 1f, pipSegments: 65));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Mesh.CreateDice(device, 1f, edgeBevel: -0.1f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Mesh.CreateDice(device, 1f, edgeBevel: 0.2f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Mesh.CreateDice(device, 1f, bevelSegments: 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Mesh.CreateDice(device, 1f, bevelSegments: 33));
     }
 
     [Fact]

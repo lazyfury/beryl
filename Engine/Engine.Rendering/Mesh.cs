@@ -220,21 +220,26 @@ public sealed class Mesh : IDisposable
     }
 
     /// <summary>
-    /// Creates a procedural die mesh: a cube with mathematically generated pip discs on all six
-    /// faces (opposite faces sum to 7; pips are small polygonal discs slightly offset from each face,
-    /// colored separately from the ivory body). No texture is required.
+    /// Creates a procedural die mesh: a rounded/chamfered cube (true rounded box surface with
+    /// smooth bevel normals along edges and corners) with mathematically generated pip discs on all
+    /// six flat faces (opposite faces sum to 7; pips are polygonal discs slightly lifted from the
+    /// face plane, colored separately from the ivory body). No texture is required.
     /// </summary>
     /// <param name="device">Initialized graphics device.</param>
     /// <param name="size">Cube edge length (finite, greater than zero). Defaults to 1.</param>
     /// <param name="faceColor">Optional body color; defaults to ivory.</param>
     /// <param name="pipColor">Optional pip color; defaults to dark charcoal.</param>
     /// <param name="pipSegments">Number of polygon edges per pip disc (3-64). Defaults to 10.</param>
+    /// <param name="edgeBevel">Edge/corner roundness as a fraction of <paramref name="size"/> (0 = sharp cube, 0.08 default, max 0.15 so pips remain on the flat face).</param>
+    /// <param name="bevelSegments">Grid subdivisions per face used to approximate the rounded edges/corners (1-32). Defaults to 8.</param>
     public static Mesh CreateDice(
         IGraphicsDevice device,
         float size = 1f,
         Color? faceColor = null,
         Color? pipColor = null,
-        int pipSegments = 10)
+        int pipSegments = 10,
+        float edgeBevel = 0.08f,
+        int bevelSegments = 8)
     {
         if (!float.IsFinite(size) || size <= 0f)
         {
@@ -246,13 +251,28 @@ public sealed class Mesh : IDisposable
             throw new ArgumentOutOfRangeException(nameof(pipSegments), pipSegments, "Pip segment count must be between 3 and 64.");
         }
 
+        if (!float.IsFinite(edgeBevel) || edgeBevel < 0f || edgeBevel > 0.15f)
+        {
+            throw new ArgumentOutOfRangeException(nameof(edgeBevel), edgeBevel, "Edge bevel fraction must be between 0 and 0.15.");
+        }
+
+        if (bevelSegments is < 1 or > 32)
+        {
+            throw new ArgumentOutOfRangeException(nameof(bevelSegments), bevelSegments, "Bevel segment count must be between 1 and 32.");
+        }
+
         var bodyColor = faceColor ?? Color.FromBytes(245, 242, 232);
         var inkColor = pipColor ?? Color.FromBytes(30, 36, 52);
         var half = size * 0.5f;
+        var bevelRadius = edgeBevel * size;
+        var innerHalf = half - bevelRadius;
         var pipRadius = size * 0.078f;
         var pipLift = MathF.Max(size * 0.0025f, 0.001f);
-        var vertices = new List<MeshVertex>(24 + (21 * (pipSegments + 1)));
-        var indices = new List<ushort>(36 + (21 * pipSegments * 3));
+        var gridSize = bevelSegments + 1;
+        var faceVertexCount = 6 * gridSize * gridSize;
+        var faceIndexCount = 6 * bevelSegments * bevelSegments * 6;
+        var vertices = new List<MeshVertex>(faceVertexCount + (21 * (pipSegments + 1)));
+        var indices = new List<ushort>(faceIndexCount + (21 * pipSegments * 3));
 
         var faces = new (Vector3 Normal, Vector3 U, Vector3 V, int Pips)[]
         {
@@ -267,22 +287,58 @@ public sealed class Mesh : IDisposable
         foreach (var face in faces)
         {
             var faceCenter = face.Normal * half;
-            var p0 = faceCenter - (face.U * half) - (face.V * half);
-            var p1 = faceCenter + (face.U * half) - (face.V * half);
-            var p2 = faceCenter + (face.U * half) + (face.V * half);
-            var p3 = faceCenter - (face.U * half) + (face.V * half);
             var baseIndex = (ushort)vertices.Count;
 
-            vertices.Add(new MeshVertex(p0, face.Normal, bodyColor, new Vector2(0f, 1f)));
-            vertices.Add(new MeshVertex(p1, face.Normal, bodyColor, new Vector2(1f, 1f)));
-            vertices.Add(new MeshVertex(p2, face.Normal, bodyColor, new Vector2(1f, 0f)));
-            vertices.Add(new MeshVertex(p3, face.Normal, bodyColor, new Vector2(0f, 0f)));
-            indices.Add(baseIndex);
-            indices.Add((ushort)(baseIndex + 1));
-            indices.Add((ushort)(baseIndex + 2));
-            indices.Add(baseIndex);
-            indices.Add((ushort)(baseIndex + 2));
-            indices.Add((ushort)(baseIndex + 3));
+            // Rounded-box mapping: points on a cube face grid are pushed onto the surface of the
+            // inner box expanded by the bevel radius (flat interior, cylindrical edges, spherical corners).
+            for (var row = 0; row < gridSize; row++)
+            {
+                var v = -half + (size * row / bevelSegments);
+
+                for (var column = 0; column < gridSize; column++)
+                {
+                    var u = -half + (size * column / bevelSegments);
+                    var point = faceCenter + (face.U * u) + (face.V * v);
+                    var core = new Vector3(
+                        Math.Clamp(point.X, -innerHalf, innerHalf),
+                        Math.Clamp(point.Y, -innerHalf, innerHalf),
+                        Math.Clamp(point.Z, -innerHalf, innerHalf));
+                    var delta = point - core;
+                    Vector3 position;
+                    Vector3 normal;
+
+                    if (delta.LengthSquared() > 1e-12f)
+                    {
+                        normal = Vector3.Normalize(delta);
+                        position = core + (normal * bevelRadius);
+                    }
+                    else
+                    {
+                        normal = face.Normal;
+                        position = point;
+                    }
+
+                    var uv = new Vector2((u + half) / size, 1f - ((v + half) / size));
+                    vertices.Add(new MeshVertex(position, normal, bodyColor, uv));
+                }
+            }
+
+            for (var row = 0; row < bevelSegments; row++)
+            {
+                for (var column = 0; column < bevelSegments; column++)
+                {
+                    var topLeft = (ushort)(baseIndex + (row * gridSize) + column);
+                    var topRight = (ushort)(topLeft + 1);
+                    var bottomLeft = (ushort)(topLeft + gridSize);
+                    var bottomRight = (ushort)(bottomLeft + 1);
+                    indices.Add(topLeft);
+                    indices.Add(topRight);
+                    indices.Add(bottomRight);
+                    indices.Add(topLeft);
+                    indices.Add(bottomRight);
+                    indices.Add(bottomLeft);
+                }
+            }
 
             var pips = GetPipLayouts(face.Pips);
 

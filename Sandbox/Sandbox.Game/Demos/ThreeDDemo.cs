@@ -107,7 +107,7 @@ internal sealed class ThreeDDemo : IDemo
         var label = panel.AddChild(new UILabel
         {
             Font = _fontHandle.Asset,
-            Text = "3D Dice Demo\nProcedural dice mesh (geometric pips) + lit cubes",
+            Text = "3D Dice Demo\nRounded procedural dice (bevel + geometric pips)",
             FontSize = 14f,
             Color = Color.White,
         });

@@ -67,10 +67,12 @@ setters on `IShader`; no new packages/projects; 16-bit indices and built-in cube
    existing contracts). `Mesh.Create(IGraphicsDevice, ReadOnlySpan<MeshVertex>, ReadOnlySpan<ushort>)`
    plus `CreateCube(device, size)` and `CreatePlane(device, width, depth)` (Y-up, outward normals).
    `Mesh.Dispose` releases GPU resources (context-current, idempotent). A procedural
-   `CreateDice(device, size, faceColor?, pipColor?, pipSegments)` generates one mesh with six cube
-   faces (opposite pips summing to 7: +Z=1/-Z=6, +X=2/-X=5, +Y=3/-Y=4) and 21 geometric pip discs
-   (small polygon fans slightly lifted from each face, vertex-colored separately from the body) —
-   fully opaque, no texture/alpha transparency involved.
+   `CreateDice(device, size, faceColor?, pipColor?, pipSegments, edgeBevel, bevelSegments)` generates
+   one mesh with rounded/chamfered cube geometry (rounded-box mapping of per-face grids: flat faces,
+   cylindrical rounded edges and spherical rounded corners with smooth bevel normals), opposite pips
+   summing to 7 (+Z=1/-Z=6, +X=2/-X=5, +Y=3/-Y=4) and 21 geometric pip discs (small polygon fans
+   slightly lifted from the flat faces, vertex-colored separately from the body) — fully opaque, no
+   texture/alpha transparency involved.
 4. **`MeshRenderer : Component`:** `Mesh` (`Mesh?`), optional `Texture` (`ITexture?`, null uses shared
    white texture), `Color` tint (default white), `Visible` (default true). Transform world matrix
    positions/rotates/scales the mesh.
