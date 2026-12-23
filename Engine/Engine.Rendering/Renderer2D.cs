@@ -449,9 +449,12 @@ public sealed class Renderer2D : IDisposable
 
         _sceneSprites.Clear();
         var sequence = 0;
+        var entities = scene.Entities;
 
-        foreach (var entity in scene.Entities)
+        for (var entityIndex = 0; entityIndex < entities.Count; entityIndex++)
         {
+            var entity = entities[entityIndex];
+
             if (entity.IsDestroyed)
             {
                 continue;

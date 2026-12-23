@@ -18,6 +18,8 @@ public sealed class TextLabel : Component
     private float _wrapWidth;
     private float _lineSpacing = 1f;
 
+    internal WorldTextLayoutCache TextCache { get; } = new();
+
     /// <summary>Gets or sets the font face. When <see langword="null"/>, nothing is drawn.</summary>
     public FontFace? Font { get; set; }
 

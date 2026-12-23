@@ -43,6 +43,9 @@ public sealed class TextRenderer : IDisposable
         _logger = logger;
     }
 
+    /// <summary>Gets diagnostics (layout rebuilds vs cache hits) for the last <see cref="DrawWorldLabels"/> call.</summary>
+    public TextRendererStats LastWorldLayoutStats { get; private set; }
+
     /// <summary>Draws all visible <see cref="TextLabel"/> components of <paramref name="scene"/> into the current world pass.</summary>
     /// <param name="renderer">Renderer currently inside a <see cref="Renderer2D.Begin(Camera2D)"/> pass.</param>
     /// <param name="scene">Scene whose labels are drawn.</param>
@@ -54,8 +57,14 @@ public sealed class TextRenderer : IDisposable
         ArgumentNullException.ThrowIfNull(renderer);
         ArgumentNullException.ThrowIfNull(scene);
 
-        foreach (var entity in scene.Entities)
+        var buildCount = 0;
+        var hitCount = 0;
+        var entities = scene.Entities;
+
+        for (var entityIndex = 0; entityIndex < entities.Count; entityIndex++)
         {
+            var entity = entities[entityIndex];
+
             if (entity.IsDestroyed ||
                 !entity.TryGetComponent<TextLabel>(out var label) ||
                 label is null ||
@@ -65,20 +74,31 @@ public sealed class TextRenderer : IDisposable
                 continue;
             }
 
-            var options = new TextLayoutOptions
-            {
-                FontSize = label.FontSize,
-                RasterScale = label.PixelsPerUnit,
-                HorizontalAlignment = label.HorizontalAlignment,
-                VerticalAlignment = label.VerticalAlignment,
-                WordWrap = label.WordWrap,
-                WrapWidth = label.WrapWidth,
-                LineSpacing = label.LineSpacing,
-            };
+            var layout = label.TextCache.GetLayout(
+                label.Font,
+                label.Text,
+                label.FontSize,
+                label.PixelsPerUnit,
+                label.HorizontalAlignment,
+                label.VerticalAlignment,
+                label.WordWrap,
+                label.WrapWidth,
+                label.LineSpacing,
+                out var cacheHit);
 
-            var layout = TextLayoutEngine.Layout(label.Font, label.Text, options);
+            if (cacheHit)
+            {
+                hitCount++;
+            }
+            else
+            {
+                buildCount++;
+            }
+
             DrawWorldLayout(renderer, label.Font, layout, entity.Transform.WorldMatrix, label.Color);
         }
+
+        LastWorldLayoutStats = new TextRendererStats(buildCount, hitCount);
     }
 
     /// <summary>
@@ -102,8 +122,11 @@ public sealed class TextRenderer : IDisposable
         ArgumentNullException.ThrowIfNull(font);
         ArgumentNullException.ThrowIfNull(layout);
 
-        foreach (var glyph in layout.Glyphs)
+        var glyphs = layout.Glyphs;
+
+        for (var glyphIndex = 0; glyphIndex < glyphs.Count; glyphIndex++)
         {
+            var glyph = glyphs[glyphIndex];
             var atlasGlyph = GetGlyph(font, layout.RasterPixelSize, glyph.Codepoint);
 
             if (atlasGlyph is null)
@@ -149,8 +172,11 @@ public sealed class TextRenderer : IDisposable
             throw new ArgumentOutOfRangeException(nameof(screenHeight), screenHeight, "Screen height must be finite and positive.");
         }
 
-        foreach (var glyph in layout.Glyphs)
+        var glyphs = layout.Glyphs;
+
+        for (var glyphIndex = 0; glyphIndex < glyphs.Count; glyphIndex++)
         {
+            var glyph = glyphs[glyphIndex];
             var atlasGlyph = GetGlyph(font, layout.RasterPixelSize, glyph.Codepoint);
 
             if (atlasGlyph is null)

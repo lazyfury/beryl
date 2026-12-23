@@ -272,8 +272,12 @@ public sealed class Renderer3D : IDisposable
 
         try
         {
-            foreach (var entity in scene.Entities)
+            var entities = scene.Entities;
+
+            for (var entityIndex = 0; entityIndex < entities.Count; entityIndex++)
             {
+                var entity = entities[entityIndex];
+
                 if (entity.IsDestroyed ||
                     !entity.TryGetComponent<MeshRenderer>(out var renderer) ||
                     renderer is null ||

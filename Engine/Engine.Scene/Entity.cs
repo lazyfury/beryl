@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+
 namespace Engine.Scene;
 
 /// <summary>
@@ -7,9 +9,11 @@ namespace Engine.Scene;
 public sealed class Entity
 {
     private readonly List<Component> _components = [];
+    private readonly ReadOnlyCollection<Component> _componentsView;
 
     internal Entity(Scene scene, int id, string name)
     {
+        _componentsView = _components.AsReadOnly();
         Scene = scene;
         Id = id;
         Name = name;
@@ -34,7 +38,7 @@ public sealed class Entity
     public bool IsDestroyed { get; internal set; }
 
     /// <summary>Gets all components attached to this entity, including the <see cref="Transform"/>.</summary>
-    public IReadOnlyList<Component> Components => _components;
+    public IReadOnlyList<Component> Components => _componentsView;
 
     /// <summary>Creates and attaches a new component of type <typeparamref name="T"/>.</summary>
     /// <typeparam name="T">The component type; must have a public parameterless constructor.</typeparam>

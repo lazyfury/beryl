@@ -465,11 +465,18 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   detach rollback and `Renderer2D/3D` pass-state `finally` resets; `SandboxApplication.Dispose`
   aggregates disposal errors; removed unused `Engine.Runtime → Engine.Rendering` reference.
   16 new tests (total 340); build 0 warnings; format checks pass; all 8 demo smokes exit 0.
-- Current test totals on macOS dev machine: 340 passed (Core 11, Mathematics 4, Scene 26, Rendering 55,
-  Assets 55, Input 12, Animation 33, Physics 28, Audio 21, Text 20, UI 35, Procedural 21, Models 19),
-  build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`,
-  `atlas`; `--exit-after-frames=60`) exit code 0; visual UI/3D/graybox/model/atlas checks verified via
-  macOS screenshots.
+- P1 follow-up pass (ADR-022): **implemented** — `PhysicsSystem` caches `Rigidbody2D` per body and
+  uses O(1) entity membership; internal `WorldTextLayoutCache` per `TextLabel` +
+  `TextRenderer.LastWorldLayoutStats`; indexed hot-path traversal in renderers/text/animation/scene/
+  physics/demo; `ReadOnlyCollection<T>` views for Scene/Entity/Transform/UI public collections;
+  `Tests/Engine.Architecture.Tests` dependency/package/cycle/solution rules + `.github/workflows/ci.yml`
+  (Release `-warnaserror` build, tests, format checks). 9 new tests (total 349); build 0 warnings;
+  format checks pass; all 8 demo smokes exit 0.
+- Current test totals on macOS dev machine: 349 passed (Core 11, Mathematics 4, Scene 27, Rendering 55,
+  Assets 55, Input 12, Animation 33, Physics 28, Audio 21, Text 21, UI 36, Procedural 21, Models 19,
+  Architecture 6), build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`,
+  `graybox`, `model`, `atlas`; `--exit-after-frames=60`) exit code 0; visual UI/3D/graybox/model/atlas
+  checks verified via macOS screenshots.
 - Current edges: added in 2B `Engine.Rendering → Engine.Scene`; added in 3 `Engine.Platform →
   Engine.Input`, `Engine.Runtime → Engine.Input`, `Sandbox.Game → Engine.Input`. `Engine.Runtime` still
   has no Scene dependency (composition root owns the Scene). Added in 4 `Engine.Assets → Engine.Graphics`;

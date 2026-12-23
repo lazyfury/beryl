@@ -43,8 +43,12 @@ internal sealed class OpenGLVertexArray : IVertexArray
             throw new ArgumentException("At least one vertex attribute is required.", nameof(description));
         }
 
-        foreach (var attribute in layout.Attributes)
+        var attributes = layout.Attributes;
+
+        for (var attributeIndex = 0; attributeIndex < attributes.Count; attributeIndex++)
         {
+            var attribute = attributes[attributeIndex];
+
             if (attribute.Location < 0)
             {
                 throw new ArgumentException($"Vertex attribute location {attribute.Location} must not be negative.", nameof(description));
@@ -81,8 +85,9 @@ internal sealed class OpenGLVertexArray : IVertexArray
             gl.BindVertexArray(handle);
             gl.BindBuffer(BufferTargetARB.ArrayBuffer, vertexBuffer.Handle);
 
-            foreach (var attribute in layout.Attributes)
+            for (var attributeIndex = 0; attributeIndex < attributes.Count; attributeIndex++)
             {
+                var attribute = attributes[attributeIndex];
                 gl.VertexAttribPointer(
                     (uint)attribute.Location,
                     attribute.ComponentCount,

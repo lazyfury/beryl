@@ -56,6 +56,7 @@ This document is the authoritative description of the project reference graph.
 | `Tests/Engine.UI.Tests` | `Engine.Core`, `Engine.Graphics`, `Engine.Input`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Text`, `Engine.UI` | xUnit test tooling |
 | `Tests/Engine.Procedural.Tests` | `Engine.Assets`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Procedural`, `Engine.Rendering`, `Engine.Scene` | xUnit test tooling |
 | `Tests/Engine.Models.Tests` | `Engine.Assets`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Models`, `Engine.Rendering` | xUnit test tooling |
+| `Tests/Engine.Architecture.Tests` | *(none — parses csproj files to enforce the dependency graph)* | xUnit test tooling |
 
 ### 1.2 Edges intentionally NOT present
 
@@ -151,7 +152,9 @@ The bootstrap instructions proposed `Engine.Runtime → Engine.Graphics.OpenGL` 
 dotnet list Beryl.sln reference
 ```
 
-- A CI/dependency check should assert the forbidden edges in section 1.2 are absent.
+- `Tests/Engine.Architecture.Tests` asserts the exact allowed project references/package ownership,
+  no cycles, all projects are in `Beryl.sln`, and composition-root/test boundaries; CI
+  (`.github/workflows/ci.yml`) runs these tests together with Release build/tests and format checks.
 
 ## 6. Phase 1 Contract Notes (Wave 1)
 

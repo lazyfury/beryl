@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Numerics;
 
 namespace Engine.UI;
@@ -14,6 +15,13 @@ public class UIElement
     private Vector2 _offsetMin = Vector2.Zero;
     private Vector2 _offsetMax = Vector2.Zero;
     private readonly List<UIElement> _children = [];
+    private readonly ReadOnlyCollection<UIElement> _childrenView;
+
+    /// <summary>Creates a visible, pointer-blocking UI element with an empty child list.</summary>
+    public UIElement()
+    {
+        _childrenView = _children.AsReadOnly();
+    }
 
     /// <summary>Gets or sets an optional diagnostic name.</summary>
     public string Name { get; set; } = string.Empty;
@@ -106,7 +114,7 @@ public class UIElement
     public UIElement? Parent { get; private set; }
 
     /// <summary>Gets the child elements in draw/hit-test order.</summary>
-    public IReadOnlyList<UIElement> Children => _children;
+    public IReadOnlyList<UIElement> Children => _childrenView;
 
     /// <summary>Gets the resolved screen-space rectangle after layout (valid after a layout resolve).</summary>
     public UIRect ResolvedRect { get; internal set; }

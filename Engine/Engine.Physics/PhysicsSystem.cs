@@ -137,9 +137,11 @@ public sealed class PhysicsSystem : IDisposable
 
         List<Entity>? stale = null;
 
-        foreach (var entity in state.Bodies.Keys)
+        foreach (var pair in state.Bodies)
         {
-            if (entity.IsDestroyed || !entity.HasComponent<Rigidbody2D>() || !ContainsEntity(scene, entity))
+            var entity = pair.Key;
+
+            if (entity.IsDestroyed || !entity.HasComponent<Rigidbody2D>() || !ReferenceEquals(entity.Scene, scene))
             {
                 stale ??= [];
                 stale.Add(entity);
@@ -153,42 +155,39 @@ public sealed class PhysicsSystem : IDisposable
 
         foreach (var entity in stale)
         {
-            state.World.Remove(state.Bodies[entity]);
+            state.World.Remove(state.Bodies[entity].Body);
             state.Bodies.Remove(entity);
         }
     }
 
-    private static bool ContainsEntity(SceneType scene, Entity entity)
+    private static void EnsureBodiesAndSync(SceneType scene, SceneState state)
     {
         var entities = scene.Entities;
 
-        for (var index = 0; index < entities.Count; index++)
+        for (var entityIndex = 0; entityIndex < entities.Count; entityIndex++)
         {
-            if (ReferenceEquals(entities[index], entity))
-            {
-                return true;
-            }
-        }
+            var entity = entities[entityIndex];
 
-        return false;
-    }
-
-    private static void EnsureBodiesAndSync(SceneType scene, SceneState state)
-    {
-        foreach (var entity in scene.Entities)
-        {
             if (!entity.TryGetComponent<Rigidbody2D>(out var rigidbody) || rigidbody is null)
             {
                 continue;
             }
 
-            if (!state.Bodies.TryGetValue(entity, out var body))
+            if (state.Bodies.TryGetValue(entity, out var entry) &&
+                !ReferenceEquals(entry.Rigidbody, rigidbody))
             {
-                body = CreateBody(state, entity, rigidbody);
-                state.Bodies[entity] = body;
+                state.World.Remove(entry.Body);
+                state.Bodies.Remove(entity);
             }
 
-            SyncToBody(entity, rigidbody, body);
+            if (!state.Bodies.TryGetValue(entity, out entry))
+            {
+                var body = CreateBody(state, entity, rigidbody);
+                entry = new BodyState(body, rigidbody);
+                state.Bodies[entity] = entry;
+            }
+
+            SyncToBody(entity, entry.Rigidbody, entry.Body);
         }
     }
 
@@ -200,9 +199,11 @@ public sealed class PhysicsSystem : IDisposable
             GetRotationZ(entity.Transform.LocalRotation),
             ToAether(rigidbody.Type));
 
-        foreach (var component in entity.Components)
+        var components = entity.Components;
+
+        for (var componentIndex = 0; componentIndex < components.Count; componentIndex++)
         {
-            switch (component)
+            switch (components[componentIndex])
             {
                 case BoxCollider2D box:
                     {
@@ -358,24 +359,22 @@ public sealed class PhysicsSystem : IDisposable
 
         foreach (var pair in state.Bodies)
         {
-            if (!pair.Key.TryGetComponent<Rigidbody2D>(out var rigidbody) || rigidbody is null)
-            {
-                continue;
-            }
+            var rigidbody = pair.Value.Rigidbody;
 
             if (rigidbody.Type != BodyType.Dynamic || rigidbody.GravityScale == 0f)
             {
                 continue;
             }
 
-            var mass = pair.Value.Mass;
+            var body = pair.Value.Body;
+            var mass = body.Mass;
 
             if (mass <= 0f)
             {
                 continue;
             }
 
-            pair.Value.ApplyForce(ToAether(_gravity * (mass * rigidbody.GravityScale)));
+            body.ApplyForce(ToAether(_gravity * (mass * rigidbody.GravityScale)));
         }
     }
 
@@ -384,18 +383,15 @@ public sealed class PhysicsSystem : IDisposable
         foreach (var pair in state.Bodies)
         {
             var entity = pair.Key;
-            var body = pair.Value;
-
-            if (!entity.TryGetComponent<Rigidbody2D>(out var rigidbody) || rigidbody is null)
-            {
-                continue;
-            }
+            var entry = pair.Value;
+            var rigidbody = entry.Rigidbody;
 
             if (rigidbody.Type == BodyType.Static)
             {
                 continue;
             }
 
+            var body = entry.Body;
             var localPosition = entity.Transform.LocalPosition;
             var bodyPosition = body.Position;
 
@@ -445,6 +441,8 @@ public sealed class PhysicsSystem : IDisposable
         return angle;
     }
 
+    private readonly record struct BodyState(AetherBody Body, Rigidbody2D Rigidbody);
+
     private sealed class SceneState
     {
         public SceneState()
@@ -456,7 +454,7 @@ public sealed class PhysicsSystem : IDisposable
 
         public AetherWorld World { get; } = new();
 
-        public Dictionary<Entity, AetherBody> Bodies { get; } = [];
+        public Dictionary<Entity, BodyState> Bodies { get; } = [];
 
         public List<PhysicsContact> BegunContacts { get; } = [];
 

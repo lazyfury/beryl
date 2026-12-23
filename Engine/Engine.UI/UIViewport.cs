@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Numerics;
 
 namespace Engine.UI;
@@ -16,8 +17,15 @@ public sealed class UIViewport
     private Vector2 _offsetMin = Vector2.Zero;
     private Vector2 _offsetMax = Vector2.Zero;
     private readonly List<UIElement> _elements = [];
+    private readonly ReadOnlyCollection<UIElement> _elementsView;
     private Vector2 _resolvedScreenSize;
     private bool _layoutDirty = true;
+
+    /// <summary>Creates a visible full-screen viewport with an empty element list.</summary>
+    public UIViewport()
+    {
+        _elementsView = _elements.AsReadOnly();
+    }
 
     /// <summary>Gets or sets an optional diagnostic name.</summary>
     public string Name { get; set; } = string.Empty;
@@ -104,7 +112,7 @@ public sealed class UIViewport
     public bool Visible { get; set; } = true;
 
     /// <summary>Gets the root elements in draw/hit-test order.</summary>
-    public IReadOnlyList<UIElement> Elements => _elements;
+    public IReadOnlyList<UIElement> Elements => _elementsView;
 
     /// <summary>Gets the last resolved screen rectangle (valid after layout resolve).</summary>
     public UIRect Rect { get; private set; }

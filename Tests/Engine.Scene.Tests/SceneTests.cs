@@ -133,6 +133,21 @@ public class SceneTests
     }
 
     [Fact]
+    public void Collections_AreReadOnlyViews()
+    {
+        var scene = new Scene();
+        var parent = scene.CreateEntity("Parent");
+        var child = scene.CreateEntity("Child");
+        child.Transform.SetParent(parent.Transform);
+
+        Assert.Throws<NotSupportedException>(() => ((IList<Entity>)scene.Entities).Add(child));
+        Assert.Throws<NotSupportedException>(() => ((IList<Component>)parent.Components).Add(child.Transform));
+        Assert.Throws<NotSupportedException>(() => ((IList<Transform>)parent.Transform.Children).Add(child.Transform));
+        Assert.Equal(1, parent.Transform.ChildCount);
+        Assert.Equal(2, scene.EntityCount);
+    }
+
+    [Fact]
     public void AddComponent_AttachHookThrows_RollsBackAttachment()
     {
         var scene = new Scene();

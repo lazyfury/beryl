@@ -27,8 +27,12 @@ public sealed class SpriteAnimationSystem
     {
         ArgumentNullException.ThrowIfNull(scene);
 
-        foreach (var entity in scene.Entities)
+        var entities = scene.Entities;
+
+        for (var entityIndex = 0; entityIndex < entities.Count; entityIndex++)
         {
+            var entity = entities[entityIndex];
+
             if (entity.IsDestroyed)
             {
                 continue;

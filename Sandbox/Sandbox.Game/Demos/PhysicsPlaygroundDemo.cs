@@ -252,9 +252,12 @@ internal sealed class PhysicsPlaygroundDemo : IDemo
     private void DespawnFallenBodies()
     {
         List<Entity>? fallen = null;
+        var entities = Scene.Entities;
 
-        foreach (var entity in Scene.Entities)
+        for (var entityIndex = 0; entityIndex < entities.Count; entityIndex++)
         {
+            var entity = entities[entityIndex];
+
             if (entity.TryGetComponent<Rigidbody2D>(out var body) &&
                 body is not null &&
                 body.Type == BodyType.Dynamic &&

@@ -180,6 +180,19 @@ public class UILayoutTests
     }
 
     [Fact]
+    public void Collections_AreReadOnlyViews()
+    {
+        var viewport = new UIViewport();
+        var parent = viewport.Add(new UIPanel());
+        var child = parent.AddChild(new UIPanel());
+
+        Assert.Throws<NotSupportedException>(() => ((IList<UIElement>)viewport.Elements).Add(child));
+        Assert.Throws<NotSupportedException>(() => ((IList<UIElement>)parent.Children).Add(child));
+        Assert.Single(viewport.Elements);
+        Assert.Single(parent.Children);
+    }
+
+    [Fact]
     public void Viewport_ResolveLayout_RecalculatesAfterLayoutChanges()
     {
         var viewport = new UIViewport

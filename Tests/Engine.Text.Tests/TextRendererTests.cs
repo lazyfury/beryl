@@ -98,6 +98,64 @@ public class TextRendererTests
     }
 
     [Fact]
+    public void DrawWorldLabels_CachesLayoutsAndInvalidatesOnChanges()
+    {
+        var device = new FakeGraphicsDevice();
+        using var renderer = new Renderer2D(device, new FakeLogger());
+        using var font = TrueTypeFontLoader.LoadFromMemory(File.ReadAllBytes(FontPath));
+        using var textRenderer = new TextRenderer(device, new FakeLogger());
+        var scene = new SceneType("labels");
+        var entity = scene.CreateEntity("Label");
+        var label = entity.AddComponent<TextLabel>();
+        label.Font = font;
+        label.Text = "Go";
+        label.FontSize = 1f;
+        var camera = new Camera2D();
+
+        void Draw()
+        {
+            renderer.Begin(camera);
+            textRenderer.DrawWorldLabels(renderer, scene);
+            renderer.End();
+        }
+
+        Draw();
+        Assert.Equal(new TextRendererStats(1, 0), textRenderer.LastWorldLayoutStats);
+
+        Draw();
+        Assert.Equal(new TextRendererStats(0, 1), textRenderer.LastWorldLayoutStats);
+
+        // Non-layout property change keeps the cached layout.
+        label.Color = Color.FromBytes(255, 200, 100);
+        Draw();
+        Assert.Equal(new TextRendererStats(0, 1), textRenderer.LastWorldLayoutStats);
+
+        label.Text = "Go!";
+        Draw();
+        Assert.Equal(new TextRendererStats(1, 0), textRenderer.LastWorldLayoutStats);
+
+        label.FontSize = 2f;
+        Draw();
+        Assert.Equal(new TextRendererStats(1, 0), textRenderer.LastWorldLayoutStats);
+
+        label.PixelsPerUnit = 32f;
+        Draw();
+        Assert.Equal(new TextRendererStats(1, 0), textRenderer.LastWorldLayoutStats);
+
+        label.HorizontalAlignment = TextHorizontalAlignment.Center;
+        Draw();
+        Assert.Equal(new TextRendererStats(1, 0), textRenderer.LastWorldLayoutStats);
+
+        label.WordWrap = true;
+        label.WrapWidth = 4f;
+        Draw();
+        Assert.Equal(new TextRendererStats(1, 0), textRenderer.LastWorldLayoutStats);
+
+        Draw();
+        Assert.Equal(new TextRendererStats(0, 1), textRenderer.LastWorldLayoutStats);
+    }
+
+    [Fact]
     public void Dispose_ReleasesAtlasTextures_AndRejectsFurtherDraws()
     {
         var device = new FakeGraphicsDevice();

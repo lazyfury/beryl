@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Numerics;
 
 namespace Engine.Scene;
@@ -10,16 +11,23 @@ namespace Engine.Scene;
 public sealed class Transform : Component
 {
     private readonly List<Transform> _children = [];
+    private readonly ReadOnlyCollection<Transform> _childrenView;
     private Transform? _parent;
     private Vector3 _localPosition = Vector3.Zero;
     private Quaternion _localRotation = Quaternion.Identity;
     private Vector3 _localScale = Vector3.One;
 
+    /// <summary>Creates a root transform with identity local transform and no children.</summary>
+    public Transform()
+    {
+        _childrenView = _children.AsReadOnly();
+    }
+
     /// <summary>Gets the parent transform, or <see langword="null"/> for a root transform.</summary>
     public Transform? Parent => _parent;
 
     /// <summary>Gets the child transforms of this transform.</summary>
-    public IReadOnlyList<Transform> Children => _children;
+    public IReadOnlyList<Transform> Children => _childrenView;
 
     /// <summary>Gets whether this transform has no parent.</summary>
     public bool IsRoot => _parent is null;

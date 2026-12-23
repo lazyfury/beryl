@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+
 namespace Engine.Scene;
 
 /// <summary>
@@ -7,6 +9,7 @@ namespace Engine.Scene;
 public sealed class Scene
 {
     private readonly List<Entity> _entities = [];
+    private readonly ReadOnlyCollection<Entity> _entitiesView;
     private int _nextEntityId = 1;
 
     /// <summary>Creates an empty scene.</summary>
@@ -15,6 +18,7 @@ public sealed class Scene
     public Scene(string name = "Scene")
     {
         ArgumentNullException.ThrowIfNull(name);
+        _entitiesView = _entities.AsReadOnly();
         Name = name;
     }
 
@@ -22,7 +26,7 @@ public sealed class Scene
     public string Name { get; set; }
 
     /// <summary>Gets the live entities owned by this scene in creation order.</summary>
-    public IReadOnlyList<Entity> Entities => _entities;
+    public IReadOnlyList<Entity> Entities => _entitiesView;
 
     /// <summary>Gets the number of live entities in this scene.</summary>
     public int EntityCount => _entities.Count;
@@ -64,10 +68,12 @@ public sealed class Scene
         }
 
         // Destroy descendants first so hierarchy links disappear bottom-up.
+        var childTransforms = entity.Transform.Children;
         var children = new List<Entity>(entity.Transform.ChildCount);
-        foreach (var childTransform in entity.Transform.Children)
+
+        for (var index = 0; index < childTransforms.Count; index++)
         {
-            if (childTransform.Entity is { IsDestroyed: false } childEntity)
+            if (childTransforms[index].Entity is { IsDestroyed: false } childEntity)
             {
                 children.Add(childEntity);
             }

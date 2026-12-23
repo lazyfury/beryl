@@ -205,8 +205,10 @@ post/lighting, scene serialization) remains planned. Phase 15 (**UI images/9-sli
 incremental per ADR-020) is implemented and awaiting owner acceptance: Steps 1–4 (`UIImage`,
 textured `UIButton` states, `UINineSliceImage` 9-slice widget, layout dirty caching, allocation-free
 UI traversal, `UIStats`, per-widget text layout cache, `--demo=ui` image/9-slice/UIStats showcase with
-periodic stats log; 340 tests, build 0 warnings, all 8 demo smokes exit 0, visual UI check verified).
+periodic stats log; 349 tests, build 0 warnings, all 8 demo smokes exit 0, visual UI check verified).
 Hardening pass ADR-021 adds shared asset resource limits, path/symlink containment, GL binding restore
 and texture/scissor validation, component/pass exception safety and removal of the unused
-`Engine.Runtime → Engine.Rendering` reference.
+`Engine.Runtime → Engine.Rendering` reference. P1 follow-up ADR-022 adds physics/body and world-text
+layout caches, indexed hot-path traversal, read-only public collection views, architecture dependency
+tests and a GitHub Actions CI workflow.
 See `README.md` for the roadmap.
