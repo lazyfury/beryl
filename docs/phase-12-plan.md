@@ -1,12 +1,14 @@
 # Phase 12 Plan — Procedural Prototype & Graybox Asset Library
 
+**Status: Implemented** — automated tests, all six demo smoke runs and visual graybox screenshot
+verified; owner acceptance pending.
+
 Phase 12 follows Phase 11 (3D rendering foundation, accepted). It adds a reusable procedural asset
 library for rapid prototyping and grayboxing: generated 2D texture patterns, generated 3D meshes
 (primitives/modular graybox pieces), and 2D quad-based prototype material helpers using them.
 
 Rules from [`AGENTS.md`](../AGENTS.md) and ADRs 001–016 apply unchanged. Decisions are recorded in
-[ADR-017](architecture/decisions/ADR-017-procedural-assets.md) (Proposed — owner approval required
-before implementation).
+[ADR-017](architecture/decisions/ADR-017-procedural-assets.md) (Accepted — owner approved, implemented).
 
 ## 1. Goals & Scope
 
@@ -114,12 +116,12 @@ See [ADR-017](architecture/decisions/ADR-017-procedural-assets.md). Summary:
 
 | Wave | Work package | Key deliverables | Status |
 | --- | --- | --- | --- |
-| 1 | Architecture/contracts | Finalize/approve ADR-017; create `Engine.Procedural` project/contracts; update dependency/docs | Proposed |
-| 2 | CPU textures + palette | Implement `ProceduralTextureKind`/options/palette, deterministic `ImageData` generators (solid/checker/grid/UV grid/noise/gradient/markers) + tests | Proposed |
-| 3 | GPU textures + meshes | `CreateTexture` helper; `PrototypeMeshKind`/options + `PrototypeMeshes.Create`/MeshBuilder (ramp/stairs/pillar/wall/doorway/sphere/cylinder), tests | Proposed |
-| 4 | 2D prototype helpers | `Prototype2D` quad/SpriteRenderer helpers using generated textures/regions + tests | Proposed |
-| 5 | Sandbox `--demo=graybox` + catalog | 2D prototype quads + 3D graybox modular level + HUD; `docs/procedural-assets.md` catalog/usage | Proposed |
-| 6 | QA/docs | Build 0 warnings, full tests, dependency audit, smoke runs, visual screenshot, docs status | Proposed |
+| 1 | Architecture/contracts | Finalize/approve ADR-017; create `Engine.Procedural` project/contracts; update dependency/docs | Done |
+| 2 | CPU textures + palette | Implement `ProceduralTextureKind`/options/palette, deterministic `ImageData` generators (solid/checker/grid/UV grid/noise/gradient/markers) + tests | Done |
+| 3 | GPU textures + meshes | `CreateTexture` helper; `PrototypeMeshKind`/options + `PrototypeMeshes.Create`/MeshBuilder (ramp/stairs/pillar/wall/doorway/sphere/cylinder), tests | Done |
+| 4 | 2D prototype helpers | `Prototype2D` quad/SpriteRenderer helpers using generated textures/regions + tests | Done |
+| 5 | Sandbox `--demo=graybox` + catalog | 2D prototype quads + 3D graybox modular level + HUD; `docs/procedural-assets.md` catalog/usage | Done |
+| 6 | QA/docs | Build 0 warnings, full tests, dependency audit, smoke runs, visual screenshot, docs status | Done |
 
 ## 4. Acceptance Criteria
 
@@ -147,7 +149,41 @@ Manual (macOS first, Windows/Linux when available):
   (textured ground, ramp/stairs/pillars/wall/doorway/sphere/cylinder) with lighting/depth occlusion;
   UI HUD readable; existing demos render unchanged.
 
-## 5. Risks and Notes
+## 5. Delivered (Phase 12)
+
+- `Engine.Procedural` (`Engine/Engine.Procedural/Textures`, `Meshes`, `Prototypes`):
+  - `ProceduralTextureKind`/`ProceduralTextureOptions`/`ProceduralTextures.CreateImage` and
+    `CreateTexture`: SolidColor, Checker, Grid, UvGrid, seeded Noise, Gradient, MarkerCrosshair/Arrow/
+    Circle/Box (RGBA8; deterministic; validated).
+  - `PrototypeMeshKind`/`PrototypeMeshOptions`/`PrototypeMeshes.Create`: Cube, Plane, Ramp, Stairs,
+    Pillar, Wall, Doorway, Sphere, Cylinder; internal MeshBuilder with 16-bit limits, outward normals,
+    UVs, vertex colors; existing `Mesh.Create*` untouched.
+  - `PrototypePalette` colors/defaults; `Prototype2D.CreateQuad`/`CreateGeneratedQuad` helpers for
+    2D prototype quads via `SpriteRenderer`/`TextureRegion`.
+- `Sandbox.Game`: `--demo=graybox` (2D prototype quads strip + 3D graybox modular level with generated
+  UvGrid ground/checker sphere textures + UI HUD); existing demos unchanged.
+- `docs/procedural-assets.md` catalog/usage; tests `Tests/Engine.Procedural.Tests` (19 tests).
+- No new packages or file export pipeline; runtime-only generation per approved plan.
+
+## 6. Verification
+
+Automated (macOS, .NET SDK 10.0.405):
+
+- `dotnet build`: 0 warnings, 0 errors.
+- `dotnet test`: 267 passed, 0 failed (Core 11, Mathematics 4, Scene 24, Rendering 40, Assets 39,
+  Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18, Procedural 19).
+- Sandbox smoke runs `--exit-after-frames=60` for all six demos (`showcase`, `physics`, `stress`,
+  `ui`, `3d`, `graybox`): all exit 0; `graybox` logs 14 entities, 7 procedural textures, 9 procedural
+  meshes and ordered teardown.
+- Visual check (macOS window screenshot of `--demo=graybox`): 2D grid/checker/solid/circle/arrow
+  prototype quads, 3D UvGrid ground plane, ramp, stairs, pillars, wall, doorway, checker-textured
+  sphere, cylinder, depth/lighting and UI HUD all render; demo quad strip positioned in lower-left.
+- Dependency audit: `Engine.Procedural` references only Assets/Graphics/Mathematics/Rendering/Scene;
+  no backends/packages in public APIs; graph acyclic.
+
+Manual checks pending: owner acceptance of `--demo=graybox`; Windows/Linux runtime remains unverified.
+
+## 7. Risks and Notes
 
 - **Runtime vs file assets:** generated assets live only in memory; no persistence/import/export.
   If generated PNG/OBJ files are required, the optional `Tools/ProceduralAssetGen` needs a PNG encoder
@@ -166,7 +202,7 @@ Manual (macOS first, Windows/Linux when available):
 - **Lighting/3D dependencies:** generated textures/meshes reuse Renderer3D/material conventions (UVs,
   vertex colors); no new rendering features or shader changes in this phase.
 
-## 6. Open Decisions for Owner Confirmation
+## 8. Open Decisions for Owner Confirmation
 
 1. Approve new module **`Engine.Procedural`** at `Engine/Engine.Procedural/` (runtime library) with
    edges `Assets/Graphics/Mathematics/Rendering/Scene` (or drop `Scene` and put 2D quad helper in
@@ -178,7 +214,7 @@ Manual (macOS first, Windows/Linux when available):
    helpers) and demo `--demo=graybox`.
 4. Confirm no changes to existing `Mesh.CreateCube/Plane/Dice` APIs (new generators live alongside).
 
-## 7. Change Control
+## 9. Change Control
 
 - New project `Engine.Procedural` and reference edges require owner approval of ADR-017 before
   implementation; no new third-party packages in this phase.

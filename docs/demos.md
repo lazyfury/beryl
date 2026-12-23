@@ -27,6 +27,7 @@ engine runtime/window/input/asset/audio stack and exit with code 0 on smoke runs
 | `stress` | Rendering/animation throughput: 2500 moving colored quads + 300 spritesheet-animated sprites (2800 entities, two texture batches); logs average frame time every 30 frames | WASD/arrows pan camera, mouse wheel zoom, Escape quit |
 | `ui` | Text/UI demo: world-space labels (plain, rotating, scaled — affected by camera/transform) + three screen-relative anchored viewports (top-left HUD, clipped top-right stats panel with buttons, bottom-center panel); shared text atlas pipeline | Click UI buttons (`Increment Counter`, `Play Tone`, `Toggle World Label`), WASD/arrows pan, wheel zoom, Escape quit |
 | `3d` | 3D rendering foundation demo: perspective `Camera3D`, depth-tested ground plane, procedural rotating rounded red die with white geometric pips (`Mesh.CreateDice`, rounded-box bevel edges/corners), two colored spinning cubes with directional+ambient lighting, plus UI HUD overlay | Escape quit |
+| `graybox` | Procedural prototype/graybox demo: 2D prototype quads (grid/checker/solid/circle/arrow) in lower-left + 3D graybox modular level (UvGrid ground, ramp, stairs, pillars, wall, doorway, checker sphere, cylinder) from `Engine.Procedural` + UI HUD | Escape quit |
 
 ## Capability Evaluation Results (macOS, Apple M4, .NET 10)
 

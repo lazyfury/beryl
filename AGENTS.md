@@ -393,10 +393,16 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   window requests 24-bit depth), `IShader.SetUniform(string,float/Vector3)`, Renderer2D depth-disable;
   Sandbox `IDemo.OnRender3D` + `--demo=3d` (procedural dice demo); 12 new rendering tests (Rendering
   40); ADR-016 accepted.
-- Current test totals on macOS dev machine: 248 passed (Core 11, Mathematics 4, Scene 24, Rendering 40,
-  Assets 39, Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18), build 0 warnings; Sandbox
-  smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`; `--exit-after-frames=60`) exit code 0; visual
-  UI and 3D/dice checks verified via macOS window screenshots.
+- Phase 12 (procedural prototype/graybox assets): **implemented, owner acceptance pending** — new
+  `Engine.Procedural` (`Textures/ProceduralTextures`: solid/checker/grid/uv grid/noise/gradient/2D
+  markers; `Meshes/PrototypeMeshes`: cube/plane/ramp/stairs/pillar/wall/doorway/sphere/cylinder;
+  `Prototypes/PrototypePalette`, `Prototype2D` quad helpers); runtime-only generation, no packages;
+  Sandbox `--demo=graybox` (2D prototype quads + 3D graybox level + UI HUD); 19 new tests
+  (`Tests/Engine.Procedural.Tests`); ADR-017 accepted; `docs/procedural-assets.md` catalog.
+- Current test totals on macOS dev machine: 267 passed (Core 11, Mathematics 4, Scene 24, Rendering 40,
+  Assets 39, Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18, Procedural 19), build 0
+  warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`;
+  `--exit-after-frames=60`) exit code 0; visual UI/3D/graybox checks verified via macOS screenshots.
 - Current edges: added in 2B `Engine.Rendering → Engine.Scene`; added in 3 `Engine.Platform →
   Engine.Input`, `Engine.Runtime → Engine.Input`, `Sandbox.Game → Engine.Input`. `Engine.Runtime` still
   has no Scene dependency (composition root owns the Scene). Added in 4 `Engine.Assets → Engine.Graphics`;
@@ -427,12 +433,9 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   (`BeginScreen`, scissor, `ITexture.UpdateRegion`).
 - Phase 11 (3D rendering foundation): **accepted** — see `docs/phase-11-plan.md` and ADR-016; no new
   projects/packages/edges; includes procedural `Mesh.CreateDice` and `--demo=3d` dice demo.
-- Phase 12 (procedural prototype/graybox asset library): **proposed** in `docs/phase-12-plan.md` and
-  ADR-017 — new `Engine.Procedural` module (CPU/GPU generated 2D textures/patterns, 3D graybox meshes
-  ramp/stairs/pillar/wall/doorway/sphere/cylinder, palette + 2D quad helpers), `Sandbox --demo=graybox`,
-  new `Tests/Engine.Procedural.Tests`; runtime-only generation, no new packages/file formats; edges
-  `Engine.Procedural → Assets, Graphics, Mathematics, Rendering, Scene` and `Sandbox.Game →
-  Engine.Procedural`; pending owner approval.
+- Phase 12 (procedural prototype/graybox asset library): **implemented, owner acceptance pending** —
+  endpoints as above; `Engine.Procedural` edges `Assets, Graphics, Mathematics, Rendering, Scene`;
+  `Sandbox.Game → Engine.Procedural`; no new packages/file pipeline.
 - Phase 8 asset-database/UUID proposal remains deferred (`docs/phase-8-plan.md`, ADR-012).
 
 ---

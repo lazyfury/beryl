@@ -2,7 +2,7 @@
 
 A modular, desktop, 2D-first custom game engine written in C# on .NET 10, built on Silk.NET with an OpenGL 3.3 Core Profile backend.
 
-> **Status — Phase 11 accepted.** Milestone 1 and Phases 2–11 are accepted; Phase 8 asset-database/UUID proposal remains deferred. Phase 11 adds the 3D rendering foundation (`Camera3D`, `Mesh`/`MeshVertex` incl. procedural `CreateDice`, `MeshRenderer`, `Renderer3D`, depth testing/clear, shader float/Vector3 uniforms, `--demo=3d` with rotating dice): build 0 warnings, 248 unit tests pass, all five Sandbox demo smoke runs exit 0, 3D/dice visual check verified. See [`docs/phase-11-plan.md`](docs/phase-11-plan.md), [`docs/phase-10-plan.md`](docs/phase-10-plan.md), [`docs/demos.md`](docs/demos.md).
+> **Status — Phase 12 implemented (owner acceptance pending).** Milestone 1 and Phases 2–11 are accepted; Phase 8 asset-database/UUID proposal remains deferred. Phase 12 adds `Engine.Procedural` (deterministic 2D textures/patterns, 3D graybox meshes, palette + 2D quad helpers) and `--demo=graybox`: build 0 warnings, 267 unit tests pass, all six Sandbox demo smoke runs exit 0, graybox visual check verified. See [`docs/phase-12-plan.md`](docs/phase-12-plan.md), [`docs/procedural-assets.md`](docs/procedural-assets.md), [`docs/demos.md`](docs/demos.md).
 
 ## Goals
 
@@ -118,7 +118,8 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 - [`docs/phase-9-plan.md`](docs/phase-9-plan.md) — Phase 9 plan: demo feedback iteration (contact events, screen-space helpers, render stats) (accepted).
 - [`docs/phase-10-plan.md`](docs/phase-10-plan.md) — Phase 10 plan: text rendering, world-space labels, and UI system with screen-relative viewports (accepted).
 - [`docs/phase-11-plan.md`](docs/phase-11-plan.md) — Phase 11 plan: 3D rendering foundation (accepted).
-- [`docs/phase-12-plan.md`](docs/phase-12-plan.md) — Phase 12 plan: procedural prototype/graybox asset library (proposed).
+- [`docs/phase-12-plan.md`](docs/phase-12-plan.md) — Phase 12 plan: procedural prototype/graybox asset library (implemented; owner acceptance pending).
+- [`docs/procedural-assets.md`](docs/procedural-assets.md) — procedural texture/mesh/2D helper catalog and usage.
 - [`docs/learning/phase-1-concepts.md`](docs/learning/phase-1-concepts.md) — knowledge/concepts needed for Phase 1.
 - [`AGENTS.md`](AGENTS.md) — rules for contributors and AI agents.
 
@@ -138,7 +139,7 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 | 9 | Demo feedback iteration: physics contact events, camera screen-space helpers, renderer stats | Accepted (`docs/phase-9-plan.md`, ADR-013) |
 | 10 | Text/font pipeline + world-space labels (`Engine.Text`) and UI system with screen-relative viewports (`Engine.UI`) | Accepted (`docs/phase-10-plan.md`, ADR-014/ADR-015) |
 | 11 | 3D rendering foundation: perspective camera, meshes, depth buffer, lit material, `--demo=3d` + procedural dice | Accepted (`docs/phase-11-plan.md`, ADR-016) |
-| 12 | Procedural prototype/graybox assets: generated 2D textures, 3D graybox meshes, 2D quad helpers, `--demo=graybox` | Plan proposed (`docs/phase-12-plan.md`, ADR-017); approval pending |
+| 12 | Procedural prototype/graybox assets: generated 2D textures, 3D graybox meshes, 2D quad helpers, `--demo=graybox` | Implemented (`docs/phase-12-plan.md`, ADR-017); automated checks + visual graybox check verified, owner acceptance pending |
 | 13+ | Remaining gaps: scene serialization, audio pooling, input/platform polish, model import/advanced 3D | Planned |
 
 Milestone 1 is accepted only when the Sandbox builds, opens a window with an OpenGL 3.3 Core context, renders a configurable clear color through a controlled game loop, and shuts down deterministically.

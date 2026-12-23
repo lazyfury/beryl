@@ -40,7 +40,8 @@ This document is the authoritative description of the project reference graph.
 | `Engine.Audio.OpenAL` | `Engine.Audio` | `Silk.NET.OpenAL` |
 | `Engine.Text` | `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | `StbTrueTypeSharp` |
 | `Engine.UI` | `Engine.Core`, `Engine.Graphics`, `Engine.Input`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Text` | — |
-| `Sandbox.Game` | `Engine.Animation`, `Engine.Assets`, `Engine.Audio`, `Engine.Audio.OpenAL`, `Engine.Core`, `Engine.Graphics`, `Engine.Graphics.OpenGL`, `Engine.Input`, `Engine.Physics`, `Engine.Platform`, `Engine.Rendering`, `Engine.Runtime`, `Engine.Scene`, `Engine.Text`, `Engine.UI` | — |
+| `Engine.Procedural` | `Engine.Assets`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | — |
+| `Sandbox.Game` | `Engine.Animation`, `Engine.Assets`, `Engine.Audio`, `Engine.Audio.OpenAL`, `Engine.Core`, `Engine.Graphics`, `Engine.Graphics.OpenGL`, `Engine.Input`, `Engine.Physics`, `Engine.Platform`, `Engine.Procedural`, `Engine.Rendering`, `Engine.Runtime`, `Engine.Scene`, `Engine.Text`, `Engine.UI` | — |
 | `Tests/Engine.Core.Tests` | `Engine.Core` | xUnit test tooling |
 | `Tests/Engine.Mathematics.Tests` | `Engine.Mathematics` | xUnit test tooling |
 | `Tests/Engine.Scene.Tests` | `Engine.Scene` | xUnit test tooling |
@@ -52,6 +53,7 @@ This document is the authoritative description of the project reference graph.
 | `Tests/Engine.Audio.Tests` | `Engine.Assets`, `Engine.Audio` | xUnit test tooling |
 | `Tests/Engine.Text.Tests` | `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene`, `Engine.Text` | xUnit test tooling |
 | `Tests/Engine.UI.Tests` | `Engine.Core`, `Engine.Graphics`, `Engine.Input`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Text`, `Engine.UI` | xUnit test tooling |
+| `Tests/Engine.Procedural.Tests` | `Engine.Assets`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Procedural`, `Engine.Rendering`, `Engine.Scene` | xUnit test tooling |
 
 ### 1.2 Edges intentionally NOT present
 
@@ -71,6 +73,7 @@ This document is the authoritative description of the project reference graph.
 | `Engine.UI` → `Engine.Scene` / OpenGL / Silk / Platform | UI is retained screen-space; world labels live in `Engine.Text` (Scene components). |
 | `Engine.Text` / `Engine.UI` → OpenGL / Silk.NET / Platform | Text/UI contracts stay backend-agnostic; StbTrueTypeSharp stays internal to `Engine.Text`. |
 | `Engine.Rendering` → `Engine.Text` / `Engine.UI` | Rendering stays text/UI-free; only additive `BeginScreen`/stats APIs are used by upper layers. |
+| `Engine.Procedural` → backends / Silk / Platform / Core / Input | Procedural generators stay CPU/asset-contract only and use existing `Mesh`/`ImageData`/`SpriteRenderer` types. |
 | `Sandbox.Game` → `Silk.NET.OpenGL` *(directly)* | Game code must not call OpenGL; it only wires backend types. |
 | any → `Sandbox.Game`, `Tests/*` | Leaves of the graph. |
 
@@ -100,6 +103,9 @@ Added only when the corresponding project is created in its milestone:
 | `Engine.Audio.OpenAL` as separate project | Phase 7 — **added** | OpenAL implementation wrapping `Silk.NET.OpenAL 2.23.0` |
 | `Engine.Audio.OpenAL → Engine.Audio` | Phase 7 — **added** | Implements audio contracts; package only here |
 | `Sandbox.Game` → `Engine.Audio`, `Engine.Audio.OpenAL` | Phase 7 — **added** | Composition root wires device/loader; demo plays tone on Space |
+| `Engine.Procedural` as separate project | Phase 12 — **added** | Deterministic procedural textures/meshes/palette/2D quad helpers (ADR-017) |
+| `Engine.Procedural` → `Engine.Assets`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | Phase 12 — **added** | ImageData/TextureAsset, IGraphicsDevice, Color, Mesh/SpriteRenderer, Scene quad helper |
+| `Sandbox.Game` → `Engine.Procedural` | Phase 12 — **added** | `--demo=graybox` procedural prototype/graybox demo |
 | `Engine.Text` as separate project | Phase 10 — **added** | Font assets, text layout, glyph atlas/text renderer, world-space `TextLabel` (ADR-014) |
 | `Engine.Text` → `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | Phase 10 — **added** | Font loader, atlas rendering via Renderer2D, world label component |
 | `Engine.UI` as separate project | Phase 10 — **added** | Retained UI tree, screen-relative viewports, panels/labels/buttons, input (ADR-015) |
@@ -192,12 +198,13 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
 - Asset identity is `(Type, AssetPath)`; no global UUIDs were added (editor GUIDs deferred to the
   serialization/editor phase per ADR-008).
 
-### Phase 12 proposal (procedural prototype/graybox assets)
+### Phase 12 note (procedural prototype/graybox assets)
 
-- Proposed new `Engine.Procedural` module at `Engine/Engine.Procedural` with edges to `Engine.Assets`,
+- Created `Engine.Procedural` at `Engine/Engine.Procedural` with edges to `Engine.Assets`,
   `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene`; `Sandbox.Game →
-  Engine.Procedural`; new `Tests/Engine.Procedural.Tests`. No new packages/backends/file pipeline;
-  optional offline exporter deferred (ADR-017 / `docs/phase-12-plan.md`, owner approval pending).
+  Engine.Procedural`; new `Tests/Engine.Procedural.Tests`; ADR-017 accepted and implemented.
+- No new packages/backends/file pipeline; runtime-only generation (offline exporter deferred);
+  `docs/procedural-assets.md` catalog; no existing APIs changed.
 
 ### Phase 11 note (3D rendering foundation)
 

@@ -19,6 +19,7 @@
     <ProjectReference Include="..\..\Engine\Engine.Input\Engine.Input.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Physics\Engine.Physics.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Platform\Engine.Platform.csproj" />
+    <ProjectReference Include="..\..\Engine\Engine.Procedural\Engine.Procedural.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Rendering\Engine.Rendering.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Text\Engine.Text.csproj" />
     <ProjectReference Include="..\..\Engine\Engine.Runtime\Engine.Runtime.csproj" />

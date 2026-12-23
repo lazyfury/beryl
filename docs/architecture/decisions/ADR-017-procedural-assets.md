@@ -1,8 +1,8 @@
 # ADR-017: Procedural Prototype and Graybox Asset Library
 
-- **Status:** Proposed
+- **Status:** Accepted (implemented in Phase 12)
 - **Date:** 2026-12-23
-- **Owner approval:** Pending
+- **Owner approval:** Approved
 
 ## Context
 
