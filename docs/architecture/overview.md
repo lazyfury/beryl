@@ -202,6 +202,6 @@ acceptance is pending. Phase 14 (**2D rendering optimization**, incremental per 
 `--demo=atlas` comparison (307 tests, build 0 warnings, all 8 demo smokes exit 0, visual atlas check
 verified). The recorded 2D backlog (Tilemap, UI image/9-slice, Camera2D feel, particles, 2D
 post/lighting, scene serialization) remains planned. Phase 15 (**UI images/9-slice/optimization**,
-incremental per ADR-020) is in progress: Step 1 (`UIImage`, textured `UIButton` states) implemented
-and awaiting owner confirmation; Steps 2–4 (9-slice, UI performance/layout caching, UI demo/docs)
-remain pending. See `README.md` for the roadmap.
+incremental per ADR-020) is in progress: Steps 1–2 implemented (`UIImage`, textured `UIButton` states,
+`UINineSliceImage` 9-slice widget shown in `--demo=ui`) and awaiting owner confirmation; Steps 3–4
+(UI performance/layout caching, final UI docs/QA) remain pending. See `README.md` for the roadmap.

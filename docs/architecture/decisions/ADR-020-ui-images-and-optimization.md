@@ -1,6 +1,6 @@
 # ADR-020: UI Images, 9-Slice and UI System Optimization
 
-- **Status:** Accepted (Phase 15, incremental; Step 1 implemented, Steps 2–4 pending owner confirmation)
+- **Status:** Accepted (Phase 15, incremental; Steps 1–2 implemented, Steps 3–4 pending owner confirmation)
 - **Date:** 2026-12-23
 - **Owner approval:** Approved (UI direction; step-by-step confirmation expected)
 
@@ -61,7 +61,12 @@ Implement Phase 15 in ordered steps with owner confirmation between steps:
      textures preserve previous solid-color button rendering.
    - `UISystem.DrawElements` handles `UIImage`; `DrawQuad` gains optional flip flags and forwards them
      to `Renderer2D.DrawSprite(..., region, flipX, flipY)`.
-2. **Step 2 (pending):** 9-slice image widget (border insets, 9 quads, validation/tests).
+2. **Step 2 (implemented):** `UINineSliceImage` with integer border insets (source pixels mapped 1:1 to
+   logical UI pixels, destination borders scaled down if the element is smaller than the combined
+   borders), optional source `Region`, color tint, up to 9 quads (empty pieces skipped), solid-color
+   fallback when `Texture` is null, validation errors for negative/overflowing borders and out-of-bounds
+   regions; `UISystem` draw pass now ensures `Renderer2D.End` in a `finally` block on draw errors; UI
+   demo shows a generated 9-slice frame.
 3. **Step 3 (pending):** UI system performance: dirty-layout caching/single resolve per frame,
    allocation-free ordered viewport/button traversal, UI stats/diagnostics + tests.
 4. **Step 4 (pending):** update `--demo=ui` to demonstrate UI images/textured button/9-slice; visual
@@ -74,6 +79,8 @@ tooltips, world-space UI anchors (requires Engine.Scene/UI boundary discussion).
 
 - Plus: UI can display arbitrary textures/regions/sprites with tint/flip; buttons support textured
   normal/hover/pressed states without changing click/input behavior; no new packages/edges.
-- Minus/limits: `UIImage` stretches to its rect (no aspect fit modes yet; 9-slice arrives in Step 2);
-  texture state fields are not ownership-managed (caller disposes textures); per-state flip flags not
-  exposed on buttons; UI still resolves layout twice and allocates ordered lists until Step 3.
+- Minus/limits: `UIImage` stretches to its rect (no aspect fit modes yet); `UINineSliceImage` stretches
+  edges/center (no tiled fill mode), has no flip flags, and borders are source-pixel insets without
+  per-element scale multiplier; texture fields are not ownership-managed (caller disposes textures);
+  per-state flip flags not exposed on buttons; UI still resolves layout twice and allocates ordered
+  lists until Step 3.

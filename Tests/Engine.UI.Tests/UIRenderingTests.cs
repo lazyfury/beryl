@@ -289,6 +289,198 @@ public class UIRenderingTests
         Assert.Equal(70f / 255f, floats[3], 3);
     }
 
+
+    [Fact]
+    public void Draw_UINineSliceImage_DrawsNineQuadsWithExpectedRegionsAndRects()
+    {
+        var device = new FakeGraphicsDevice { FramebufferWidth = 800, FramebufferHeight = 600 };
+        using var renderer = new Renderer2D(device, new FakeLogger());
+        using var textRenderer = new TextRenderer(device, new FakeLogger());
+        using var ui = new UISystem(device, textRenderer, new FakeLogger());
+        var texture = device.CreateTexture(new TextureDescription
+        {
+            Width = 16,
+            Height = 16,
+            Pixels = new byte[16 * 16 * 4],
+        });
+
+        var viewport = new UIViewport();
+        ui.Viewports.Add(viewport);
+        var slice = viewport.Add(new UINineSliceImage
+        {
+            Name = "Frame",
+            Texture = texture,
+            BorderLeft = 2,
+            BorderTop = 3,
+            BorderRight = 4,
+            BorderBottom = 1,
+            Color = Color.FromBytes(200, 180, 160, 255),
+        });
+        slice.SetFixedRect(new Vector2(10f, 20f), new Vector2(100f, 50f));
+
+        ui.Draw(renderer, new Vector2(800f, 600f));
+
+        Assert.Equal(new Renderer2DStats(9, 1, 9), renderer.Stats);
+        var floats = MemoryMarshal.Cast<byte, float>(device.Buffers[0].Updates[^1].ToArray());
+        Assert.Equal(9 * 4 * 9, floats.Length);
+
+        // Quad 0: top-left corner. Dest (10,580) 2x3; source (0,0,2,3) / 16.
+        Assert.Equal(10f, floats[0], 4);
+        Assert.Equal(580f, floats[1], 4);
+        Assert.Equal(12f, floats[9], 4);
+        Assert.Equal(580f, floats[10], 4);
+        Assert.Equal(12f, floats[18], 4);
+        Assert.Equal(577f, floats[19], 4);
+        Assert.Equal(10f, floats[27], 4);
+        Assert.Equal(577f, floats[28], 4);
+        Assert.Equal(0f, floats[7], 4);
+        Assert.Equal(0f, floats[8], 4);
+        Assert.Equal(0.125f, floats[16], 4);
+        Assert.Equal(0f, floats[17], 4);
+        Assert.Equal(0.125f, floats[25], 4);
+        Assert.Equal(0.1875f, floats[26], 4);
+
+        // Quad 2: top-right corner. Dest x=106 width=4; source x=12 width=4 -> u 0.75..1.
+        var q2 = 2 * 36;
+        Assert.Equal(106f, floats[q2], 4);
+        Assert.Equal(580f, floats[q2 + 1], 4);
+        Assert.Equal(110f, floats[q2 + 9], 4);
+        Assert.Equal(0.75f, floats[q2 + 7], 4);
+        Assert.Equal(1f, floats[q2 + 16], 4);
+        Assert.Equal(0.1875f, floats[q2 + 26], 4);
+
+        // Quad 4: center. Dest (12,577) 94x46; source (2,3,10,12) / 16.
+        var q4 = 4 * 36;
+        Assert.Equal(12f, floats[q4], 4);
+        Assert.Equal(577f, floats[q4 + 1], 4);
+        Assert.Equal(106f, floats[q4 + 9], 4);
+        Assert.Equal(531f, floats[q4 + 19], 4);
+        Assert.Equal(0.125f, floats[q4 + 7], 4);
+        Assert.Equal(0.1875f, floats[q4 + 8], 4);
+        Assert.Equal(0.75f, floats[q4 + 16], 4);
+        Assert.Equal(0.1875f, floats[q4 + 17], 4);
+        Assert.Equal(0.75f, floats[q4 + 25], 4);
+        Assert.Equal(0.9375f, floats[q4 + 26], 4);
+        Assert.Equal(200f / 255f, floats[q4 + 3], 3);
+        Assert.Equal(180f / 255f, floats[q4 + 4], 3);
+    }
+
+    [Fact]
+    public void Draw_UINineSliceImage_SmallerThanBorders_ScalesDestinationBordersWithoutOverlap()
+    {
+        var device = new FakeGraphicsDevice { FramebufferWidth = 800, FramebufferHeight = 600 };
+        using var renderer = new Renderer2D(device, new FakeLogger());
+        using var textRenderer = new TextRenderer(device, new FakeLogger());
+        using var ui = new UISystem(device, textRenderer, new FakeLogger());
+        var texture = device.CreateTexture(new TextureDescription
+        {
+            Width = 16,
+            Height = 16,
+            Pixels = new byte[16 * 16 * 4],
+        });
+
+        var viewport = new UIViewport();
+        ui.Viewports.Add(viewport);
+        var slice = viewport.Add(new UINineSliceImage
+        {
+            Texture = texture,
+            BorderLeft = 4,
+            BorderTop = 4,
+            BorderRight = 4,
+            BorderBottom = 4,
+        });
+        slice.SetFixedRect(new Vector2(10f, 20f), new Vector2(3f, 2f));
+
+        ui.Draw(renderer, new Vector2(800f, 600f));
+
+        // Dest border size 4 > rect 3x2: scaled down to 1.5 x 1 -> center/edges collapse; 4 corners drawn.
+        Assert.Equal(new Renderer2DStats(4, 1, 4), renderer.Stats);
+        var floats = MemoryMarshal.Cast<byte, float>(device.Buffers[0].Updates[^1].ToArray());
+        Assert.Equal(10f, floats[0], 4);
+        Assert.Equal(580f, floats[1], 4);
+        Assert.Equal(11.5f, floats[9], 4);
+        Assert.Equal(579f, floats[19], 4);
+        Assert.Equal(0.25f, floats[16], 4);
+        Assert.Equal(0.25f, floats[26], 4);
+
+        // Next quad is top-right corner at x = 10 + 3 - 1.5 = 11.5; no overlap beyond right edge 13.
+        Assert.Equal(11.5f, floats[36], 4);
+        Assert.Equal(13f, floats[36 + 9], 4);
+        Assert.Equal(0.75f, floats[36 + 7], 4);
+        Assert.Equal(1f, floats[36 + 16], 4);
+    }
+
+    [Fact]
+    public void Draw_UINineSliceImage_ValidatesBordersAndRegion_AndKeepsRendererUsable()
+    {
+        var device = new FakeGraphicsDevice { FramebufferWidth = 800, FramebufferHeight = 600 };
+        using var renderer = new Renderer2D(device, new FakeLogger());
+        using var textRenderer = new TextRenderer(device, new FakeLogger());
+        using var ui = new UISystem(device, textRenderer, new FakeLogger());
+        var texture = device.CreateTexture(new TextureDescription
+        {
+            Width = 8,
+            Height = 8,
+            Pixels = new byte[8 * 8 * 4],
+        });
+        var viewport = new UIViewport();
+        ui.Viewports.Add(viewport);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => new UINineSliceImage { BorderLeft = -1 });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new UINineSliceImage { BorderTop = -1 });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new UINineSliceImage { BorderRight = -1 });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new UINineSliceImage { BorderBottom = -1 });
+
+        var badHorizontal = viewport.Add(new UINineSliceImage
+        {
+            Name = "BadHorizontal",
+            Texture = texture,
+            BorderLeft = 5,
+            BorderRight = 4,
+        });
+        badHorizontal.SetFixedRect(Vector2.Zero, new Vector2(100f, 100f));
+        var horizontalError = Assert.Throws<InvalidOperationException>(() => ui.Draw(renderer, new Vector2(800f, 600f)));
+        Assert.Contains("BadHorizontal", horizontalError.Message);
+        Assert.False(renderer.IsDrawing);
+
+        viewport.Remove(badHorizontal);
+        var badVertical = viewport.Add(new UINineSliceImage
+        {
+            Name = "BadVertical",
+            Texture = texture,
+            BorderTop = 5,
+            BorderBottom = 4,
+        });
+        badVertical.SetFixedRect(Vector2.Zero, new Vector2(100f, 100f));
+        var verticalError = Assert.Throws<InvalidOperationException>(() => ui.Draw(renderer, new Vector2(800f, 600f)));
+        Assert.Contains("BadVertical", verticalError.Message);
+        Assert.False(renderer.IsDrawing);
+
+        viewport.Remove(badVertical);
+        var badRegion = viewport.Add(new UINineSliceImage
+        {
+            Texture = texture,
+            Region = new TextureRegion(4, 4, 6, 2),
+            BorderLeft = 1,
+        });
+        badRegion.SetFixedRect(Vector2.Zero, new Vector2(100f, 100f));
+        Assert.Throws<ArgumentException>(() => ui.Draw(renderer, new Vector2(800f, 600f)));
+        Assert.False(renderer.IsDrawing);
+
+        viewport.Remove(badRegion);
+        var solid = viewport.Add(new UINineSliceImage
+        {
+            Color = Color.FromBytes(12, 34, 56, 255),
+        });
+        solid.SetFixedRect(Vector2.Zero, new Vector2(40f, 30f));
+        ui.Draw(renderer, new Vector2(800f, 600f));
+        Assert.Equal(new Renderer2DStats(1, 1, 1), renderer.Stats);
+        var floats = MemoryMarshal.Cast<byte, float>(device.Buffers[0].Updates[^1].ToArray());
+        Assert.Equal(12f / 255f, floats[3], 3);
+        Assert.Equal(34f / 255f, floats[4], 3);
+        Assert.Equal(56f / 255f, floats[5], 3);
+    }
+
     private sealed class FakeInputState : IInputState
     {
         public HashSet<Key> DownKeys { get; } = new();

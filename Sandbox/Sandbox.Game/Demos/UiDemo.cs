@@ -24,6 +24,7 @@ internal sealed class UiDemo : IDemo
     private AssetHandle<FontFace>? _fontHandle;
     private AssetHandle<TextureAsset>? _spriteTextureHandle;
     private AssetHandle<TextureAsset>? _spritesheetHandle;
+    private TextureAsset? _nineSliceTextureAsset;
     private AssetHandle<AudioClip>? _toneClipHandle;
     private IAudioSource? _toneSource;
     private UILabel? _statsLabel;
@@ -58,6 +59,7 @@ internal sealed class UiDemo : IDemo
 
         _spritesheetHandle = assets.Load<TextureAsset>("Assets/sandbox-spritesheet.png");
         var spritesheet = _spritesheetHandle.Asset;
+        _nineSliceTextureAsset = CreateNineSliceTexture(device);
 
         const string tonePath = "Assets/Audio/sandbox-tone.wav";
         _toneClipHandle = assets.Load<AudioClip>(tonePath);
@@ -111,7 +113,7 @@ internal sealed class UiDemo : IDemo
         scaledLabel.PixelsPerUnit = 64f;
         scaledLabel.Color = Color.FromBytes(120, 220, 240);
 
-        BuildUi(font, spritesheet);
+        BuildUi(font, spritesheet, _nineSliceTextureAsset);
         logger.LogInformation(
             $"UI demo ready: {Scene.EntityCount} world entities, {_ui.Viewports.Count} anchored UI viewports.");
     }
@@ -169,11 +171,13 @@ internal sealed class UiDemo : IDemo
         _spriteTextureHandle = null;
         _spritesheetHandle?.Dispose();
         _spritesheetHandle = null;
+        _nineSliceTextureAsset?.Dispose();
+        _nineSliceTextureAsset = null;
         _fontHandle?.Dispose();
         _fontHandle = null;
     }
 
-    private void BuildUi(FontFace font, TextureAsset spritesheet)
+    private void BuildUi(FontFace font, TextureAsset spritesheet, TextureAsset nineSliceTexture)
     {
         if (_ui is null)
         {
@@ -289,7 +293,7 @@ internal sealed class UiDemo : IDemo
             Name = "ImageWidgets",
             AnchorMin = new Vector2(0f, 1f),
             AnchorMax = new Vector2(0f, 1f),
-            OffsetMin = new Vector2(16f, -172f),
+            OffsetMin = new Vector2(16f, -214f),
             OffsetMax = new Vector2(184f, -16f),
             SortOrder = 2,
         };
@@ -365,6 +369,77 @@ internal sealed class UiDemo : IDemo
             new Vector2(104f, 20f),
             10f,
             Color.FromBytes(200, 212, 230));
+
+        var nineSlice = imagePanel.AddChild(new UINineSliceImage
+        {
+            Name = "NineSliceFrame",
+            Texture = nineSliceTexture.Texture,
+            BorderLeft = 8,
+            BorderTop = 8,
+            BorderRight = 8,
+            BorderBottom = 8,
+            Color = Color.White,
+        });
+        nineSlice.SetFixedRect(new Vector2(10f, 150f), new Vector2(148f, 38f));
+        var nineSliceLabel = nineSlice.AddChild(new UILabel
+        {
+            Text = "UINineSliceImage",
+            Font = font,
+            FontSize = 11f,
+            Color = Color.White,
+            HorizontalAlignment = TextHorizontalAlignment.Center,
+            VerticalAlignment = TextVerticalAlignment.Middle,
+        });
+        nineSliceLabel.SetAnchoredRect(Vector2.Zero, Vector2.One, Vector2.Zero, Vector2.Zero);
+    }
+
+    private static TextureAsset CreateNineSliceTexture(IGraphicsDevice device)
+    {
+        const int size = 32;
+        var pixels = new byte[size * size * 4];
+
+        for (var y = 0; y < size; y++)
+        {
+            for (var x = 0; x < size; x++)
+            {
+                var edge = Math.Min(Math.Min(x, size - 1 - x), Math.Min(y, size - 1 - y));
+                byte r, g, b;
+                if (edge < 2)
+                {
+                    r = 230;
+                    g = 190;
+                    b = 100;
+                }
+                else if (edge < 5)
+                {
+                    r = 120;
+                    g = 95;
+                    b = 55;
+                }
+                else
+                {
+                    r = 38;
+                    g = 52;
+                    b = 78;
+                }
+
+                var index = ((y * size) + x) * 4;
+                pixels[index] = r;
+                pixels[index + 1] = g;
+                pixels[index + 2] = b;
+                pixels[index + 3] = 255;
+            }
+        }
+
+        var texture = device.CreateTexture(new TextureDescription
+        {
+            Width = size,
+            Height = size,
+            Pixels = pixels,
+            Filter = TextureFilter.Nearest,
+            Wrap = TextureWrap.ClampToEdge,
+        });
+        return new TextureAsset(texture);
     }
 
     private static UIPanel AddPanel(UIViewport viewport, Color color)

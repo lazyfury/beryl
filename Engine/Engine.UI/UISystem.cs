@@ -183,8 +183,15 @@ public sealed class UISystem : IDisposable
                 }
 
                 renderer.BeginScreen(screenLogicalSize.X, screenLogicalSize.Y);
-                DrawElements(renderer, viewport.Elements, screenLogicalSize, dpiScale);
-                renderer.End();
+
+                try
+                {
+                    DrawElements(renderer, viewport.Elements, screenLogicalSize, dpiScale);
+                }
+                finally
+                {
+                    renderer.End();
+                }
 
                 if (viewport.ClipContent)
                 {
@@ -360,6 +367,10 @@ public sealed class UISystem : IDisposable
                         image.FlipY);
                     break;
 
+                case UINineSliceImage nineSlice:
+                    DrawNineSlice(renderer, rect, nineSlice, screenLogicalSize.Y);
+                    break;
+
                 case UIButton button:
                 {
                     var background = ResolveButtonBackground(button);
@@ -398,6 +409,128 @@ public sealed class UISystem : IDisposable
             }
 
             DrawElements(renderer, element.Children, screenLogicalSize, dpiScale);
+        }
+    }
+
+    private static void DrawNineSlice(
+        Renderer2D renderer,
+        UIRect rect,
+        UINineSliceImage slice,
+        float screenHeight)
+    {
+        var texture = slice.Texture;
+        if (texture is null)
+        {
+            DrawQuad(renderer, rect, null, null, slice.Color, screenHeight);
+            return;
+        }
+
+        int sourceX = 0, sourceY = 0, sourceWidth = texture.Width, sourceHeight = texture.Height;
+
+        if (slice.Region is { } region)
+        {
+            if ((long)region.X + region.Width > texture.Width ||
+                (long)region.Y + region.Height > texture.Height)
+            {
+                throw new ArgumentException(
+                    $"UI nine-slice region ({region.X},{region.Y} {region.Width}x{region.Height}) " +
+                    $"exceeds texture bounds {texture.Width}x{texture.Height}.",
+                    nameof(slice));
+            }
+
+            sourceX = region.X;
+            sourceY = region.Y;
+            sourceWidth = region.Width;
+            sourceHeight = region.Height;
+        }
+
+        var left = slice.BorderLeft;
+        var top = slice.BorderTop;
+        var right = slice.BorderRight;
+        var bottom = slice.BorderBottom;
+
+        if (left + right > sourceWidth)
+        {
+            throw new InvalidOperationException(
+                $"UI nine-slice '{slice.Name}' horizontal borders ({left}+{right}) exceed source width {sourceWidth}.");
+        }
+
+        if (top + bottom > sourceHeight)
+        {
+            throw new InvalidOperationException(
+                $"UI nine-slice '{slice.Name}' vertical borders ({top}+{bottom}) exceed source height {sourceHeight}.");
+        }
+
+        float destLeft = left;
+        float destRight = right;
+        float destTop = top;
+        float destBottom = bottom;
+
+        if (destLeft + destRight > rect.Width && destLeft + destRight > 0f)
+        {
+            var scale = rect.Width / (destLeft + destRight);
+            destLeft *= scale;
+            destRight *= scale;
+        }
+
+        if (destTop + destBottom > rect.Height && destTop + destBottom > 0f)
+        {
+            var scale = rect.Height / (destTop + destBottom);
+            destTop *= scale;
+            destBottom *= scale;
+        }
+
+        var destColumns = new[]
+        {
+            (X: rect.X, Width: destLeft),
+            (X: rect.X + destLeft, Width: rect.Width - destLeft - destRight),
+            (X: rect.Right - destRight, Width: destRight),
+        };
+        var destRows = new[]
+        {
+            (Y: rect.Y, Height: destTop),
+            (Y: rect.Y + destTop, Height: rect.Height - destTop - destBottom),
+            (Y: rect.Bottom - destBottom, Height: destBottom),
+        };
+        var sourceColumns = new[]
+        {
+            (X: sourceX, Width: left),
+            (X: sourceX + left, Width: sourceWidth - left - right),
+            (X: sourceX + sourceWidth - right, Width: right),
+        };
+        var sourceRows = new[]
+        {
+            (Y: sourceY, Height: top),
+            (Y: sourceY + top, Height: sourceHeight - top - bottom),
+            (Y: sourceY + sourceHeight - bottom, Height: bottom),
+        };
+
+        for (var row = 0; row < 3; row++)
+        {
+            if (sourceRows[row].Height <= 0 || destRows[row].Height <= 0f)
+            {
+                continue;
+            }
+
+            for (var column = 0; column < 3; column++)
+            {
+                if (sourceColumns[column].Width <= 0 || destColumns[column].Width <= 0f)
+                {
+                    continue;
+                }
+
+                var pieceRect = new UIRect(
+                    destColumns[column].X,
+                    destRows[row].Y,
+                    destColumns[column].Width,
+                    destRows[row].Height);
+                var pieceRegion = new TextureRegion(
+                    sourceColumns[column].X,
+                    sourceRows[row].Y,
+                    sourceColumns[column].Width,
+                    sourceRows[row].Height);
+                DrawQuad(renderer, pieceRect, texture, pieceRegion, slice.Color, screenHeight);
+            }
         }
     }
 
