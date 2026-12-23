@@ -147,11 +147,6 @@ public sealed unsafe class FontFace : IDisposable
         return kern * scale * pixelToLogical;
     }
 
-    internal int ResolveCodepoint(int codepoint)
-    {
-        return ResolveCodepointInternal(GetInfo(), codepoint);
-    }
-
     internal RasterizedGlyph RasterizeGlyph(int codepoint, int rasterPixelSize)
     {
         var info = GetInfo();
