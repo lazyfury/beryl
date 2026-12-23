@@ -8,4 +8,7 @@ public enum BlendMode
 
     /// <summary>Additive blending: <c>src * src.a + dst</c> (used for 2D light overlays).</summary>
     Additive,
+
+    /// <summary>Multiplicative blending: <c>src.rgb * dst.rgb</c> (used for 2D lightmap composition).</summary>
+    Multiply,
 }

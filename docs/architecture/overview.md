@@ -206,8 +206,11 @@ incremental per ADR-020) is implemented and awaiting owner acceptance: Steps 1â€
 textured `UIButton` states, `UINineSliceImage` 9-slice widget, layout dirty caching, allocation-free
 UI traversal, `UIStats`, per-widget text layout cache, `--demo=ui` image/9-slice/UIStats showcase with
 periodic stats log; 354 tests, build 0 warnings, all 9 demo smokes exit 0, visual UI check verified).
-Preview `--demo=lighting` (ADR-023) adds additive `BlendMode`/`Renderer2D.SetBlendMode` and a 2D light
-overlay prototype (ambient darkness + radial additive lights + cursor light).
+Phase 16 (`--demo=lighting`, ADR-024) adds 2D lighting components (`PointLight2D`, `BoxOccluder2D`) and
+`Lighting2DRenderer` (CPU-baked lightmap default max 256px, smooth colored lights, hard box shadows
+with ray/AABB culling, camera/light culling, `Lighting2DStats`, `BlendMode.Multiply` composite) and
+upgrades the lighting demo with shadows/culling HUD/stats; 358 tests, build 0 warnings, all 9 demo
+smokes exit 0, screenshot verified. FBO/shader lighting/normal maps remain future GPU work.
 Hardening pass ADR-021 adds shared asset resource limits, path/symlink containment, GL binding restore
 and texture/scissor validation, component/pass exception safety and removal of the unused
 `Engine.Runtime â†’ Engine.Rendering` reference. P1 follow-up ADR-022 adds physics/body and world-text

@@ -279,6 +279,9 @@ public sealed class OpenGLGraphicsDevice : IGraphicsDevice
             case BlendMode.Additive:
                 _gl!.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.One);
                 break;
+            case BlendMode.Multiply:
+                _gl!.BlendFunc(BlendingFactor.DstColor, BlendingFactor.Zero);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unknown blend mode.");
         }

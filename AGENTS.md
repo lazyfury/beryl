@@ -487,7 +487,16 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `SrcAlpha/One`), `Renderer2D.SetBlendMode` (flushes batch before switching, resets on
   Begin/BeginScreen/End), `--demo=lighting` (ambient dark overlay + 3 orbiting additive radial lights +
   cursor-following light on checker floor/crates, HUD); 1 new rendering test (Rendering 57).
-- Current test totals on macOS dev machine: 354 passed (Core 11, Mathematics 4, Scene 28, Rendering 57,
+- Phase 16 2D lighting (ADR-024, docs/phase-16-plan.md): **implemented, owner acceptance pending** —
+  `BlendMode.Multiply`; `Engine.Rendering.PointLight2D`, `BoxOccluder2D`, `Lighting2DStats`,
+  `Lighting2DRenderer` (CPU-baked aspect-correct lightmap, default max 256px; ambient + smooth radial
+  lights; hard segment shadows with AABB slab prefilter; camera-bounds light/occluder culling +
+  per-light pixel/AABB culling; Multiply composite then Alpha restore); `--demo=lighting` upgraded
+  with 3 orbiting lights + cursor light + 11 occluders, HUD + 30-frame stats log
+  (`lights=4, occluders=11, lightmap=256x154, shadowRayTests≈110k–137k, avgFrame≈11 ms`); 4 new
+  rendering tests (Rendering 61); screenshot verified shadows/culling; all 9 demo smokes exit 0.
+  Limits: CPU-baked hard shadows from boxes only, no FBO/shader lighting/normal maps/soft shadows yet.
+- Current test totals on macOS dev machine: 358 passed (Core 11, Mathematics 4, Scene 28, Rendering 61,
   Assets 55, Input 12, Animation 33, Physics 28, Audio 21, Text 23, UI 36, Procedural 21, Models 19,
   Architecture 6), build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`,
   `graybox`, `model`, `atlas`, `lighting`; `--exit-after-frames=60`/`90`) exit code 0; visual

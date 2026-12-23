@@ -14,29 +14,27 @@ using Engine.UI;
 namespace Sandbox.Game.Demos;
 
 /// <summary>
-/// Phase 16 prototype: 2D lighting look using the existing batched renderer — an ambient darkness
-/// overlay followed by additive radial point-light sprites (including a cursor-following light) drawn
-/// with <see cref="Renderer2D.SetBlendMode(BlendMode)"/>. Not a full lighting engine yet (no render
-/// target/FBO, normal maps or shadow occlusion); intended to evaluate the visual direction.
+/// Phase 16 2D lighting demo: CPU-baked lightmap composite with ambient darkness, colored point lights,
+/// hard shadows from <see cref="BoxOccluder2D"/> boxes and camera/light/occluder culling. Orbiting
+/// lights and a cursor light move over a checker floor with occluder crates/pillars.
 /// </summary>
 internal sealed class LightingDemo : IDemo
 {
-    private const int LightTextureSize = 128;
-
     private readonly List<TextureAsset> _textures = [];
-    private readonly List<Light> _lights = [];
-
+    private readonly List<LightMotion> _lights = [];
     private ILogger? _logger;
     private TextRenderer? _textRenderer;
     private UISystem? _ui;
     private AssetHandle<FontFace>? _fontHandle;
-    private ITexture? _lightTexture;
+    private Lighting2DRenderer? _lighting;
+    private Entity? _cursorLightEntity;
     private Vector2 _viewportSize = new(800f, 600f);
-    private Vector2 _mouseWorld = Vector2.Zero;
+    private float _frameAccumulator;
+    private int _frameSamples;
 
     public string Name => "lighting";
 
-    public string Controls => "2D lighting demo: WASD/arrows pan, wheel zoom; the cursor casts a light; Escape quit.";
+    public string Controls => "2D lighting demo: WASD/arrows pan, wheel zoom; cursor casts a shadow-casting light; stats logged every 30 frames; Escape quit.";
 
     public Scene Scene { get; } = new("LightingDemo");
 
@@ -53,8 +51,8 @@ internal sealed class LightingDemo : IDemo
             Width = 256,
             Height = 256,
             CellSize = 32,
-            PrimaryColor = Color.FromBytes(42, 50, 72),
-            SecondaryColor = Color.FromBytes(54, 64, 90),
+            PrimaryColor = Color.FromBytes(96, 110, 142),
+            SecondaryColor = Color.FromBytes(116, 132, 164),
             Filter = TextureFilter.Nearest,
         });
         _textures.Add(floorTexture);
@@ -70,8 +68,6 @@ internal sealed class LightingDemo : IDemo
         });
         _textures.Add(orbTexture);
 
-        _lightTexture = CreateRadialLightTexture(device);
-
         var floor = Scene.CreateEntity("Floor");
         var floorSprite = floor.AddComponent<SpriteRenderer>();
         floorSprite.Texture = floorTexture.Texture;
@@ -80,18 +76,18 @@ internal sealed class LightingDemo : IDemo
 
         var crates = new (string Name, Vector3 Position, Vector2 Size, Color Color)[]
         {
-            ("CrateA", new(-6f, -2.8f, 0f), new(1.8f, 1.8f), Color.FromBytes(178, 108, 72)),
-            ("CrateB", new(-4.1f, -2.8f, 0f), new(1.6f, 1.6f), Color.FromBytes(150, 92, 62)),
-            ("CrateC", new(-5.1f, -1.1f, 0f), new(1.5f, 1.5f), Color.FromBytes(198, 128, 82)),
-            ("CrateD", new(4.2f, -2.6f, 0f), new(1.7f, 1.7f), Color.FromBytes(92, 130, 178)),
-            ("CrateE", new(5.8f, -2.0f, 0f), new(1.4f, 2.2f), Color.FromBytes(110, 152, 198)),
-            ("CrateF", new(1.8f, 2.4f, 0f), new(2.2f, 1.2f), Color.FromBytes(120, 170, 140)),
-            ("CrateG", new(-1.2f, -3.4f, 0f), new(1.4f, 1.0f), Color.FromBytes(190, 160, 100)),
+            ("CrateA", new(-6f, -2.8f, 0f), new(1.8f, 1.8f), Color.FromBytes(188, 126, 86)),
+            ("CrateB", new(-4.1f, -2.8f, 0f), new(1.6f, 1.6f), Color.FromBytes(162, 108, 74)),
+            ("CrateC", new(-5.1f, -1.1f, 0f), new(1.5f, 1.5f), Color.FromBytes(205, 142, 96)),
+            ("CrateD", new(4.2f, -2.6f, 0f), new(1.7f, 1.7f), Color.FromBytes(118, 152, 198)),
+            ("PillarA", new(-2.4f, 1.1f, 0f), new(0.8f, 2.6f), Color.FromBytes(150, 170, 200)),
+            ("PillarB", new(1.7f, 2.4f, 0f), new(2.2f, 1.1f), Color.FromBytes(132, 182, 150)),
+            ("CrateG", new(-1.2f, -3.4f, 0f), new(1.4f, 1.0f), Color.FromBytes(194, 168, 112)),
         };
 
         foreach (var (name, position, size, color) in crates)
         {
-            AddBox(name, position, size, color);
+            AddObstacleBox(name, position, size, color);
         }
 
         var orbs = new (string Name, Vector3 Position)[]
@@ -110,44 +106,55 @@ internal sealed class LightingDemo : IDemo
             sprite.Texture = orbTexture.Texture;
             sprite.Size = new Vector2(1.5f, 1.5f);
             sprite.SortingOrder = 2;
+            var occluder = orb.AddComponent<BoxOccluder2D>();
+            occluder.Size = new Vector2(1.1f, 1.1f);
         }
 
-        _lights.Add(new Light
+        _lighting = new Lighting2DRenderer(device, maxLightmapDimension: 256)
         {
-            BasePosition = new Vector2(-5f, -1.6f),
-            BaseRadius = 4.6f,
-            Radius = 4.6f,
-            OrbitRadius = 0.5f,
-            OrbitSpeed = 0.7f,
-            Phase = 0f,
-            FlickerAmplitude = 0.35f,
-            FlickerSpeed = 6f,
-            Color = Color.FromBytes(255, 150, 70, 235),
-        });
-        _lights.Add(new Light
-        {
-            BasePosition = new Vector2(3.2f, 1.3f),
-            BaseRadius = 4.0f,
-            Radius = 4.0f,
-            OrbitRadius = 2.4f,
-            OrbitSpeed = 0.9f,
-            Phase = 1.7f,
-            FlickerAmplitude = 0f,
-            FlickerSpeed = 0f,
-            Color = Color.FromBytes(70, 190, 255, 225),
-        });
-        _lights.Add(new Light
-        {
-            BasePosition = new Vector2(-1.5f, 2.4f),
-            BaseRadius = 3.6f,
-            Radius = 3.6f,
-            OrbitRadius = 1.9f,
-            OrbitSpeed = 1.2f,
-            Phase = 3.4f,
-            FlickerAmplitude = 0.15f,
-            FlickerSpeed = 4.3f,
-            Color = Color.FromBytes(255, 85, 180, 220),
-        });
+            AmbientColor = Color.FromBytes(92, 104, 136),
+        };
+
+        AddLight(
+            "WarmLight",
+            new Vector2(-5f, -1.6f),
+            Color.FromBytes(255, 150, 70),
+            radius: 5.2f,
+            intensity: 1.25f,
+            orbitRadius: 0.6f,
+            orbitSpeed: 0.7f,
+            phase: 0f,
+            flickerAmplitude: 0.3f,
+            flickerSpeed: 6f);
+        AddLight(
+            "CyanLight",
+            new Vector2(3.2f, 1.3f),
+            Color.FromBytes(70, 190, 255),
+            radius: 4.8f,
+            intensity: 1.1f,
+            orbitRadius: 2.4f,
+            orbitSpeed: 0.9f,
+            phase: 1.7f,
+            flickerAmplitude: 0f,
+            flickerSpeed: 0f);
+        AddLight(
+            "MagentaLight",
+            new Vector2(-1.5f, 2.4f),
+            Color.FromBytes(255, 85, 180),
+            radius: 4.5f,
+            intensity: 1.0f,
+            orbitRadius: 1.9f,
+            orbitSpeed: 1.2f,
+            phase: 3.4f,
+            flickerAmplitude: 0.15f,
+            flickerSpeed: 4.3f);
+
+        _cursorLightEntity = Scene.CreateEntity("CursorLight");
+        var cursorLight = _cursorLightEntity.AddComponent<PointLight2D>();
+        cursorLight.Color = Color.FromBytes(255, 238, 205);
+        cursorLight.Radius = 3.6f;
+        cursorLight.Intensity = 0.8f;
+        cursorLight.CastShadows = true;
 
         _fontHandle = assets.Load<FontFace>("Assets/Fonts/Lato-Regular.ttf");
         _textRenderer = new TextRenderer(device, logger);
@@ -155,7 +162,8 @@ internal sealed class LightingDemo : IDemo
         BuildHud(_fontHandle.Asset);
 
         logger.LogInformation(
-            $"Lighting demo ready: {Scene.EntityCount} entities, {_lights.Count} orbiting lights + cursor light, ambient overlay + additive light sprites.");
+            $"Lighting demo ready: {Scene.EntityCount} entities, {_lights.Count} moving lights + cursor light, " +
+            $"{crates.Length + orbs.Length} occluders, lightmap max 256px (CPU bake + multiply composite).");
     }
 
     public void OnFixedUpdate(float fixedDeltaSeconds)
@@ -165,17 +173,41 @@ internal sealed class LightingDemo : IDemo
     public void OnUpdate(float deltaSeconds, float totalSeconds, IInputState input, Vector2 viewportSize)
     {
         _viewportSize = viewportSize;
-        _mouseWorld = Camera.ScreenToWorld(input.MousePosition, viewportSize);
 
         for (var index = 0; index < _lights.Count; index++)
         {
             var light = _lights[index];
             var angle = (totalSeconds * light.OrbitSpeed) + light.Phase;
-            light.Position = light.BasePosition + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * light.OrbitRadius);
-            var flicker = light.FlickerAmplitude > 0f
-                ? MathF.Sin(totalSeconds * light.FlickerSpeed + light.Phase) * light.FlickerAmplitude
-                : 0f;
-            light.Radius = light.BaseRadius + flicker;
+            var position = light.BasePosition + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * light.OrbitRadius);
+            light.Entity.Transform.LocalPosition = new Vector3(position.X, position.Y, 0f);
+
+            if (light.FlickerAmplitude > 0f)
+            {
+                light.Light.Radius =
+                    light.BaseRadius + (MathF.Sin((totalSeconds * light.FlickerSpeed) + light.Phase) * light.FlickerAmplitude);
+            }
+        }
+
+        if (_cursorLightEntity is not null)
+        {
+            var mouseWorld = Camera.ScreenToWorld(input.MousePosition, viewportSize);
+            _cursorLightEntity.Transform.LocalPosition = new Vector3(mouseWorld.X, mouseWorld.Y, 0f);
+        }
+
+        _frameAccumulator += deltaSeconds;
+        _frameSamples++;
+
+        if (_frameSamples >= 30)
+        {
+            var averageSeconds = _frameAccumulator / _frameSamples;
+            var stats = _lighting?.Stats ?? default;
+            _logger?.LogInformation(
+                $"Lighting stats: lights={stats.VisibleLightCount} (culled={stats.CulledLightCount}), " +
+                $"occluders={stats.VisibleOccluderCount} (culled={stats.CulledOccluderCount}), " +
+                $"shadowRayTests={stats.ShadowRayTests}, lightmap={stats.LightmapWidth}x{stats.LightmapHeight}, " +
+                $"avgFrame={averageSeconds * 1000f:0.00} ms.");
+            _frameAccumulator = 0f;
+            _frameSamples = 0;
         }
     }
 
@@ -185,41 +217,10 @@ internal sealed class LightingDemo : IDemo
 
     public void OnRenderWorld(Renderer2D renderer)
     {
-        if (_lightTexture is null)
+        if (_lighting is not null && _viewportSize.X > 0f && _viewportSize.Y > 0f)
         {
-            return;
+            _lighting.Render(renderer, Scene, Camera, _viewportSize.X / _viewportSize.Y);
         }
-
-        var aspect = _viewportSize.Y > 0f ? _viewportSize.X / _viewportSize.Y : 4f / 3f;
-        var bounds = Camera.GetVisibleWorldBounds(aspect);
-        var center = bounds.Min + (bounds.Size * 0.5f);
-
-        // Dim the rendered scene toward a night-time ambient color, then add radial lights on top.
-        renderer.DrawSprite(
-            Matrix4x4.CreateTranslation(center.X, center.Y, 0f),
-            bounds.Size * 1.05f,
-            null,
-            Color.FromBytes(5, 9, 24, 200));
-
-        renderer.SetBlendMode(BlendMode.Additive);
-
-        for (var index = 0; index < _lights.Count; index++)
-        {
-            var light = _lights[index];
-            renderer.DrawSprite(
-                Matrix4x4.CreateTranslation(light.Position.X, light.Position.Y, 0f),
-                new Vector2(light.Radius * 2f, light.Radius * 2f),
-                _lightTexture,
-                light.Color);
-        }
-
-        renderer.DrawSprite(
-            Matrix4x4.CreateTranslation(_mouseWorld.X, _mouseWorld.Y, 0f),
-            new Vector2(6.4f, 6.4f),
-            _lightTexture,
-            Color.FromBytes(255, 236, 200, 190));
-
-        renderer.SetBlendMode(BlendMode.Alpha);
     }
 
     public void OnRenderScreen(Renderer2D renderer, Vector2 viewportSize)
@@ -237,10 +238,10 @@ internal sealed class LightingDemo : IDemo
         _ui = null;
         _textRenderer?.Dispose();
         _textRenderer = null;
+        _lighting?.Dispose();
+        _lighting = null;
         _fontHandle?.Dispose();
         _fontHandle = null;
-        _lightTexture?.Dispose();
-        _lightTexture = null;
 
         for (var index = 0; index < _textures.Count; index++)
         {
@@ -248,6 +249,52 @@ internal sealed class LightingDemo : IDemo
         }
 
         _textures.Clear();
+    }
+
+    private void AddLight(
+        string name,
+        Vector2 basePosition,
+        Color color,
+        float radius,
+        float intensity,
+        float orbitRadius,
+        float orbitSpeed,
+        float phase,
+        float flickerAmplitude,
+        float flickerSpeed)
+    {
+        var entity = Scene.CreateEntity(name);
+        entity.Transform.LocalPosition = new Vector3(basePosition.X, basePosition.Y, 0f);
+        var light = entity.AddComponent<PointLight2D>();
+        light.Color = color;
+        light.Radius = radius;
+        light.Intensity = intensity;
+        light.CastShadows = true;
+
+        _lights.Add(new LightMotion
+        {
+            Entity = entity,
+            Light = light,
+            BasePosition = basePosition,
+            BaseRadius = radius,
+            OrbitRadius = orbitRadius,
+            OrbitSpeed = orbitSpeed,
+            Phase = phase,
+            FlickerAmplitude = flickerAmplitude,
+            FlickerSpeed = flickerSpeed,
+        });
+    }
+
+    private void AddObstacleBox(string name, Vector3 position, Vector2 size, Color color)
+    {
+        var entity = Scene.CreateEntity(name);
+        entity.Transform.LocalPosition = position;
+        var sprite = entity.AddComponent<SpriteRenderer>();
+        sprite.Size = size;
+        sprite.Color = color;
+        sprite.SortingOrder = 1;
+        var occluder = entity.AddComponent<BoxOccluder2D>();
+        occluder.Size = size;
     }
 
     private void BuildHud(FontFace font)
@@ -263,65 +310,28 @@ internal sealed class LightingDemo : IDemo
             AnchorMin = Vector2.Zero,
             AnchorMax = Vector2.Zero,
             OffsetMin = new Vector2(16f, 16f),
-            OffsetMax = new Vector2(430f, 96f),
+            OffsetMax = new Vector2(430f, 112f),
             SortOrder = 0,
         };
         _ui.Viewports.Add(hud);
-        var panel = hud.Add(new UIPanel { Color = Color.FromBytes(12, 16, 30, 220) });
+        var panel = hud.Add(new UIPanel { Color = Color.FromBytes(12, 16, 30, 225) });
         panel.SetAnchoredRect(Vector2.Zero, Vector2.One, Vector2.Zero, Vector2.Zero);
         var label = panel.AddChild(new UILabel
         {
             Font = font,
-            Text = "2D Lighting Demo (prototype)\nAmbient darkness + additive radial point lights\nWASD/arrows pan | Wheel zoom | Cursor light",
-            FontSize = 12f,
+            Text = "2D Lighting (Phase 16 prototype)\nCPU lightmap composite + hard shadows + camera/AABB culling\nWASD/arrows pan | Wheel zoom | Cursor casts light\nSee log for light/occluder culling + shadow-ray stats every 30 frames",
+            FontSize = 11f,
             Color = Color.FromBytes(230, 236, 248),
         });
-        label.SetFixedRect(new Vector2(12f, 8f), new Vector2(404f, 72f));
+        label.SetFixedRect(new Vector2(12f, 8f), new Vector2(404f, 88f));
     }
 
-    private static ITexture CreateRadialLightTexture(IGraphicsDevice device)
+    private sealed class LightMotion
     {
-        var pixels = new byte[LightTextureSize * LightTextureSize * 4];
+        public Entity Entity { get; init; } = null!;
 
-        for (var y = 0; y < LightTextureSize; y++)
-        {
-            for (var x = 0; x < LightTextureSize; x++)
-            {
-                var nx = (((x + 0.5f) / LightTextureSize) * 2f) - 1f;
-                var ny = (((y + 0.5f) / LightTextureSize) * 2f) - 1f;
-                var distance = MathF.Sqrt((nx * nx) + (ny * ny));
-                var falloff = Math.Clamp(1f - distance, 0f, 1f);
-                var alpha = falloff * falloff * (3f - (2f * falloff));
-                var index = ((y * LightTextureSize) + x) * 4;
-                pixels[index] = 255;
-                pixels[index + 1] = 255;
-                pixels[index + 2] = 255;
-                pixels[index + 3] = (byte)MathF.Round(alpha * 255f);
-            }
-        }
+        public PointLight2D Light { get; init; } = null!;
 
-        return device.CreateTexture(new TextureDescription
-        {
-            Width = LightTextureSize,
-            Height = LightTextureSize,
-            Pixels = pixels,
-            Filter = TextureFilter.Linear,
-            Wrap = TextureWrap.ClampToEdge,
-        });
-    }
-
-    private void AddBox(string name, Vector3 position, Vector2 size, Color color)
-    {
-        var entity = Scene.CreateEntity(name);
-        entity.Transform.LocalPosition = position;
-        var sprite = entity.AddComponent<SpriteRenderer>();
-        sprite.Size = size;
-        sprite.Color = color;
-        sprite.SortingOrder = 1;
-    }
-
-    private sealed class Light
-    {
         public Vector2 BasePosition { get; init; }
 
         public float BaseRadius { get; init; }
@@ -335,11 +345,5 @@ internal sealed class LightingDemo : IDemo
         public float FlickerAmplitude { get; init; }
 
         public float FlickerSpeed { get; init; }
-
-        public Color Color { get; init; }
-
-        public Vector2 Position { get; set; }
-
-        public float Radius { get; set; }
     }
 }
