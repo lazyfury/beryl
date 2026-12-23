@@ -1,6 +1,6 @@
 # ADR-019: 2D Rendering Optimization
 
-- **Status:** Accepted (Phase 14, incremental; Steps 1–3 implemented, Step 4 pending owner confirmation)
+- **Status:** Accepted (Phase 14, implemented; all 4 steps done, owner acceptance pending)
 - **Date:** 2026-12-23
 - **Owner approval:** Approved (all listed directions accepted; step-by-step confirmation requested)
 
@@ -58,8 +58,11 @@ Implement Phase 14 in ordered steps, pausing for owner confirmation after each s
    edges): deterministic shelf packing of `ImageData`/sub-regions, edge-extrusion padding, trimmed
    NPOT atlas texture, single `TextureAsset` + read-only named `TextureRegion` map; tests cover packing,
    extraction, extrusion, validation, capacity failure and deterministic disposal.
-4. **Step 4 (pending):** extend `Renderer2DStats`/stress demo for culling + atlas + texture switches;
-   docs and final QA for Phase 14.
+4. **Step 4 (implemented):** `Renderer2DStats.TextureSwitchCount` (optional last param default 0; counts
+   non-empty texture-change flushes); `--demo=atlas` packed 4 procedural images via `SpriteAtlasBuilder`
+   and compares 4 separate textures vs 1 atlas texture side by side plus offscreen sprites; stress/atlas
+   logs include texture switches and culled counts; `SandboxApplication` forwards world-pass stats
+   (captured after world `End`, before UI pass) to `IDemo.OnRenderComplete`; docs/QA completed.
 
 Future 2D backlog (approved to record, not part of Phase 14): Tilemap, UI image/9-slice widgets,
 Camera2D smoothing/bounds/shake/pixel-perfect, 2D particle system, 2D post-processing/lighting
@@ -77,6 +80,9 @@ Camera2D smoothing/bounds/shake/pixel-perfect, 2D particle system, 2D post-proce
 - Step 2 keeps direct `DrawSprite` insertion order unchanged; only `DrawSprites(scene)` applies
   `SortingOrder` (stable within equal order, default 0 preserves prior scene order). `FlipX/FlipY`
   mirror UVs for the selected region/full texture without touching Transform/physics state.
+- Step 4 `Renderer2DStats.TextureSwitchCount` counts only texture-change flushes while a batch is
+  non-empty (capacity flushes are already reflected in `DrawCallCount`). `OnRenderComplete` now reliably
+  reports world-pass stats even when a demo draws a UI screen pass afterwards.
 - Step 3 atlas lives in `Engine.Assets` (`SpriteAtlasBuilder`, `SpriteAtlas`) so it stays free of
   Rendering dependencies; sprites in different atlas entries share one `Texture` and existing
   `TextureRegion` batching handles them. Packing uses a 2×padding gap between actual sprite pixels

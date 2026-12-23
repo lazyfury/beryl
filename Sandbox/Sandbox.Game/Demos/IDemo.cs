@@ -52,7 +52,7 @@ internal interface IDemo : IDisposable
     /// <param name="viewportSize">Logical client viewport size in pixels.</param>
     void OnRenderScreen(Renderer2D renderer, Vector2 viewportSize);
 
-    /// <summary>Called after the render passes with the renderer's frame diagnostics.</summary>
-    /// <param name="stats">Stats for the last completed render pass.</param>
+    /// <summary>Called after the render passes with the world-pass renderer diagnostics.</summary>
+    /// <param name="stats">Stats captured after the world pass <see cref="Renderer2D.End"/> (before UI).</param>
     void OnRenderComplete(Renderer2DStats stats);
 }

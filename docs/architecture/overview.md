@@ -195,8 +195,9 @@ ADR-018): MSAA window option, face culling, alpha cutoff, UV tiling/offset, `Tex
 `Engine.Models` (`MeshAsset`/`ObjMeshLoader`), sample `Assets/Models/crate.obj` and `--demo=model` —
 289 tests, build 0 warnings, all seven demo smokes exit 0, visual model screenshot verified. Owner
 acceptance is pending. Phase 14 (**2D rendering optimization**, incremental per ADR-019) is in
-progress: Steps 1–3 implemented (camera culling/`CulledQuadCount`; `SortingOrder`/`FlipX`/`FlipY`/
-`DrawSprites(Scene)` stable sorted path; `SpriteAtlasBuilder`/`SpriteAtlas` deterministic shelf-packing
-with edge-extrusion padding) and awaiting owner confirmation; Step 4 (stats/benchmark) plus the
-recorded 2D backlog (Tilemap, UI image/9-slice, Camera2D feel, particles, 2D post/lighting, scene
-serialization) remain pending. See `README.md` for the roadmap.
+**implemented** (owner acceptance pending): camera culling/`CulledQuadCount`;
+`SortingOrder`/`FlipX`/`FlipY`/`DrawSprites(Scene)` stable sorted path; `SpriteAtlasBuilder`/
+`SpriteAtlas` deterministic shelf-packing with edge-extrusion padding; `TextureSwitchCount` stats and
+`--demo=atlas` comparison (307 tests, build 0 warnings, all 8 demo smokes exit 0, visual atlas check
+verified). The recorded 2D backlog (Tilemap, UI image/9-slice, Camera2D feel, particles, 2D
+post/lighting, scene serialization) remains planned. See `README.md` for the roadmap.

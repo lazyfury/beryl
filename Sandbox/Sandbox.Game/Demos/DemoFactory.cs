@@ -5,7 +5,7 @@ internal static class DemoFactory
 {
     public const string DefaultName = "showcase";
 
-    public static readonly string[] AvailableNames = ["showcase", "physics", "stress", "ui", "3d", "graybox", "model"];
+    public static readonly string[] AvailableNames = ["showcase", "physics", "stress", "ui", "3d", "graybox", "model", "atlas"];
 
     public static IDemo Create(string name)
     {
@@ -20,6 +20,7 @@ internal static class DemoFactory
             "3d" => new ThreeDDemo(),
             "graybox" => new GrayboxDemo(),
             "model" => new ModelDemo(),
+            "atlas" => new AtlasDemo(),
             _ => throw new ArgumentException(
                 $"Unknown demo '{name}'. Available demos: {string.Join(", ", AvailableNames)}.",
                 nameof(name)),

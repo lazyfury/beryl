@@ -29,6 +29,7 @@ engine runtime/window/input/asset/audio stack and exit with code 0 on smoke runs
 | `3d` | 3D rendering foundation demo: perspective `Camera3D`, depth-tested ground plane, procedural rotating rounded red die with white geometric pips (`Mesh.CreateDice`, rounded-box bevel edges/corners), two colored spinning cubes with directional+ambient lighting, plus UI HUD overlay | Escape quit |
 | `graybox` | Procedural prototype/graybox demo: 2D prototype quads (grid/checker/solid/circle/arrow) in lower-left + 3D graybox modular level (UvGrid ground, ramp, stairs, pillars, wall, doorway, checker sphere, cylinder) from `Engine.Procedural` + UI HUD | Escape quit |
 | `model` | Phase 13 model demo: OBJ crate loaded via `AssetManager`/`ObjMeshLoader`, tiled Repeat UvGrid ground (`TextureTiling`), alpha-cutout marker plane (`AlphaCutoff=0.5`, `CullMode=None`), MSAA back buffer, UI HUD | Escape quit |
+| `atlas` | Phase 14 Step 4 atlas/culling comparison demo: left 120 sprites with 4 separate textures vs right 120 sprites sharing 1 packed `SpriteAtlas` (`SourceRegion`), 4 offscreen sprites for culling, periodic render stats log; UI HUD | WASD/arrows pan, wheel zoom, Escape quit |
 
 ## Capability Evaluation Results (macOS, Apple M4, .NET 10)
 
@@ -116,6 +117,14 @@ Phase 14 Step 3 (texture atlas): `SpriteAtlasBuilder`/`SpriteAtlas` available in
 packing multiple images/regions into one batched texture; demo/benchmark integration is scheduled for
 Step 4.
 
-Next steps: owner confirmation for Phase 14 Step 4 (stats/benchmark/demo/docs);
-candidate directions: Tilemap, UI image/9-slice, Camera2D feel, particles, 2D post/lighting, scene
-serialization/prefabs, audio pooling/streaming, input/platform polish, glTF/advanced 3D, editor.
+Phase 14 Step 4 (`--demo=atlas`, implemented; owner acceptance pending): 244 sprites total (240 visible
++ 4 offscreen). Left group uses 4 separate procedural textures; right group uses 1 packed `SpriteAtlas`
+with `SourceRegion`. Smoke log: `quads=240, culled=4, drawCalls=121, textureSwitches=120,
+largestBatch=120` (120 unbatched flushes + 1 atlas batch). Visual screenshot confirmed both groups
+render identical checker/circle/arrow/gradient patterns with correct alignment and padding; HUD
+explains the comparison; field clear of HUD. Sandbox now passes world-pass stats (after world `End`,
+before UI) to `OnRenderComplete`.
+
+Next steps: owner acceptance of Phase 12/13/14; candidate directions: Tilemap, UI image/9-slice,
+Camera2D feel, particles, 2D post/lighting, scene serialization/prefabs, audio pooling/streaming,
+input/platform polish, glTF/advanced 3D, editor.

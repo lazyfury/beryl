@@ -1,6 +1,6 @@
 # Phase 14 Plan — 2D Rendering Optimization
 
-**Status: In progress** — Steps 1–3 implemented and awaiting owner confirmation; Step 4 pending.
+**Status: Implemented** — all 4 steps implemented; owner acceptance pending.
 Phase 13 (3D) is paused per owner direction. Owner accepted the listed 2D directions and requested
 step-by-step confirmation. Decisions are recorded in
 [ADR-019](architecture/decisions/ADR-019-2d-render-optimization.md).
@@ -11,8 +11,8 @@ step-by-step confirmation. Decisions are recorded in
 | --- | --- | --- |
 | 1 | Camera visibility bounds + 2D offscreen culling + `CulledQuadCount` stats + tests + stress log | **Implemented** (awaiting overall Phase 14 confirmation) |
 | 2 | `SpriteRenderer.SortingOrder` (+ stable order) and `FlipX`/`FlipY` rendering controls + tests | **Implemented** |
-| 3 | `SpriteAtlasBuilder`: pack multiple `ImageData`/regions into a generated atlas texture for fewer texture switches + tests | **Implemented — awaiting confirmation** |
-| 4 | Extend stats/benchmark (`TextureSwitchCount` etc.), stress/atlas demo comparison, docs and Phase 14 QA | Pending |
+| 3 | `SpriteAtlasBuilder`: pack multiple `ImageData`/regions into a generated atlas texture for fewer texture switches + tests | **Implemented** |
+| 4 | Extend stats/benchmark (`TextureSwitchCount` etc.), stress/atlas demo comparison, docs and Phase 14 QA | **Implemented — awaiting owner acceptance** |
 
 ### Step 1 delivered
 
@@ -82,10 +82,49 @@ step-by-step confirmation. Decisions are recorded in
 ### Step 3 verification
 
 - `dotnet build`: 0 warnings, 0 errors.
-- `dotnet test`: 306 passed, 0 failed (Assets 45; all other suites unchanged).
+- `dotnet test`: 306 passed at Step 3 completion (Assets 45; all other suites unchanged).
 - No project reference or package changes (`Engine.Assets` still references only `Engine.Graphics`;
   no Rendering dependency). All demo smoke runs remain verified after earlier steps; final combined
   Phase 14 smoke/demo check is scheduled for Step 4.
+
+### Step 4 delivered
+
+- `Renderer2DStats.TextureSwitchCount` (optional 5th positional parameter default 0): counts
+  non-empty batch flushes caused by a texture change (`DrawSprite`), separate from capacity/End
+  flushes. Reset in `Begin`/`BeginScreen`; included in `Stats` finalized in `End`.
+- Sandbox host fix: `SandboxApplication.OnRender` captures `_renderer.Stats` immediately after the
+  world pass `End` and forwards that to `IDemo.OnRenderComplete`, so demos with a UI screen pass
+  still receive world-pass stats (previously the UI pass overwrote `Renderer2D.Stats`).
+- `--demo=atlas` (`AtlasDemo`, 244 sprites = 240 visible + 4 offscreen):
+  - Builds 4 procedural `ImageData` entries (checker/circle/arrow/gradient) into one `SpriteAtlas`
+    via `SpriteAtlasBuilder(512,512,padding:1)`; also creates 4 separate `TextureAsset`s from the same
+    images.
+  - Left 120 sprites use the 4 separate textures (SortingOrder 0) -> texture switch per sprite;
+    right 120 sprites use the single atlas texture + `SourceRegion` (SortingOrder 1) -> one batch;
+    4 offscreen sprites (SortingOrder 2) exercise culling.
+  - Free camera WASD/arrow pan + wheel zoom; UI HUD; periodic (every 30 frames) log with frame time,
+    quads, culled, draw calls, texture switches and largest batch.
+- `BatchStressDemo` log now includes `textureSwitches={...}`.
+- Tests: `Renderer2DTests.Stats_TextureSwitchCount_TracksNonEmptyBatchTextureChanges` (+ updated
+  existing stats expectations); Rendering 54 tests. Total 307 tests.
+- Docs updated (`docs/phase-14-plan.md`, ADR-019, README/AGENTS/overview/demos).
+
+### Step 4 verification (macOS, .NET SDK 10.0.405)
+
+- `dotnet build`: 0 warnings, 0 errors.
+- `dotnet test`: 307 passed, 0 failed (Core 11, Mathematics 4, Scene 24, Rendering 54, Assets 45,
+  Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18, Procedural 21, Models 18).
+- All 8 Sandbox demo smoke runs `--exit-after-frames=60` (`showcase`, `physics`, `stress`, `ui`,
+  `3d`, `graybox`, `model`, `atlas`) exit 0.
+- `--demo=atlas` smoke log confirms expected comparison metrics:
+  `sprites=244, quads=240, culled=4, drawCalls=121, textureSwitches=120, largestBatch=120`
+  (120 unbatched texture-switch flushes + 1 atlas batch; 4 offscreen culled).
+- Visual check (macOS window screenshot of `--demo=atlas`): left and right 120-sprite groups render
+  the same checker/circle/arrow/gradient patterns with correct region alignment/colors/padding (no
+  bleeding); HUD reads "Left: 4 separate textures... Right: 1 packed atlas (single batch) + culling";
+  field positioned clear of the HUD; offscreen sprites not visible.
+- Dependency/package audit: no new project edges or packages; `Engine.Assets` still references only
+  `Engine.Graphics`, `Engine.Rendering` remains asset/backend-free.
 
 ### Step 1 verification (macOS, .NET SDK 10.0.405)
 
@@ -104,12 +143,15 @@ step-by-step confirmation. Decisions are recorded in
 - Animation frame events and physics debug drawing.
 - Scene serialization/prefabs (path-based, no UUIDs).
 
-## Known Limitations (Steps 1–3)
+## Known Limitations (Phase 14)
 
 - Culling uses conservative world AABB; geometry expanded by custom shaders is not considered.
 - Sorting is applied by `DrawSprites`; direct interleaved `DrawSprite` calls remain insertion order
-  and are not re-sorted. Sorting happens per frame in the renderer (no cached sorted list).
+  and are not re-sorted. Sorting happens per frame in the renderer (no cached sorted list, no
+  incremental dirty tracking).
 - Atlas packing has no removal/repack-incremental API (build a new builder); no mipmap generation
   or trimming of fully transparent borders; padding defaults to a 2×padding gap between sprites.
-- Screen-space (`BeginScreen`) and UI passes never cull. `FlipX/FlipY` affects rendered UVs only
-  (not physics/collision shapes).
+- Screen-space (`BeginScreen`) and UI passes never cull; world stats do not include UI pass draws.
+  `FlipX/FlipY` affects rendered UVs only (not physics/collision shapes).
+- `TextureSwitchCount` counts texture-change flushes only, not capacity or End flushes; atlases are
+  built offline/runtime by CPU packing (no streaming or dynamic repack), and no mipmaps are generated.

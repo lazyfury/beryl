@@ -239,7 +239,7 @@ public class Renderer2DTests
         renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, second, Color.White);
         renderer.End();
 
-        Assert.Equal(new Renderer2DStats(3, 2, 2), renderer.Stats);
+        Assert.Equal(new Renderer2DStats(3, 2, 2, 0, 1), renderer.Stats);
         Assert.Equal(new[] { 12, 6 }, device.DrawIndexCounts);
     }
 
@@ -589,6 +589,26 @@ public class Renderer2DTests
         Assert.Equal(0f, floats[26], 5);
         Assert.Equal(1f, floats[34], 5);
         Assert.Equal(0f, floats[35], 5);
+    }
+
+    [Fact]
+    public void Stats_TextureSwitchCount_TracksNonEmptyBatchTextureChanges()
+    {
+        var (renderer, device) = CreateRenderer();
+        var first = device.CreateTexture(CreateTextureDescription());
+        var second = device.CreateTexture(CreateTextureDescription());
+        var third = device.CreateTexture(CreateTextureDescription());
+
+        renderer.Begin(DefaultCamera);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, first, Color.White);
+        renderer.DrawSprite(Matrix4x4.CreateTranslation(1f, 0f, 0f), Vector2.One, first, Color.White);
+        renderer.DrawSprite(Matrix4x4.CreateTranslation(2f, 0f, 0f), Vector2.One, second, Color.White);
+        renderer.DrawSprite(Matrix4x4.CreateTranslation(3f, 0f, 0f), Vector2.One, second, Color.White);
+        renderer.DrawSprite(Matrix4x4.CreateTranslation(4f, 0f, 0f), Vector2.One, third, Color.White);
+        renderer.End();
+
+        Assert.Equal(new[] { 12, 12, 6 }, device.DrawIndexCounts);
+        Assert.Equal(new Renderer2DStats(5, 3, 2, 0, 2), renderer.Stats);
     }
 
     [Fact]

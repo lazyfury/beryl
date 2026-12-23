@@ -40,6 +40,7 @@ public sealed class Renderer2D : IDisposable
     private int _statsDrawCallCount;
     private int _statsMaxQuadsInBatch;
     private int _statsCulledQuadCount;
+    private int _statsTextureSwitchCount;
     private bool _isDrawing;
     private bool _skipFrame;
     private bool _disposed;
@@ -154,6 +155,7 @@ public sealed class Renderer2D : IDisposable
         _statsDrawCallCount = 0;
         _statsMaxQuadsInBatch = 0;
         _statsCulledQuadCount = 0;
+        _statsTextureSwitchCount = 0;
         Stats = default;
 
         var width = _device.FramebufferWidth;
@@ -221,6 +223,7 @@ public sealed class Renderer2D : IDisposable
         _statsDrawCallCount = 0;
         _statsMaxQuadsInBatch = 0;
         _statsCulledQuadCount = 0;
+        _statsTextureSwitchCount = 0;
         Stats = default;
 
         if (_device.FramebufferWidth <= 0 || _device.FramebufferHeight <= 0)
@@ -370,6 +373,7 @@ public sealed class Renderer2D : IDisposable
 
         if (_currentTexture is not null && !ReferenceEquals(_currentTexture, effectiveTexture) && _quadCount > 0)
         {
+            _statsTextureSwitchCount++;
             Flush();
         }
 
@@ -473,7 +477,8 @@ public sealed class Renderer2D : IDisposable
             _statsQuadCount,
             _statsDrawCallCount,
             _statsMaxQuadsInBatch,
-            _statsCulledQuadCount);
+            _statsCulledQuadCount,
+            _statsTextureSwitchCount);
 
         _isDrawing = false;
         _skipFrame = false;

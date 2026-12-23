@@ -422,10 +422,16 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   single texture upload, capacity/validation diagnostics) and `SpriteAtlas` (owned `TextureAsset` +
   read-only `TextureRegion` map, idempotent dispose); 6 new Assets tests (Assets 45); Step 4
   (stats/benchmark/demo/docs) pending confirmation.
-- Current test totals on macOS dev machine: 306 passed (Core 11, Mathematics 4, Scene 24, Rendering 53,
+- Phase 14 Step 4 (stats/benchmark/demo/docs): **implemented** — `Renderer2DStats.TextureSwitchCount`,
+  `--demo=atlas` (4 separate textures vs 1 packed atlas + offscreen culling; logs expected
+  quads=240/culled=4/drawCalls=121/textureSwitches=120), `SandboxApplication` forwards world-pass stats
+  to `IDemo.OnRenderComplete` instead of UI-pass stats, stress/atlas logs include texture switches;
+  1 new Rendering test (Rendering 54); Phase 14 all steps complete, awaiting owner acceptance.
+- Current test totals on macOS dev machine: 307 passed (Core 11, Mathematics 4, Scene 24, Rendering 54,
   Assets 45, Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18, Procedural 21, Models 18),
-  build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`;
-  `--exit-after-frames=60`) exit code 0; visual UI/3D/graybox/model checks verified via macOS screenshots.
+  build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`,
+  `atlas`; `--exit-after-frames=60`) exit code 0; visual UI/3D/graybox/model/atlas checks verified via
+  macOS screenshots.
 - Current edges: added in 2B `Engine.Rendering → Engine.Scene`; added in 3 `Engine.Platform →
   Engine.Input`, `Engine.Runtime → Engine.Input`, `Sandbox.Game → Engine.Input`. `Engine.Runtime` still
   has no Scene dependency (composition root owns the Scene). Added in 4 `Engine.Assets → Engine.Graphics`;

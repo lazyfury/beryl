@@ -141,7 +141,7 @@ internal sealed class BatchStressDemo : IDemo
             var averageMs = averageSeconds * 1000f;
             _logger?.LogInformation(
                 $"Stress stats: entities={Scene.EntityCount}, avgFrame={averageMs:0.00} ms (~{(averageSeconds > 0f ? 1f / averageSeconds : 0f):0.0} FPS), " +
-                $"render: quads={_lastRenderStats.QuadCount}, culled={_lastRenderStats.CulledQuadCount}, drawCalls={_lastRenderStats.DrawCallCount}, largestBatch={_lastRenderStats.MaxQuadsInBatch}.");
+                $"render: quads={_lastRenderStats.QuadCount}, culled={_lastRenderStats.CulledQuadCount}, drawCalls={_lastRenderStats.DrawCallCount}, textureSwitches={_lastRenderStats.TextureSwitchCount}, largestBatch={_lastRenderStats.MaxQuadsInBatch}.");
             _frameAccumulator = 0f;
             _frameSamples = 0;
         }

@@ -139,9 +139,12 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         _demo.OnRenderWorld(_renderer);
         _renderer.End();
 
+        // Capture world-pass stats before the screen/UI pass replaces Renderer2D.Stats.
+        var worldStats = _renderer.Stats;
+
         var viewportSize = _viewportSizeProvider();
         _demo.OnRenderScreen(_renderer, viewportSize);
-        _demo.OnRenderComplete(_renderer.Stats);
+        _demo.OnRenderComplete(worldStats);
     }
 
     /// <inheritdoc />
