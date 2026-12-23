@@ -1,6 +1,6 @@
 # ADR-019: 2D Rendering Optimization
 
-- **Status:** Accepted (Phase 14, incremental; Steps 1–2 implemented, Steps 3–4 pending owner confirmation)
+- **Status:** Accepted (Phase 14, incremental; Steps 1–3 implemented, Step 4 pending owner confirmation)
 - **Date:** 2026-12-23
 - **Owner approval:** Approved (all listed directions accepted; step-by-step confirmation requested)
 
@@ -54,8 +54,10 @@ Implement Phase 14 in ordered steps, pausing for owner confirmation after each s
    ties), `FlipX`/`FlipY`, `Renderer2D.DrawSprite` flip overload, and
    `Renderer2D.DrawSprites(Scene)` (collect + stable sort + draw, respecting culling/batching);
    Sandbox world pass now uses `DrawSprites`; tests/demo verification.
-3. **Step 3 (pending):** `SpriteAtlasBuilder` (CPU packing + GPU atlas texture + regions) with
-   deterministic shelf packing, padding/debug validation and tests; integrate with `SpriteRenderer`.
+3. **Step 3 (implemented):** `SpriteAtlasBuilder` + `SpriteAtlas` in `Engine.Assets` (no new project
+   edges): deterministic shelf packing of `ImageData`/sub-regions, edge-extrusion padding, trimmed
+   NPOT atlas texture, single `TextureAsset` + read-only named `TextureRegion` map; tests cover packing,
+   extraction, extrusion, validation, capacity failure and deterministic disposal.
 4. **Step 4 (pending):** extend `Renderer2DStats`/stress demo for culling + atlas + texture switches;
    docs and final QA for Phase 14.
 
@@ -75,3 +77,8 @@ Camera2D smoothing/bounds/shake/pixel-perfect, 2D particle system, 2D post-proce
 - Step 2 keeps direct `DrawSprite` insertion order unchanged; only `DrawSprites(scene)` applies
   `SortingOrder` (stable within equal order, default 0 preserves prior scene order). `FlipX/FlipY`
   mirror UVs for the selected region/full texture without touching Transform/physics state.
+- Step 3 atlas lives in `Engine.Assets` (`SpriteAtlasBuilder`, `SpriteAtlas`) so it stays free of
+  Rendering dependencies; sprites in different atlas entries share one `Texture` and existing
+  `TextureRegion` batching handles them. Packing uses a 2×padding gap between actual sprite pixels
+  (padding around every entry) and trimmed NPOT dimensions; atlas entries cannot be removed after Add
+  (build a new builder to repack).

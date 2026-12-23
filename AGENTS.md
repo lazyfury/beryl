@@ -417,8 +417,13 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `Renderer2D.DrawSprite(..., region, flipX, flipY)` overload, reusable-entry
   `Renderer2D.DrawSprites(Scene)` sorted draw path, Sandbox world pass uses `DrawSprites`; 5 new
   Rendering tests (Rendering 53); Step 3 (atlas) and Step 4 (stats/benchmark) pending confirmation.
-- Current test totals on macOS dev machine: 300 passed (Core 11, Mathematics 4, Scene 24, Rendering 53,
-  Assets 39, Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18, Procedural 21, Models 18),
+- Phase 14 Step 3 (2D texture atlas): **implemented, awaiting owner confirmation** — `Engine.Assets`
+  gains `SpriteAtlasBuilder` (deterministic shelf packing, edge extrusion padding, sub-region Add,
+  single texture upload, capacity/validation diagnostics) and `SpriteAtlas` (owned `TextureAsset` +
+  read-only `TextureRegion` map, idempotent dispose); 6 new Assets tests (Assets 45); Step 4
+  (stats/benchmark/demo/docs) pending confirmation.
+- Current test totals on macOS dev machine: 306 passed (Core 11, Mathematics 4, Scene 24, Rendering 53,
+  Assets 45, Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18, Procedural 21, Models 18),
   build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`;
   `--exit-after-frames=60`) exit code 0; visual UI/3D/graybox/model checks verified via macOS screenshots.
 - Current edges: added in 2B `Engine.Rendering → Engine.Scene`; added in 3 `Engine.Platform →

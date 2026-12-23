@@ -112,6 +112,10 @@ Phase 14 Step 2 (2D sorting/flip): Sandbox world pass uses `Renderer2D.DrawSprit
 `SpriteRenderer.SortingOrder` (stable ties) and `FlipX`/`FlipY` are honored; default order 0 keeps
 existing demo visuals identical.
 
-Next steps: owner confirmation for Phase 14 Step 3 (texture atlas), then Step 4 benchmark/docs;
+Phase 14 Step 3 (texture atlas): `SpriteAtlasBuilder`/`SpriteAtlas` available in `Engine.Assets` for
+packing multiple images/regions into one batched texture; demo/benchmark integration is scheduled for
+Step 4.
+
+Next steps: owner confirmation for Phase 14 Step 4 (stats/benchmark/demo/docs);
 candidate directions: Tilemap, UI image/9-slice, Camera2D feel, particles, 2D post/lighting, scene
 serialization/prefabs, audio pooling/streaming, input/platform polish, glTF/advanced 3D, editor.
