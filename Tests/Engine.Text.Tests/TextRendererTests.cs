@@ -185,15 +185,15 @@ public class TextRendererTests
 
         public int FramebufferHeight { get; set; } = 720;
 
-        public List<int> DrawIndexCounts { get; } = new();
+        public List<int> DrawIndexCounts { get; } = [];
 
-        public List<FakeShader> Shaders { get; } = new();
+        public List<FakeShader> Shaders { get; } = [];
 
-        public List<FakeBuffer> Buffers { get; } = new();
+        public List<FakeBuffer> Buffers { get; } = [];
 
-        public List<FakeTexture> Textures { get; } = new();
+        public List<FakeTexture> Textures { get; } = [];
 
-        public List<FakeVertexArray> VertexArrays { get; } = new();
+        public List<FakeVertexArray> VertexArrays { get; } = [];
 
         public void Initialize() => IsInitialized = true;
 
@@ -209,13 +209,13 @@ public class TextRendererTests
         {
         }
 
-    public void EnableCulling(bool enabled)
-    {
-    }
+        public void EnableCulling(bool enabled)
+        {
+        }
 
-    public void SetCullFace(Engine.Graphics.CullFaceMode mode)
-    {
-    }
+        public void SetCullFace(Engine.Graphics.CullFaceMode mode)
+        {
+        }
 
         public void Clear(Color color)
         {
@@ -264,7 +264,7 @@ public class TextRendererTests
     {
         public ShaderDescription Description { get; } = description;
 
-        public List<(string Name, object Value)> Uniforms { get; } = new();
+        public List<(string Name, object Value)> Uniforms { get; } = [];
 
         public bool IsDisposed { get; private set; }
 
@@ -290,7 +290,7 @@ public class TextRendererTests
 
         public int SizeInBytes => Description.SizeInBytes;
 
-        public List<byte[]> Updates { get; } = new();
+        public List<byte[]> Updates { get; } = [];
 
         public bool IsDisposed { get; private set; }
 
@@ -311,7 +311,7 @@ public class TextRendererTests
 
         public int Height => Description.Height;
 
-        public List<(int X, int Y, int Width, int Height, int Length)> RegionUpdates { get; } = new();
+        public List<(int X, int Y, int Width, int Height, int Length)> RegionUpdates { get; } = [];
 
         public bool IsDisposed { get; private set; }
 

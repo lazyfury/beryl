@@ -24,7 +24,7 @@ internal sealed class AtlasDemo : IDemo
     private const int Rows = 10;
     private const int OffscreenSprites = 4;
 
-    private readonly List<TextureAsset> _separateTextures = new();
+    private readonly List<TextureAsset> _separateTextures = [];
     private readonly string[] _keys = ["checker", "circle", "arrow", "gradient"];
     private ILogger? _logger;
     private SpriteAtlas? _atlas;

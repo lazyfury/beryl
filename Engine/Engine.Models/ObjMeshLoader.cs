@@ -143,56 +143,56 @@ public sealed class ObjMeshLoader : IAssetLoader<MeshAsset>
                     break;
 
                 case "f":
-                {
-                    if (tokens.Length < 4)
                     {
-                        throw Error(sourceName, lineNumber, "Face requires at least three vertices.");
-                    }
-
-                    var cornerCount = tokens.Length - 1;
-                    var corners = new FaceCorner[cornerCount];
-                    for (var cornerIndex = 0; cornerIndex < cornerCount; cornerIndex++)
-                    {
-                        corners[cornerIndex] = ParseFaceCorner(
-                            tokens[cornerIndex + 1],
-                            positions.Count,
-                            texCoords.Count,
-                            normals.Count,
-                            sourceName,
-                            lineNumber);
-                    }
-
-                    var faceNormal = ComputeFaceNormal(positions, corners, sourceName, lineNumber);
-                    var baseVertexIndex = vertices.Count;
-
-                    for (var cornerIndex = 0; cornerIndex < cornerCount; cornerIndex++)
-                    {
-                        if (vertices.Count >= MaxVertices)
+                        if (tokens.Length < 4)
                         {
-                            throw Error(
-                                sourceName,
-                                lineNumber,
-                                $"Mesh exceeds the 16-bit index limit ({MaxVertices} vertices).");
+                            throw Error(sourceName, lineNumber, "Face requires at least three vertices.");
                         }
 
-                        var corner = corners[cornerIndex];
-                        var position = positions[corner.Position];
-                        var vertexNormal = corner.Normal.HasValue ? normals[corner.Normal.Value] : faceNormal;
-                        var uv = corner.TexCoord.HasValue ? texCoords[corner.TexCoord.Value] : Vector2.Zero;
-                        vertices.Add(new MeshVertex(position, vertexNormal, Color.White, uv));
-                        boundsMin = Vector3.Min(boundsMin, position);
-                        boundsMax = Vector3.Max(boundsMax, position);
-                    }
+                        var cornerCount = tokens.Length - 1;
+                        var corners = new FaceCorner[cornerCount];
+                        for (var cornerIndex = 0; cornerIndex < cornerCount; cornerIndex++)
+                        {
+                            corners[cornerIndex] = ParseFaceCorner(
+                                tokens[cornerIndex + 1],
+                                positions.Count,
+                                texCoords.Count,
+                                normals.Count,
+                                sourceName,
+                                lineNumber);
+                        }
 
-                    for (var cornerIndex = 1; cornerIndex < cornerCount - 1; cornerIndex++)
-                    {
-                        indices.Add((ushort)baseVertexIndex);
-                        indices.Add((ushort)(baseVertexIndex + cornerIndex));
-                        indices.Add((ushort)(baseVertexIndex + cornerIndex + 1));
-                    }
+                        var faceNormal = ComputeFaceNormal(positions, corners, sourceName, lineNumber);
+                        var baseVertexIndex = vertices.Count;
 
-                    break;
-                }
+                        for (var cornerIndex = 0; cornerIndex < cornerCount; cornerIndex++)
+                        {
+                            if (vertices.Count >= MaxVertices)
+                            {
+                                throw Error(
+                                    sourceName,
+                                    lineNumber,
+                                    $"Mesh exceeds the 16-bit index limit ({MaxVertices} vertices).");
+                            }
+
+                            var corner = corners[cornerIndex];
+                            var position = positions[corner.Position];
+                            var vertexNormal = corner.Normal.HasValue ? normals[corner.Normal.Value] : faceNormal;
+                            var uv = corner.TexCoord.HasValue ? texCoords[corner.TexCoord.Value] : Vector2.Zero;
+                            vertices.Add(new MeshVertex(position, vertexNormal, Color.White, uv));
+                            boundsMin = Vector3.Min(boundsMin, position);
+                            boundsMax = Vector3.Max(boundsMax, position);
+                        }
+
+                        for (var cornerIndex = 1; cornerIndex < cornerCount - 1; cornerIndex++)
+                        {
+                            indices.Add((ushort)baseVertexIndex);
+                            indices.Add((ushort)(baseVertexIndex + cornerIndex));
+                            indices.Add((ushort)(baseVertexIndex + cornerIndex + 1));
+                        }
+
+                        break;
+                    }
 
                 default:
                     // Groups, objects, smoothing groups, materials and free-form records are ignored.

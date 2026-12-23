@@ -51,7 +51,7 @@ public sealed class SpriteAnimator : Component
 
     /// <summary>Gets the current frame's texture region, or <see langword="null"/> when no clip is assigned.</summary>
     public TextureRegion? CurrentRegion =>
-        _clip is null ? null : _clip.Frames[_currentFrameIndex].Region;
+        _clip?.Frames[_currentFrameIndex].Region;
 
     /// <summary>Starts playing <paramref name="clip"/> from the first frame.</summary>
     /// <param name="clip">Clip to play; must not be <see langword="null"/>.</param>

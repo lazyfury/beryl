@@ -30,7 +30,7 @@ public sealed class Renderer2D : IDisposable
     private readonly IVertexArray _vertexArray;
     private readonly ITexture _whiteTexture;
     private readonly SpriteVertex[] _vertices = new SpriteVertex[MaxQuadsPerBatch * VerticesPerQuad];
-    private readonly List<SpriteSortEntry> _sceneSprites = new();
+    private readonly List<SpriteSortEntry> _sceneSprites = [];
 
     private ITexture? _currentTexture;
     private WorldBounds2D _visibleBounds;

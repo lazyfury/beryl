@@ -30,7 +30,7 @@ public class ImageLoaderTests
     [Fact]
     public void LoadFromMemory_InvalidData_ThrowsAssetLoadException()
     {
-        Assert.Throws<AssetLoadException>(() => ImageLoader.LoadFromMemory(new byte[] { 1, 2, 3, 4 }));
+        Assert.Throws<AssetLoadException>(() => ImageLoader.LoadFromMemory([1, 2, 3, 4]));
     }
 
     [Fact]

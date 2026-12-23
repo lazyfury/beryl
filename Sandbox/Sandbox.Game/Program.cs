@@ -33,12 +33,12 @@ var runtimeOptions = new RuntimeOptions
     ClearColor = Color.FromBytes(24, 32, 48),
 };
 
-IPlatformWindow? window = null;
+SilkPlatformWindow? window = null;
 IInputSource? inputSource = null;
 InputSystem? inputSystem = null;
-IGraphicsDevice? device = null;
+OpenGLGraphicsDevice? device = null;
 AssetManager? assetManager = null;
-IAudioDevice? audioDevice = null;
+OpenALAudioDevice? audioDevice = null;
 EngineRuntime? runtime = null;
 SandboxApplication? application = null;
 var exitCode = 0;
@@ -87,11 +87,11 @@ try
 
     // Steps 5–8: runtime system initialization, application start, game loop, application stop.
     var demo = DemoFactory.Create(demoName);
-    Func<Vector2> viewportSizeProvider = () =>
+    Vector2 viewportSizeProvider()
     {
         var size = window!.Size;
         return new Vector2(size.Width, size.Height);
-    };
+    }
     application = new SandboxApplication(device, demo, inputSystem, assetManager, audioDevice, viewportSizeProvider, logger, exitAfterFrames, () => runtime?.RequestStop());
     runtime = new EngineRuntime(window, device, application, runtimeOptions, logger, inputSystem);
     runtime.Run();

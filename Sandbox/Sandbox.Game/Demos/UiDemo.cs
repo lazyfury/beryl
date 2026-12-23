@@ -131,26 +131,17 @@ internal sealed class UiDemo : IDemo
     {
         _ui?.Update(input, viewportSize, deltaSeconds);
 
-        if (_statsLabel is not null)
-        {
-            _statsLabel.Text = $"Clicks: {_clickCount} | Screen: {viewportSize.X:0}x{viewportSize.Y:0}";
-        }
+        _statsLabel?.Text = $"Clicks: {_clickCount} | Screen: {viewportSize.X:0}x{viewportSize.Y:0}";
 
-        if (_uiStatsLabel is not null)
-        {
-            // Keep the text stable in steady state (do not display the text build/hit counters here,
-            // otherwise the label invalidates its own layout cache every frame); the periodic log
-            // reports textBuilds/textHits.
-            _uiStatsLabel.Text =
-                $"UI: pass={_lastUiStats.DrawPassCount} drawn={_lastUiStats.DrawnElementCount} 9s={_lastUiStats.NineSliceQuadCount}\n" +
-                $"layout={_lastUiStats.LayoutResolveCount} buttons={_lastUiStats.ButtonCount} text cache";
-        }
+        // Keep the text stable in steady state (do not display the text build/hit counters here,
+        // otherwise the label invalidates its own layout cache every frame); the periodic log
+        // reports textBuilds/textHits.
+        _uiStatsLabel?.Text =
+            $"UI: pass={_lastUiStats.DrawPassCount} drawn={_lastUiStats.DrawnElementCount} 9s={_lastUiStats.NineSliceQuadCount}\n" +
+            $"layout={_lastUiStats.LayoutResolveCount} buttons={_lastUiStats.ButtonCount} text cache";
 
-        if (_rotatingLabelEntity is not null)
-        {
-            _rotatingLabelEntity.Transform.LocalRotation =
+        _rotatingLabelEntity?.Transform.LocalRotation =
                 Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Sin(totalSeconds * 0.8f) * 0.35f);
-        }
 
         _frameAccumulator += deltaSeconds;
         _frameSamples++;
@@ -294,10 +285,7 @@ internal sealed class UiDemo : IDemo
         {
             _worldTitleVisible = !_worldTitleVisible;
 
-            if (_worldTitleLabel is not null)
-            {
-                _worldTitleLabel.Text = _worldTitleVisible ? "World Space Label" : string.Empty;
-            }
+            _worldTitleLabel?.Text = _worldTitleVisible ? "World Space Label" : string.Empty;
 
             _logger?.LogInformation($"UI button clicked: {button.Text} (visible={_worldTitleVisible}).");
         };

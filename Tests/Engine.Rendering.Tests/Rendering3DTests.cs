@@ -301,7 +301,7 @@ public class Rendering3DTests
 
         var shader = Assert.Single(device.Shaders);
         var alphaValues = shader.Uniforms.Where(u => u.Name == "uAlphaCutoff").Select(u => (float)u.Value).ToArray();
-        Assert.Equal(new[] { 0f, 0.5f, 0f, 0f }, alphaValues);
+        Assert.Equal([0f, 0.5f, 0f, 0f], alphaValues);
         var tilingValues = shader.Uniforms.Where(u => u.Name == "uTextureTiling").Select(u => (Vector2)u.Value).ToArray();
         Assert.Equal(new Vector2(2f, 3f), tilingValues[^3]);
         var offsetValues = shader.Uniforms.Where(u => u.Name == "uTextureOffset").Select(u => (Vector2)u.Value).ToArray();
@@ -468,21 +468,21 @@ public class Rendering3DTests
 
         public int FramebufferHeight { get; set; } = 720;
 
-        public List<int> DrawIndexCounts { get; } = new();
+        public List<int> DrawIndexCounts { get; } = [];
 
-        public List<bool> DepthTestStates { get; } = new();
+        public List<bool> DepthTestStates { get; } = [];
 
-        public List<bool> CullingStates { get; } = new();
+        public List<bool> CullingStates { get; } = [];
 
-        public List<CullFaceMode> CullFaceModes { get; } = new();
+        public List<CullFaceMode> CullFaceModes { get; } = [];
 
-        public List<FakeShader> Shaders { get; } = new();
+        public List<FakeShader> Shaders { get; } = [];
 
-        public List<FakeBuffer> Buffers { get; } = new();
+        public List<FakeBuffer> Buffers { get; } = [];
 
-        public List<FakeTexture> Textures { get; } = new();
+        public List<FakeTexture> Textures { get; } = [];
 
-        public List<FakeVertexArray> VertexArrays { get; } = new();
+        public List<FakeVertexArray> VertexArrays { get; } = [];
 
         public void Initialize() => IsInitialized = true;
 
@@ -547,7 +547,7 @@ public class Rendering3DTests
     {
         public ShaderDescription Description { get; } = description;
 
-        public List<(string Name, object Value)> Uniforms { get; } = new();
+        public List<(string Name, object Value)> Uniforms { get; } = [];
 
         public bool IsDisposed { get; private set; }
 
@@ -573,7 +573,7 @@ public class Rendering3DTests
 
         public int SizeInBytes => Description.SizeInBytes;
 
-        public List<byte[]> Updates { get; } = new();
+        public List<byte[]> Updates { get; } = [];
 
         public bool IsDisposed { get; private set; }
 

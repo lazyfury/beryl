@@ -11,7 +11,7 @@ public class SceneTests
         var second = scene.CreateEntity("Second");
 
         Assert.Equal(2, scene.EntityCount);
-        Assert.Equal(new[] { first, second }, scene.Entities);
+        Assert.Equal([first, second], scene.Entities);
         Assert.Equal("Scene", scene.Name);
     }
 

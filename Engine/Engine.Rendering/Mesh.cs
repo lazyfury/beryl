@@ -6,8 +6,9 @@ using Engine.Mathematics;
 namespace Engine.Rendering;
 
 /// <summary>Interleaved 3D mesh vertex: position, normal, color and texture coordinate (48 bytes).</summary>
+/// <remarks>Creates a mesh vertex.</remarks>
 [StructLayout(LayoutKind.Sequential)]
-public readonly struct MeshVertex
+public readonly struct MeshVertex(Vector3 position, Vector3 normal, Color color, Vector2 texCoord)
 {
     /// <summary>Size of one vertex in bytes.</summary>
     public const int SizeInBytes = 48;
@@ -22,26 +23,17 @@ public readonly struct MeshVertex
             new VertexAttributeDescription(3, 2, 40),
         ]);
 
-    /// <summary>Creates a mesh vertex.</summary>
-    public MeshVertex(Vector3 position, Vector3 normal, Color color, Vector2 texCoord)
-    {
-        Position = position;
-        Normal = normal;
-        Color = color;
-        TexCoord = texCoord;
-    }
-
     /// <summary>Gets the position.</summary>
-    public Vector3 Position { get; }
+    public Vector3 Position { get; } = position;
 
     /// <summary>Gets the normal.</summary>
-    public Vector3 Normal { get; }
+    public Vector3 Normal { get; } = normal;
 
     /// <summary>Gets the vertex color.</summary>
-    public Color Color { get; }
+    public Color Color { get; } = color;
 
     /// <summary>Gets the texture coordinate.</summary>
-    public Vector2 TexCoord { get; }
+    public Vector2 TexCoord { get; } = texCoord;
 }
 
 /// <summary>
@@ -294,7 +286,7 @@ public sealed class Mesh : IDisposable
                 sampleList.Add(innerHalf + (bevelRadius * i / bevelSegments));
             }
 
-            axisSamples = sampleList.ToArray();
+            axisSamples = [.. sampleList];
         }
 
         var gridSize = axisSamples.Length;
@@ -314,9 +306,9 @@ public sealed class Mesh : IDisposable
             (-Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ, 4),
         };
 
-        foreach (var face in faces)
+        foreach (var (Normal, U, V, Pips) in faces)
         {
-            var faceCenter = face.Normal * half;
+            var faceCenter = Normal * half;
             var baseIndex = (ushort)vertices.Count;
 
             // Rounded-box mapping: face grid points are pushed onto the surface of the inner box
@@ -328,7 +320,7 @@ public sealed class Mesh : IDisposable
                 for (var column = 0; column < gridSize; column++)
                 {
                     var u = axisSamples[column];
-                    var point = faceCenter + (face.U * u) + (face.V * v);
+                    var point = faceCenter + (U * u) + (V * v);
                     var core = new Vector3(
                         Math.Clamp(point.X, -innerHalf, innerHalf),
                         Math.Clamp(point.Y, -innerHalf, innerHalf),
@@ -344,7 +336,7 @@ public sealed class Mesh : IDisposable
                     }
                     else
                     {
-                        normal = face.Normal;
+                        normal = Normal;
                         position = point;
                     }
 
@@ -370,21 +362,21 @@ public sealed class Mesh : IDisposable
                 }
             }
 
-            var pips = GetPipLayouts(face.Pips, flatFraction);
+            var pips = GetPipLayouts(Pips, flatFraction);
 
             foreach (var pip in pips)
             {
-                var center = faceCenter + (face.U * (pip.X * size)) + (face.V * (pip.Y * size)) + (face.Normal * pipLift);
+                var center = faceCenter + (U * (pip.X * size)) + (V * (pip.Y * size)) + (Normal * pipLift);
                 var centerIndex = (ushort)vertices.Count;
-                vertices.Add(new MeshVertex(center, face.Normal, inkColor, new Vector2(0.5f, 0.5f)));
+                vertices.Add(new MeshVertex(center, Normal, inkColor, new Vector2(0.5f, 0.5f)));
 
                 var ringStart = (ushort)vertices.Count;
 
                 for (var segment = 0; segment < pipSegments; segment++)
                 {
                     var angle = (MathF.PI * 2f * segment) / pipSegments;
-                    var offset = (face.U * (MathF.Cos(angle) * pipRadius)) + (face.V * (MathF.Sin(angle) * pipRadius));
-                    vertices.Add(new MeshVertex(center + offset, face.Normal, inkColor, new Vector2(0.5f, 0.5f)));
+                    var offset = (U * (MathF.Cos(angle) * pipRadius)) + (V * (MathF.Sin(angle) * pipRadius));
+                    vertices.Add(new MeshVertex(center + offset, Normal, inkColor, new Vector2(0.5f, 0.5f)));
                 }
 
                 for (var segment = 0; segment < pipSegments; segment++)

@@ -13,7 +13,7 @@ public class UIElement
     private Vector2 _anchorMax = Vector2.Zero;
     private Vector2 _offsetMin = Vector2.Zero;
     private Vector2 _offsetMax = Vector2.Zero;
-    private readonly List<UIElement> _children = new();
+    private readonly List<UIElement> _children = [];
 
     /// <summary>Gets or sets an optional diagnostic name.</summary>
     public string Name { get; set; } = string.Empty;

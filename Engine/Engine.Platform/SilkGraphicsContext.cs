@@ -8,16 +8,10 @@ namespace Engine.Platform;
 /// <see cref="IGraphicsContext"/> abstraction without leaking Silk.NET types.
 /// Lifetime is owned by the owning window; this class is not disposable.
 /// </summary>
-internal sealed class SilkGraphicsContext : IGraphicsContext
+internal sealed class SilkGraphicsContext(IWindow window, IGLContext context) : IGraphicsContext
 {
-    private readonly IWindow _window;
-    private readonly IGLContext _context;
-
-    public SilkGraphicsContext(IWindow window, IGLContext context)
-    {
-        _window = window;
-        _context = context;
-    }
+    private readonly IWindow _window = window;
+    private readonly IGLContext _context = context;
 
     public bool IsCurrent => _context.IsCurrent;
 

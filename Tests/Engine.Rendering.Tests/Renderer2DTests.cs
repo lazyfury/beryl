@@ -168,8 +168,8 @@ public class Renderer2DTests
         renderer.End();
 
         var shader = Assert.Single(device.Shaders);
-        var uniform = Assert.Single(shader.Uniforms, entry => entry.Name == "uViewProjection");
-        var matrix = Assert.IsType<Matrix4x4>(uniform.Value);
+        var (Name, Value) = Assert.Single(shader.Uniforms, entry => entry.Name == "uViewProjection");
+        var matrix = Assert.IsType<Matrix4x4>(Value);
 
         var bottomLeft = Vector4.Transform(new Vector4(0f, 0f, 0f, 1f), matrix);
         var topRight = Vector4.Transform(new Vector4(800f, 600f, 0f, 1f), matrix);
@@ -498,7 +498,7 @@ public class Renderer2DTests
         Assert.Equal(new[] { 24 }, device.DrawIndexCounts);
         var floats = MemoryMarshal.Cast<byte, float>(device.Buffers[0].Updates[^1].ToArray());
         var topLeftXs = new[] { floats[0], floats[36], floats[72], floats[108] };
-        Assert.Equal(new[] { -7f, 5f, 1f, 9f }, topLeftXs);
+        Assert.Equal([-7f, 5f, 1f, 9f], topLeftXs);
         Assert.Equal(new Renderer2DStats(4, 1, 4, 0), renderer.Stats);
     }
 
@@ -693,13 +693,13 @@ public class Renderer2DTests
         {
         }
 
-    public void EnableCulling(bool enabled)
-    {
-    }
+        public void EnableCulling(bool enabled)
+        {
+        }
 
-    public void SetCullFace(Engine.Graphics.CullFaceMode mode)
-    {
-    }
+        public void SetCullFace(Engine.Graphics.CullFaceMode mode)
+        {
+        }
 
         public IShader CreateShader(ShaderDescription description)
         {

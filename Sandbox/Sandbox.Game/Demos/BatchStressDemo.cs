@@ -24,7 +24,7 @@ internal sealed class BatchStressDemo : IDemo
     private const int AnimatedRows = 15;
 
     private readonly SpriteAnimationSystem _animationSystem = new();
-    private readonly List<(Entity Entity, Vector3 BasePosition, float Phase)> _coloredEntities = new();
+    private readonly List<(Entity Entity, Vector3 BasePosition, float Phase)> _coloredEntities = [];
 
     private ILogger? _logger;
     private AssetHandle<TextureAsset>? _spritesheetTextureHandle;

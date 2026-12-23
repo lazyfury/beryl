@@ -55,7 +55,7 @@ public class GameLoopTests
         Assert.Equal(Ms(250), host.Updates[^1].TotalTime);
         Assert.Equal(0.5f, host.Updates[^1].InterpolationAlpha, 5);
         Assert.Equal(
-            new[] { "events", "fixed", "fixed", "update", "render", "present" },
+            ["events", "fixed", "fixed", "update", "render", "present"],
             host.Calls.Skip(4));
 
         time.Elapsed = Ms(280); // +30 ms -> 80 ms accumulated, no fixed step
@@ -177,8 +177,11 @@ public class GameLoopTests
     public void Run_ExecutesFramesUntilHostRequestsStop()
     {
         var time = new FakeTimeSource();
-        var host = new RecordingHost { StopAfterUpdates = 3 };
-        host.OnPresent = () => time.Elapsed += Ms(16);
+        var host = new RecordingHost
+        {
+            StopAfterUpdates = 3,
+            OnPresent = () => time.Elapsed += Ms(16)
+        };
         var loop = new GameLoop(host, Options(), time);
 
         loop.Run();

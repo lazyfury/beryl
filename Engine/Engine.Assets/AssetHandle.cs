@@ -32,11 +32,7 @@ public sealed class AssetHandle<T> : IDisposable
         get
         {
             var manager = _manager;
-            if (manager is null || manager.IsDisposed)
-            {
-                throw new ObjectDisposedException(typeof(AssetHandle<T>).Name);
-            }
-
+            ObjectDisposedException.ThrowIf(manager is null || manager.IsDisposed, typeof(AssetHandle<T>).Name);
             return _asset!;
         }
     }

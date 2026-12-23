@@ -32,17 +32,17 @@ internal sealed class FakeGraphicsDevice : IGraphicsDevice
 
     public int FramebufferHeight { get; set; } = 1200;
 
-    public List<int> DrawIndexCounts { get; } = new();
+    public List<int> DrawIndexCounts { get; } = [];
 
-    public List<ScissorOperation> ScissorOperations { get; } = new();
+    public List<ScissorOperation> ScissorOperations { get; } = [];
 
-    public List<FakeTexture> Textures { get; } = new();
+    public List<FakeTexture> Textures { get; } = [];
 
-    public List<FakeShader> Shaders { get; } = new();
+    public List<FakeShader> Shaders { get; } = [];
 
-    public List<FakeBuffer> Buffers { get; } = new();
+    public List<FakeBuffer> Buffers { get; } = [];
 
-    public List<FakeVertexArray> VertexArrays { get; } = new();
+    public List<FakeVertexArray> VertexArrays { get; } = [];
 
     public void Initialize() => IsInitialized = true;
 
@@ -112,7 +112,7 @@ internal sealed class FakeShader(ShaderDescription description) : IShader
 {
     public ShaderDescription Description { get; } = description;
 
-    public List<(string Name, object Value)> Uniforms { get; } = new();
+    public List<(string Name, object Value)> Uniforms { get; } = [];
 
     public bool IsDisposed { get; private set; }
 
@@ -123,7 +123,7 @@ internal sealed class FakeShader(ShaderDescription description) : IShader
     public void SetUniform(string name, int value) => Uniforms.Add((name, value));
 
     public void SetUniform(string name, float value) => Uniforms.Add((name, value));
-        public void SetUniform(string name, Vector2 value) => Uniforms.Add((name, value));
+    public void SetUniform(string name, Vector2 value) => Uniforms.Add((name, value));
 
     public void SetUniform(string name, Vector3 value) => Uniforms.Add((name, value));
 
@@ -138,7 +138,7 @@ internal sealed class FakeBuffer(BufferDescription description) : IBuffer
 
     public int SizeInBytes => Description.SizeInBytes;
 
-    public List<byte[]> Updates { get; } = new();
+    public List<byte[]> Updates { get; } = [];
 
     public bool IsDisposed { get; private set; }
 
@@ -159,7 +159,7 @@ internal sealed class FakeTexture(TextureDescription description) : ITexture
 
     public int Height => Description.Height;
 
-    public List<(int X, int Y, int Width, int Height)> RegionUpdates { get; } = new();
+    public List<(int X, int Y, int Width, int Height)> RegionUpdates { get; } = [];
 
     public bool IsDisposed { get; private set; }
 

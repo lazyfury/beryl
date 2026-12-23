@@ -57,7 +57,7 @@ public class WavLoaderTests
     public void Load_DecodesFile_AndMissingFileThrowsAssetLoadException()
     {
         var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.wav");
-        File.WriteAllBytes(path, BuildWav(new short[] { 5, 6 }, 8000, channels: 1));
+        File.WriteAllBytes(path, BuildWav([5, 6], 8000, channels: 1));
 
         try
         {
@@ -97,7 +97,7 @@ public class WavLoaderTests
         ushort bitsPerSample)
     {
         var wav = BuildWav(
-            new short[] { 1, 2 },
+            [1, 2],
             sampleRate,
             channels,
             formatTag: formatTag,
@@ -116,7 +116,7 @@ public class WavLoaderTests
         // Empty data
         Assert.Throws<AssetLoadException>(() => WavLoader.LoadFromMemory(BuildWav([], 44100, 1)));
         // Truncated chunk payload
-        var truncated = BuildWav(new short[] { 1, 2 }, 44100, 1);
+        var truncated = BuildWav([1, 2], 44100, 1);
         Assert.Throws<AssetLoadException>(() => WavLoader.LoadFromMemory(truncated[..^2]));
         // Stereo data size not a multiple of frame size (3 bytes)
         Assert.Throws<AssetLoadException>(() => WavLoader.LoadFromMemory(BuildWavWithRawDataSize(3, channels: 2)));
@@ -129,7 +129,7 @@ public class WavLoaderTests
         var audioDir = Path.Combine(root, "Audio");
         Directory.CreateDirectory(audioDir);
         var path = Path.Combine(audioDir, "tone.wav");
-        File.WriteAllBytes(path, BuildWav(new short[] { 7, 8 }, 11025, 1));
+        File.WriteAllBytes(path, BuildWav([7, 8], 11025, 1));
 
         try
         {
@@ -185,7 +185,7 @@ public class WavLoaderTests
 
         if (includeExtraChunks)
         {
-            WriteChunk("JUNK", new byte[] { 1, 2, 3 }); // odd-sized payload exercises padding
+            WriteChunk("JUNK", [1, 2, 3]); // odd-sized payload exercises padding
         }
 
         var fmt = new byte[16];
@@ -231,7 +231,7 @@ public class WavLoaderTests
 
     private static byte[] BuildWavWithoutData()
     {
-        var wav = BuildWav(new short[] { 1 }, 44100, 1);
+        var wav = BuildWav([1], 44100, 1);
         // Trim the data chunk (8-byte header + 2-byte payload).
         var trimmed = wav[..^10];
         BinaryPrimitives.WriteUInt32LittleEndian(trimmed.AsSpan(4, 4), (uint)(trimmed.Length - 8));

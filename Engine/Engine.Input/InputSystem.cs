@@ -14,15 +14,15 @@ public sealed class InputSystem : IInputSystem
 
     private readonly IInputSource _source;
 
-    private HashSet<Key> _keysDown = new();
-    private HashSet<Key> _keysNext = new();
-    private readonly HashSet<Key> _keysPressed = new();
-    private readonly HashSet<Key> _keysReleased = new();
+    private HashSet<Key> _keysDown = [];
+    private HashSet<Key> _keysNext = [];
+    private readonly HashSet<Key> _keysPressed = [];
+    private readonly HashSet<Key> _keysReleased = [];
 
-    private HashSet<MouseButton> _buttonsDown = new();
-    private HashSet<MouseButton> _buttonsNext = new();
-    private readonly HashSet<MouseButton> _buttonsPressed = new();
-    private readonly HashSet<MouseButton> _buttonsReleased = new();
+    private HashSet<MouseButton> _buttonsDown = [];
+    private HashSet<MouseButton> _buttonsNext = [];
+    private readonly HashSet<MouseButton> _buttonsPressed = [];
+    private readonly HashSet<MouseButton> _buttonsReleased = [];
 
     private bool _hasMousePosition;
     private Vector2 _previousMousePosition;

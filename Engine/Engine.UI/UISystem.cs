@@ -19,9 +19,9 @@ public sealed class UISystem : IDisposable
     private readonly IGraphicsDevice _device;
     private readonly TextRenderer _textRenderer;
     private readonly ILogger _logger;
-    private readonly List<UIViewport> _viewports = new();
-    private readonly List<UIViewport> _orderedViewports = new();
-    private readonly List<UIButton> _buttons = new();
+    private readonly List<UIViewport> _viewports = [];
+    private readonly List<UIViewport> _orderedViewports = [];
+    private readonly List<UIButton> _buttons = [];
     private UIButton? _pressedButton;
     private bool _disposed;
     private bool _updatedThisFrame;
@@ -373,7 +373,7 @@ public sealed class UISystem : IDisposable
         }
     }
 
-    private static UIElement? FindTopElement(IReadOnlyList<UIViewport> ordered, Vector2 pointer)
+    private static UIElement? FindTopElement(List<UIViewport> ordered, Vector2 pointer)
     {
         for (var viewportIndex = ordered.Count - 1; viewportIndex >= 0; viewportIndex--)
         {
@@ -476,26 +476,26 @@ public sealed class UISystem : IDisposable
                     break;
 
                 case UIButton button:
-                {
-                    var background = ResolveButtonBackground(button);
-                    DrawQuad(renderer, rect, background.Texture, background.Region, background.Color, screenLogicalSize.Y);
-                    DrawText(
-                        renderer,
-                        rect,
-                        button.TextCache,
-                        button.Font,
-                        button.Text,
-                        button.FontSize,
-                        button.TextColor,
-                        TextHorizontalAlignment.Center,
-                        TextVerticalAlignment.Middle,
-                        wordWrap: false,
-                        lineSpacing: 1f,
-                        dpiScale,
-                        screenLogicalSize.Y);
-                    _drawnElementCount++;
-                    break;
-                }
+                    {
+                        var background = ResolveButtonBackground(button);
+                        DrawQuad(renderer, rect, background.Texture, background.Region, background.Color, screenLogicalSize.Y);
+                        DrawText(
+                            renderer,
+                            rect,
+                            button.TextCache,
+                            button.Font,
+                            button.Text,
+                            button.FontSize,
+                            button.TextColor,
+                            TextHorizontalAlignment.Center,
+                            TextVerticalAlignment.Middle,
+                            wordWrap: false,
+                            lineSpacing: 1f,
+                            dpiScale,
+                            screenLogicalSize.Y);
+                        _drawnElementCount++;
+                        break;
+                    }
 
                 case UILabel label:
                     DrawText(
@@ -589,26 +589,30 @@ public sealed class UISystem : IDisposable
             destBottom *= scale;
         }
 
-        Span<(float Position, float Size)> destColumns = stackalloc (float, float)[3];
-        destColumns[0] = (rect.X, destLeft);
-        destColumns[1] = (rect.X + destLeft, rect.Width - destLeft - destRight);
-        destColumns[2] = (rect.Right - destRight, destRight);
-
-        Span<(float Position, float Size)> destRows = stackalloc (float, float)[3];
-        destRows[0] = (rect.Y, destTop);
-        destRows[1] = (rect.Y + destTop, rect.Height - destTop - destBottom);
-        destRows[2] = (rect.Bottom - destBottom, destBottom);
-
-        Span<(int Position, int Size)> sourceColumns = stackalloc (int, int)[3];
-        sourceColumns[0] = (sourceX, left);
-        sourceColumns[1] = (sourceX + left, sourceWidth - left - right);
-        sourceColumns[2] = (sourceX + sourceWidth - right, right);
-
-        Span<(int Position, int Size)> sourceRows = stackalloc (int, int)[3];
-        sourceRows[0] = (sourceY, top);
-        sourceRows[1] = (sourceY + top, sourceHeight - top - bottom);
-        sourceRows[2] = (sourceY + sourceHeight - bottom, bottom);
-
+        Span<(float Position, float Size)> destColumns =
+        [
+            (rect.X, destLeft),
+            (rect.X + destLeft, rect.Width - destLeft - destRight),
+            (rect.Right - destRight, destRight),
+        ];
+        Span<(float Position, float Size)> destRows =
+        [
+            (rect.Y, destTop),
+            (rect.Y + destTop, rect.Height - destTop - destBottom),
+            (rect.Bottom - destBottom, destBottom),
+        ];
+        Span<(int Position, int Size)> sourceColumns =
+        [
+            (sourceX, left),
+            (sourceX + left, sourceWidth - left - right),
+            (sourceX + sourceWidth - right, right),
+        ];
+        Span<(int Position, int Size)> sourceRows =
+        [
+            (sourceY, top),
+            (sourceY + top, sourceHeight - top - bottom),
+            (sourceY + sourceHeight - bottom, bottom),
+        ];
         for (var row = 0; row < 3; row++)
         {
             if (sourceRows[row].Size <= 0 || destRows[row].Size <= 0f)

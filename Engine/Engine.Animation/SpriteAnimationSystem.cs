@@ -19,6 +19,10 @@ public sealed class SpriteAnimationSystem
     /// <param name="scene">Scene whose entities are processed.</param>
     /// <param name="deltaSeconds">Elapsed time in seconds since the previous update.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="scene"/> is <see langword="null"/>.</exception>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Performance",
+        "CA1822:Mark members as static",
+        Justification = "Systems expose an instance Update API consistently and may hold state later.")]
     public void Update(SceneType scene, float deltaSeconds)
     {
         ArgumentNullException.ThrowIfNull(scene);

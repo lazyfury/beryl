@@ -219,9 +219,9 @@ public class InputSystemTests
 
     private sealed class FakeInputSource : IInputSource
     {
-        public HashSet<Key> DownKeys { get; } = new();
+        public HashSet<Key> DownKeys { get; } = [];
 
-        public HashSet<MouseButton> DownButtons { get; } = new();
+        public HashSet<MouseButton> DownButtons { get; } = [];
 
         public Vector2 MousePosition { get; set; }
 

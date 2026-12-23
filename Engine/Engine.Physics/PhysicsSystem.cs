@@ -18,7 +18,7 @@ namespace Engine.Physics;
 /// </summary>
 public sealed class PhysicsSystem : IDisposable
 {
-    private readonly Dictionary<SceneType, SceneState> _scenes = new();
+    private readonly Dictionary<SceneType, SceneState> _scenes = [];
     private Vector2 _gravity = new(0f, -9.81f);
     private bool _disposed;
 
@@ -141,7 +141,7 @@ public sealed class PhysicsSystem : IDisposable
         {
             if (entity.IsDestroyed || !entity.HasComponent<Rigidbody2D>() || !ContainsEntity(scene, entity))
             {
-                stale ??= new List<Entity>();
+                stale ??= [];
                 stale.Add(entity);
             }
         }
@@ -205,25 +205,25 @@ public sealed class PhysicsSystem : IDisposable
             switch (component)
             {
                 case BoxCollider2D box:
-                {
-                    var fixture = body.CreateRectangle(
-                        box.Size.X,
-                        box.Size.Y,
-                        box.Density,
-                        ToAether(box.Offset));
-                    ApplyFixture(state, fixture, entity, box.Friction, box.Restitution, box.IsSensor);
-                    break;
-                }
+                    {
+                        var fixture = body.CreateRectangle(
+                            box.Size.X,
+                            box.Size.Y,
+                            box.Density,
+                            ToAether(box.Offset));
+                        ApplyFixture(state, fixture, entity, box.Friction, box.Restitution, box.IsSensor);
+                        break;
+                    }
 
                 case CircleCollider2D circle:
-                {
-                    var fixture = body.CreateCircle(
-                        circle.Radius,
-                        circle.Density,
-                        ToAether(circle.Offset));
-                    ApplyFixture(state, fixture, entity, circle.Friction, circle.Restitution, circle.IsSensor);
-                    break;
-                }
+                    {
+                        var fixture = body.CreateCircle(
+                            circle.Radius,
+                            circle.Density,
+                            ToAether(circle.Offset));
+                        ApplyFixture(state, fixture, entity, circle.Friction, circle.Restitution, circle.IsSensor);
+                        break;
+                    }
             }
         }
 
@@ -456,14 +456,14 @@ public sealed class PhysicsSystem : IDisposable
 
         public AetherWorld World { get; } = new();
 
-        public Dictionary<Entity, AetherBody> Bodies { get; } = new();
+        public Dictionary<Entity, AetherBody> Bodies { get; } = [];
 
-        public List<PhysicsContact> BegunContacts { get; } = new();
+        public List<PhysicsContact> BegunContacts { get; } = [];
 
-        public List<PhysicsContact> EndedContacts { get; } = new();
+        public List<PhysicsContact> EndedContacts { get; } = [];
 
-        public HashSet<(AetherFixture, AetherFixture)> BegunPairs { get; } = new();
+        public HashSet<(AetherFixture, AetherFixture)> BegunPairs { get; } = [];
 
-        public HashSet<(AetherFixture, AetherFixture)> EndedPairs { get; } = new();
+        public HashSet<(AetherFixture, AetherFixture)> EndedPairs { get; } = [];
     }
 }

@@ -20,7 +20,7 @@ public sealed class TextRenderer : IDisposable
 
     private readonly IGraphicsDevice _device;
     private readonly ILogger _logger;
-    private readonly Dictionary<AtlasKey, FontAtlas> _atlases = new();
+    private readonly Dictionary<AtlasKey, FontAtlas> _atlases = [];
     private bool _disposed;
 
     /// <summary>Creates a text renderer bound to an initialized graphics device.</summary>
@@ -191,10 +191,7 @@ public sealed class TextRenderer : IDisposable
 
     private GlyphAtlasEntry? GetGlyph(FontFace face, int rasterPixelSize, int codepoint)
     {
-        if (face.IsDisposed)
-        {
-            throw new ObjectDisposedException(nameof(FontFace));
-        }
+        ObjectDisposedException.ThrowIf(face.IsDisposed, nameof(FontFace));
 
         var key = new AtlasKey(face, rasterPixelSize);
 
@@ -211,18 +208,12 @@ public sealed class TextRenderer : IDisposable
 
     private readonly record struct GlyphAtlasEntry(ITexture Texture, TextureRegion Region);
 
-    private sealed class FontAtlas : IDisposable
+    private sealed class FontAtlas(TextRenderer.AtlasKey key, IGraphicsDevice device) : IDisposable
     {
-        private readonly AtlasKey _key;
-        private readonly IGraphicsDevice _device;
-        private readonly List<AtlasPage> _pages = new();
-        private readonly Dictionary<int, GlyphAtlasEntry?> _glyphs = new();
-
-        public FontAtlas(AtlasKey key, IGraphicsDevice device)
-        {
-            _key = key;
-            _device = device;
-        }
+        private readonly AtlasKey _key = key;
+        private readonly IGraphicsDevice _device = device;
+        private readonly List<AtlasPage> _pages = [];
+        private readonly Dictionary<int, GlyphAtlasEntry?> _glyphs = [];
 
         public GlyphAtlasEntry? GetOrAddGlyph(int codepoint)
         {

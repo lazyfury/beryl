@@ -32,10 +32,7 @@ public static class TextLayoutEngine
         ArgumentNullException.ThrowIfNull(font);
         ArgumentNullException.ThrowIfNull(text);
 
-        if (font.IsDisposed)
-        {
-            throw new ObjectDisposedException(nameof(FontFace));
-        }
+        ObjectDisposedException.ThrowIf(font.IsDisposed, nameof(FontFace));
 
         var opts = options ?? new TextLayoutOptions();
 
@@ -102,7 +99,7 @@ public static class TextLayoutEngine
             new Vector2(layoutWidth, layoutHeight),
             lines.Count,
             rasterPixelSize,
-            placements.ToArray());
+            [.. placements]);
     }
 
     private static void ValidateOptions(TextLayoutOptions options, Vector2? containerSize)
@@ -364,7 +361,7 @@ public static class TextLayoutEngine
 
     private sealed class LineBuilder
     {
-        public List<LineGlyph> Glyphs { get; } = new();
+        public List<LineGlyph> Glyphs { get; } = [];
 
         public float Width { get; set; }
 

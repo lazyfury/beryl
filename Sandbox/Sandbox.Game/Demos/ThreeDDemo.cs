@@ -52,9 +52,11 @@ internal sealed class ThreeDDemo : IDemo
     {
         _device = device;
         _logger = logger;
-        _renderer3D = new Renderer3D(device, logger);
-        _renderer3D.DirectionalLightDirection = new Vector3(-0.5f, -1f, -0.4f);
-        _renderer3D.AmbientColor = new Vector3(0.28f, 0.30f, 0.36f);
+        _renderer3D = new Renderer3D(device, logger)
+        {
+            DirectionalLightDirection = new Vector3(-0.5f, -1f, -0.4f),
+            AmbientColor = new Vector3(0.28f, 0.30f, 0.36f)
+        };
 
         _diceMesh = Mesh.CreateDice(
             device,
@@ -127,23 +129,14 @@ internal sealed class ThreeDDemo : IDemo
 
     public void OnUpdate(float deltaSeconds, float totalSeconds, IInputState input, Vector2 viewportSize)
     {
-        if (_mainCube is not null)
-        {
-            _mainCube.Transform.LocalRotation =
+        _mainCube?.Transform.LocalRotation =
                 Quaternion.CreateFromYawPitchRoll(totalSeconds * 0.7f, totalSeconds * 0.45f, 0f);
-        }
 
-        if (_smallCube is not null)
-        {
-            _smallCube.Transform.LocalRotation =
+        _smallCube?.Transform.LocalRotation =
                 Quaternion.CreateFromYawPitchRoll(-totalSeconds * 1.1f, totalSeconds * 0.6f, totalSeconds * 0.3f);
-        }
 
-        if (_sideCube is not null)
-        {
-            _sideCube.Transform.LocalRotation =
+        _sideCube?.Transform.LocalRotation =
                 Quaternion.CreateFromYawPitchRoll(totalSeconds * 0.5f, -totalSeconds * 0.9f, 0f);
-        }
 
         _ui?.Update(input, viewportSize, deltaSeconds);
     }

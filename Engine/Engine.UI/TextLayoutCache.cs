@@ -63,39 +63,26 @@ internal sealed class TextLayoutCache
         return result;
     }
 
-    private readonly struct LayoutKey : IEquatable<LayoutKey>
+    private readonly struct LayoutKey(
+        FontFace font,
+        string text,
+        float fontSize,
+        float rasterScale,
+        TextHorizontalAlignment horizontalAlignment,
+        TextVerticalAlignment verticalAlignment,
+        bool wordWrap,
+        float lineSpacing,
+        Vector2 containerSize) : IEquatable<LayoutKey>
     {
-        private readonly FontFace _font;
-        private readonly string _text;
-        private readonly float _fontSize;
-        private readonly float _rasterScale;
-        private readonly TextHorizontalAlignment _horizontalAlignment;
-        private readonly TextVerticalAlignment _verticalAlignment;
-        private readonly bool _wordWrap;
-        private readonly float _lineSpacing;
-        private readonly Vector2 _containerSize;
-
-        public LayoutKey(
-            FontFace font,
-            string text,
-            float fontSize,
-            float rasterScale,
-            TextHorizontalAlignment horizontalAlignment,
-            TextVerticalAlignment verticalAlignment,
-            bool wordWrap,
-            float lineSpacing,
-            Vector2 containerSize)
-        {
-            _font = font;
-            _text = text;
-            _fontSize = fontSize;
-            _rasterScale = rasterScale;
-            _horizontalAlignment = horizontalAlignment;
-            _verticalAlignment = verticalAlignment;
-            _wordWrap = wordWrap;
-            _lineSpacing = lineSpacing;
-            _containerSize = containerSize;
-        }
+        private readonly FontFace _font = font;
+        private readonly string _text = text;
+        private readonly float _fontSize = fontSize;
+        private readonly float _rasterScale = rasterScale;
+        private readonly TextHorizontalAlignment _horizontalAlignment = horizontalAlignment;
+        private readonly TextVerticalAlignment _verticalAlignment = verticalAlignment;
+        private readonly bool _wordWrap = wordWrap;
+        private readonly float _lineSpacing = lineSpacing;
+        private readonly Vector2 _containerSize = containerSize;
 
         public bool Equals(LayoutKey other) =>
             ReferenceEquals(_font, other._font) &&

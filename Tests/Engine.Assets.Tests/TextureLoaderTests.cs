@@ -124,14 +124,9 @@ public class TextureLoaderTests
         return path;
     }
 
-    private sealed class FakeTexture : ITexture
+    private sealed class FakeTexture(TextureDescription description) : ITexture
     {
-        public FakeTexture(TextureDescription description)
-        {
-            Description = description;
-        }
-
-        public TextureDescription Description { get; }
+        public TextureDescription Description { get; } = description;
 
         public int Width => Description.Width;
 
@@ -168,7 +163,7 @@ public class TextureLoaderTests
 
         public int FramebufferHeight => 1;
 
-        public List<FakeTexture> CreatedTextures { get; } = new();
+        public List<FakeTexture> CreatedTextures { get; } = [];
 
         public void Initialize()
         {
@@ -194,13 +189,13 @@ public class TextureLoaderTests
         {
         }
 
-    public void EnableCulling(bool enabled)
-    {
-    }
+        public void EnableCulling(bool enabled)
+        {
+        }
 
-    public void SetCullFace(Engine.Graphics.CullFaceMode mode)
-    {
-    }
+        public void SetCullFace(Engine.Graphics.CullFaceMode mode)
+        {
+        }
 
         public IShader CreateShader(ShaderDescription description) => throw new NotSupportedException();
 

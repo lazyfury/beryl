@@ -7,7 +7,7 @@ namespace Engine.Rendering;
 
 /// <summary>Interleaved sprite vertex: position (3 floats), color (4 floats), texture coordinate (2 floats).</summary>
 [StructLayout(LayoutKind.Sequential)]
-internal readonly struct SpriteVertex
+internal readonly struct SpriteVertex(Vector3 position, Color color, Vector2 texCoord)
 {
     /// <summary>Size of one vertex in bytes.</summary>
     public const int SizeInBytes = 36;
@@ -21,16 +21,9 @@ internal readonly struct SpriteVertex
             new VertexAttributeDescription(2, 2, 28),
         ]);
 
-    public readonly Vector3 Position;
-    public readonly Color Color;
-    public readonly Vector2 TexCoord;
-
-    public SpriteVertex(Vector3 position, Color color, Vector2 texCoord)
-    {
-        Position = position;
-        Color = color;
-        TexCoord = texCoord;
-    }
+    public readonly Vector3 Position = position;
+    public readonly Color Color = color;
+    public readonly Vector2 TexCoord = texCoord;
 }
 
 /// <summary>Default GLSL 330 core sprite shader: textured/colored quads with view-projection transform.</summary>

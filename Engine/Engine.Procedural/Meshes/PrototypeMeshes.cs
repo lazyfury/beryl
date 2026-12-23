@@ -62,12 +62,7 @@ public static class PrototypeMeshes
                 ValidatePositive(opts.Width, nameof(opts.Width));
                 ValidatePositive(opts.Height, nameof(opts.Height));
                 ValidatePositive(opts.Depth, nameof(opts.Depth));
-
-                if (opts.Steps is < 1 or > 32)
-                {
-                    throw new ArgumentOutOfRangeException(nameof(opts.Steps), opts.Steps, "Steps must be between 1 and 32.");
-                }
-
+                ValidateRange(opts.Steps, 1, 32, nameof(opts.Steps));
                 AddStairs(builder, opts);
                 break;
 
@@ -98,29 +93,15 @@ public static class PrototypeMeshes
 
             case PrototypeMeshKind.Sphere:
                 ValidatePositive(opts.Radius, nameof(opts.Radius));
-
-                if (opts.Segments is < 3 or > 64)
-                {
-                    throw new ArgumentOutOfRangeException(nameof(opts.Segments), opts.Segments, "Segments must be between 3 and 64.");
-                }
-
-                if (opts.Rings is < 2 or > 64)
-                {
-                    throw new ArgumentOutOfRangeException(nameof(opts.Rings), opts.Rings, "Rings must be between 2 and 64.");
-                }
-
+                ValidateRange(opts.Segments, 3, 64, nameof(opts.Segments));
+                ValidateRange(opts.Rings, 2, 64, nameof(opts.Rings));
                 AddSphere(builder, opts);
                 break;
 
             case PrototypeMeshKind.Cylinder:
                 ValidatePositive(opts.Radius, nameof(opts.Radius));
                 ValidatePositive(opts.Height, nameof(opts.Height));
-
-                if (opts.Segments is < 3 or > 64)
-                {
-                    throw new ArgumentOutOfRangeException(nameof(opts.Segments), opts.Segments, "Segments must be between 3 and 64.");
-                }
-
+                ValidateRange(opts.Segments, 3, 64, nameof(opts.Segments));
                 AddCylinder(builder, opts);
                 break;
 
@@ -138,32 +119,33 @@ public static class PrototypeMeshes
         ValidatePositive(options.Depth, nameof(options.Depth));
         ValidatePositive(options.Radius, nameof(options.Radius));
 
-        if (!float.IsFinite(options.WallThickness) || options.WallThickness <= 0f)
-        {
-            throw new ArgumentOutOfRangeException(nameof(options.WallThickness), options.WallThickness, "WallThickness must be finite and greater than zero.");
-        }
-
-        if (options.Steps is < 1 or > 32)
-        {
-            throw new ArgumentOutOfRangeException(nameof(options.Steps), options.Steps, "Steps must be between 1 and 32.");
-        }
-
-        if (options.Segments is < 3 or > 64)
-        {
-            throw new ArgumentOutOfRangeException(nameof(options.Segments), options.Segments, "Segments must be between 3 and 64.");
-        }
-
-        if (options.Rings is < 2 or > 64)
-        {
-            throw new ArgumentOutOfRangeException(nameof(options.Rings), options.Rings, "Rings must be between 2 and 64.");
-        }
+        ValidatePositive(options.WallThickness, nameof(options.WallThickness), "WallThickness must be finite and greater than zero.");
+        ValidateRange(options.Steps, 1, 32, nameof(options.Steps));
+        ValidateRange(options.Segments, 3, 64, nameof(options.Segments));
+        ValidateRange(options.Rings, 2, 64, nameof(options.Rings));
     }
 
-    private static void ValidatePositive(float value, string name)
+    private static void ValidatePositive(float value, string name, string? message = null)
     {
         if (!float.IsFinite(value) || value <= 0f)
         {
-            throw new ArgumentOutOfRangeException(name, value, "Value must be finite and greater than zero.");
+            throw new ArgumentOutOfRangeException(name, value, message ?? "Value must be finite and greater than zero.");
+        }
+    }
+
+    private static void ValidateRange(int value, int min, int max, string name)
+    {
+        if (value < min || value > max)
+        {
+            throw new ArgumentOutOfRangeException(name, value, $"{name} must be between {min} and {max}.");
+        }
+    }
+
+    private static void ValidateGreaterThan(float value, float threshold, string name, string message)
+    {
+        if (value <= threshold)
+        {
+            throw new ArgumentOutOfRangeException(name, value, message);
         }
     }
 
@@ -173,16 +155,16 @@ public static class PrototypeMeshes
         ValidatePositive(options.Height, nameof(options.Height));
         ValidatePositive(options.Depth, nameof(options.Depth));
         ValidatePositive(options.WallThickness, nameof(options.WallThickness));
-
-        if (options.Width <= options.WallThickness * 2f)
-        {
-            throw new ArgumentOutOfRangeException(nameof(options.Width), options.Width, "Doorway Width must be greater than 2 * WallThickness.");
-        }
-
-        if (options.Height <= options.WallThickness)
-        {
-            throw new ArgumentOutOfRangeException(nameof(options.Height), options.Height, "Doorway Height must be greater than WallThickness.");
-        }
+        ValidateGreaterThan(
+            options.Width,
+            options.WallThickness * 2f,
+            nameof(options.Width),
+            "Doorway Width must be greater than 2 * WallThickness.");
+        ValidateGreaterThan(
+            options.Height,
+            options.WallThickness,
+            nameof(options.Height),
+            "Doorway Height must be greater than WallThickness.");
     }
 
     private static void AddHorizontalQuad(MeshBuilder builder, float width, float depth, Color color)
@@ -375,9 +357,9 @@ public static class PrototypeMeshes
 
     private sealed class MeshBuilder
     {
-        public List<MeshVertex> Vertices { get; } = new();
+        public List<MeshVertex> Vertices { get; } = [];
 
-        public List<ushort> Indices { get; } = new();
+        public List<ushort> Indices { get; } = [];
 
         public ushort VertexCount => (ushort)Vertices.Count;
 

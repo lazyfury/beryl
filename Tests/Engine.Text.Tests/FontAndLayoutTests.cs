@@ -31,7 +31,7 @@ public class FontAndLayoutTests
     [Fact]
     public void Loader_InvalidDataOrMissingFile_ThrowsAssetLoadException()
     {
-        Assert.Throws<AssetLoadException>(() => TrueTypeFontLoader.LoadFromMemory(new byte[] { 1, 2, 3 }));
+        Assert.Throws<AssetLoadException>(() => TrueTypeFontLoader.LoadFromMemory([1, 2, 3]));
         Assert.Throws<AssetLoadException>(() => TrueTypeFontLoader.LoadFromMemory(new byte[64]));
 
         var loader = new TrueTypeFontLoader();

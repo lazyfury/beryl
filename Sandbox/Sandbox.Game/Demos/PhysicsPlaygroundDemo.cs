@@ -260,7 +260,7 @@ internal sealed class PhysicsPlaygroundDemo : IDemo
                 body.Type == BodyType.Dynamic &&
                 entity.Transform.LocalPosition.Y < -8f)
             {
-                fallen ??= new List<Entity>();
+                fallen ??= [];
                 fallen.Add(entity);
             }
         }

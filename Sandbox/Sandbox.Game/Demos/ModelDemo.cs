@@ -30,8 +30,8 @@ internal sealed class ModelDemo : IDemo
         FieldOfView = 52f,
     };
 
-    private readonly List<Mesh> _meshes = new();
-    private readonly List<TextureAsset> _textures = new();
+    private readonly List<Mesh> _meshes = [];
+    private readonly List<TextureAsset> _textures = [];
     private IGraphicsDevice? _device;
     private ILogger? _logger;
     private Renderer3D? _renderer3D;
@@ -55,9 +55,11 @@ internal sealed class ModelDemo : IDemo
     {
         _device = device;
         _logger = logger;
-        _renderer3D = new Renderer3D(device, logger);
-        _renderer3D.DirectionalLightDirection = new Vector3(-0.5f, -1f, -0.35f);
-        _renderer3D.AmbientColor = new Vector3(0.30f, 0.32f, 0.38f);
+        _renderer3D = new Renderer3D(device, logger)
+        {
+            DirectionalLightDirection = new Vector3(-0.5f, -1f, -0.35f),
+            AmbientColor = new Vector3(0.30f, 0.32f, 0.38f)
+        };
 
         var groundTexture = AddTexture(device, ProceduralTextureKind.UvGrid, new ProceduralTextureOptions
         {
@@ -157,10 +159,7 @@ internal sealed class ModelDemo : IDemo
 
     public void OnUpdate(float deltaSeconds, float totalSeconds, IInputState input, Vector2 viewportSize)
     {
-        if (_crate is not null)
-        {
-            _crate.Transform.LocalRotation = Quaternion.CreateFromYawPitchRoll(totalSeconds * 0.6f, 0f, 0f);
-        }
+        _crate?.Transform.LocalRotation = Quaternion.CreateFromYawPitchRoll(totalSeconds * 0.6f, 0f, 0f);
 
         _ui?.Update(input, viewportSize, deltaSeconds);
     }

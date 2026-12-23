@@ -266,17 +266,17 @@ public class UISystemInputTests
 
     private sealed class FakeInputState : IInputState
     {
-        public HashSet<Key> DownKeys { get; } = new();
+        public HashSet<Key> DownKeys { get; } = [];
 
-        public HashSet<Key> PressedKeys { get; } = new();
+        public HashSet<Key> PressedKeys { get; } = [];
 
-        public HashSet<Key> ReleasedKeys { get; } = new();
+        public HashSet<Key> ReleasedKeys { get; } = [];
 
-        public HashSet<MouseButton> DownButtons { get; } = new();
+        public HashSet<MouseButton> DownButtons { get; } = [];
 
-        public HashSet<MouseButton> PressedButtons { get; } = new();
+        public HashSet<MouseButton> PressedButtons { get; } = [];
 
-        public HashSet<MouseButton> ReleasedButtons { get; } = new();
+        public HashSet<MouseButton> ReleasedButtons { get; } = [];
 
         public Vector2 MousePosition { get; set; }
 

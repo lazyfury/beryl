@@ -146,8 +146,8 @@ internal sealed class SilkInputSource : IInputSource
 
     private readonly IWindow _window;
     private readonly IInputContext _input;
-    private readonly List<IKeyboard> _keyboards = new();
-    private readonly List<IMouse> _mice = new();
+    private readonly List<IKeyboard> _keyboards = [];
+    private readonly List<IMouse> _mice = [];
 
     private Vector2 _scrollDelta;
     private bool _isFocused = true;

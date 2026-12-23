@@ -229,9 +229,9 @@ public class ObjMeshLoaderTests
 
         public int FramebufferHeight => 720;
 
-        public List<FakeBuffer> Buffers { get; } = new();
+        public List<FakeBuffer> Buffers { get; } = [];
 
-        public List<FakeVertexArray> VertexArrays { get; } = new();
+        public List<FakeVertexArray> VertexArrays { get; } = [];
 
         public void Initialize() => IsInitialized = true;
 
@@ -296,7 +296,7 @@ public class ObjMeshLoaderTests
 
         public int SizeInBytes => Description.SizeInBytes;
 
-        public List<byte[]> Updates { get; } = new();
+        public List<byte[]> Updates { get; } = [];
 
         public bool IsDisposed { get; private set; }
 

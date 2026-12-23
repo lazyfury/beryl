@@ -11,8 +11,8 @@ namespace Engine.Assets;
 public sealed class AssetManager : IDisposable
 {
     private readonly string _contentRoot;
-    private readonly Dictionary<Type, object> _loaders = new();
-    private readonly Dictionary<AssetKey, CacheEntry> _cache = new();
+    private readonly Dictionary<Type, object> _loaders = [];
+    private readonly Dictionary<AssetKey, CacheEntry> _cache = [];
     private bool _disposed;
 
     /// <summary>Creates an asset manager rooted at <paramref name="contentRoot"/>.</summary>
@@ -93,14 +93,8 @@ public sealed class AssetManager : IDisposable
 
         var loader = (IAssetLoader<T>)registered;
         var fullPath = ResolveFullPath(path);
-        var asset = loader.Load(fullPath);
-
-        if (asset is null)
-        {
-            throw new AssetLoadException(
+        var asset = loader.Load(fullPath) ?? throw new AssetLoadException(
                 $"The loader for asset type '{typeof(T).Name}' returned null for '{path}' ({fullPath}).");
-        }
-
         _cache[key] = new CacheEntry(asset, 1);
         return new AssetHandle<T>(this, key, asset);
     }
@@ -137,7 +131,7 @@ public sealed class AssetManager : IDisposable
             }
             catch (Exception exception)
             {
-                exceptions ??= new List<Exception>();
+                exceptions ??= [];
                 exceptions.Add(exception);
             }
         }
@@ -187,16 +181,10 @@ public sealed class AssetManager : IDisposable
 
     internal readonly record struct AssetKey(Type AssetType, AssetPath Path);
 
-    private sealed class CacheEntry
+    private sealed class CacheEntry(object asset, int referenceCount)
     {
-        public CacheEntry(object asset, int referenceCount)
-        {
-            Asset = asset;
-            ReferenceCount = referenceCount;
-        }
+        public object Asset { get; } = asset;
 
-        public object Asset { get; }
-
-        public int ReferenceCount { get; set; }
+        public int ReferenceCount { get; set; } = referenceCount;
     }
 }

@@ -12,7 +12,7 @@ public class UILayoutTests
 
         Assert.Equal(new UIRect(0f, 0f, 1280f, 720f), viewport.ResolveRect(new Vector2(1280f, 720f)));
         Assert.Equal(new UIRect(0f, 0f, 800f, 600f), viewport.ResolveRect(new Vector2(800f, 600f)));
-        Assert.True(viewport.ClipContent == false);
+        Assert.False(viewport.ClipContent);
         Assert.True(viewport.Visible);
     }
 

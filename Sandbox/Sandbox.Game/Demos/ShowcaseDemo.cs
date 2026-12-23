@@ -152,15 +152,9 @@ internal sealed class ShowcaseDemo : IDemo
             _logger?.LogInformation("Space pressed; playing audio tone.");
         }
 
-        if (_pivot is not null)
-        {
-            _pivot.Transform.LocalRotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, totalSeconds * 0.7f);
-        }
+        _pivot?.Transform.LocalRotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, totalSeconds * 0.7f);
 
-        if (_rotatingSprite is not null)
-        {
-            _rotatingSprite.Transform.LocalRotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -totalSeconds * 0.4f);
-        }
+        _rotatingSprite?.Transform.LocalRotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -totalSeconds * 0.4f);
 
         _animationSystem.Update(Scene, deltaSeconds);
     }

@@ -1,0 +1,5 @@
+root = true
+
+[Tests/**/*.cs]
+# CA1861 suggests hoisting literal arrays passed to asserts; not worth the noise in unit tests.
+dotnet_diagnostic.CA1861.severity = none

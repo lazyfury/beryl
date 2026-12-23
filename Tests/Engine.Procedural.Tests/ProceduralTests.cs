@@ -468,11 +468,11 @@ public class ProceduralTests
 
         public int FramebufferHeight => 720;
 
-        public List<FakeTexture> Textures { get; } = new();
+        public List<FakeTexture> Textures { get; } = [];
 
-        public List<FakeBuffer> Buffers { get; } = new();
+        public List<FakeBuffer> Buffers { get; } = [];
 
-        public List<FakeVertexArray> VertexArrays { get; } = new();
+        public List<FakeVertexArray> VertexArrays { get; } = [];
 
         public void Initialize() => IsInitialized = true;
 
@@ -488,13 +488,13 @@ public class ProceduralTests
         {
         }
 
-    public void EnableCulling(bool enabled)
-    {
-    }
+        public void EnableCulling(bool enabled)
+        {
+        }
 
-    public void SetCullFace(Engine.Graphics.CullFaceMode mode)
-    {
-    }
+        public void SetCullFace(Engine.Graphics.CullFaceMode mode)
+        {
+        }
 
         public void Clear(Color color)
         {
@@ -542,7 +542,7 @@ public class ProceduralTests
 
         public int SizeInBytes => Description.SizeInBytes;
 
-        public List<byte[]> Updates { get; } = new();
+        public List<byte[]> Updates { get; } = [];
 
         public bool IsDisposed { get; private set; }
 

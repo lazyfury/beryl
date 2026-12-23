@@ -15,7 +15,7 @@ public sealed class UIViewport
     private Vector2 _anchorMax = new(1f, 1f);
     private Vector2 _offsetMin = Vector2.Zero;
     private Vector2 _offsetMax = Vector2.Zero;
-    private readonly List<UIElement> _elements = new();
+    private readonly List<UIElement> _elements = [];
     private Vector2 _resolvedScreenSize;
     private bool _layoutDirty = true;
 

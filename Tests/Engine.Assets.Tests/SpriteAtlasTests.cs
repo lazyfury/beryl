@@ -257,7 +257,7 @@ public class SpriteAtlasTests
 
         public int FramebufferHeight => 720;
 
-        public List<FakeTexture> Textures { get; } = new();
+        public List<FakeTexture> Textures { get; } = [];
 
         public void Initialize() => IsInitialized = true;
 

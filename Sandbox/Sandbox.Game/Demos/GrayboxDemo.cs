@@ -30,8 +30,8 @@ internal sealed class GrayboxDemo : IDemo
         FieldOfView = 52f,
     };
 
-    private readonly List<Mesh> _meshes = new();
-    private readonly List<TextureAsset> _textures = new();
+    private readonly List<Mesh> _meshes = [];
+    private readonly List<TextureAsset> _textures = [];
     private ILogger? _logger;
     private Renderer3D? _renderer3D;
     private AssetHandle<FontFace>? _fontHandle;
@@ -52,9 +52,11 @@ internal sealed class GrayboxDemo : IDemo
     {
         _logger = logger;
         SetDevice(device);
-        _renderer3D = new Renderer3D(device, logger);
-        _renderer3D.DirectionalLightDirection = new Vector3(-0.45f, -1f, -0.35f);
-        _renderer3D.AmbientColor = new Vector3(0.30f, 0.32f, 0.38f);
+        _renderer3D = new Renderer3D(device, logger)
+        {
+            DirectionalLightDirection = new Vector3(-0.45f, -1f, -0.35f),
+            AmbientColor = new Vector3(0.30f, 0.32f, 0.38f)
+        };
 
         Build3DLevel(device);
         Build2DPrototypeQuads(device);

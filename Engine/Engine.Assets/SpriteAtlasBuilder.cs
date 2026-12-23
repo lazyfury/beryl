@@ -13,7 +13,7 @@ public sealed class SpriteAtlasBuilder
 {
     private const int MaxDimension = 4096;
 
-    private readonly List<AtlasEntry> _entries = new();
+    private readonly List<AtlasEntry> _entries = [];
     private readonly HashSet<string> _keys = new(StringComparer.Ordinal);
 
     /// <summary>Creates a builder with the maximum atlas dimensions, padding and sampling settings.</summary>
@@ -233,7 +233,7 @@ public sealed class SpriteAtlasBuilder
         return placements;
     }
 
-    private byte[] Compose(List<Placement> placements, out int atlasWidth, out int atlasHeight)
+    private static byte[] Compose(List<Placement> placements, out int atlasWidth, out int atlasHeight)
     {
         atlasWidth = 0;
         atlasHeight = 0;

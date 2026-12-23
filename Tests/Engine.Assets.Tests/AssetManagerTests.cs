@@ -246,15 +246,10 @@ public class AssetManagerTests
 
     private sealed class OtherAsset;
 
-    private sealed class FakeLoader<T> : IAssetLoader<T>
+    private sealed class FakeLoader<T>(Func<string, T> factory) : IAssetLoader<T>
         where T : class
     {
-        private readonly Func<string, T> _factory;
-
-        public FakeLoader(Func<string, T> factory)
-        {
-            _factory = factory;
-        }
+        private readonly Func<string, T> _factory = factory;
 
         public int LoadCount { get; private set; }
 
