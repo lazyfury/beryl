@@ -477,10 +477,12 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   recursively per access); 1 new scene test (Scene 28). `TextRenderer` adds `ReleaseFont(FontFace)` and
   `PurgeDisposedFonts()` (disposes/disposes-atlas pages for released/disposed fonts; auto-purges
   disposed fonts at world-label draw start and before creating a new atlas); 2 new text tests (Text 23).
-  Remaining P2 candidates: glyph page LRU/deferred eviction, Renderer3D uniform-location cache +
-  normal inverse-transpose, physics collider property resync, DrawSprites sort caching, input polling
-  optimization, API validation and repo hygiene items.
-- Current test totals on macOS dev machine: 352 passed (Core 11, Mathematics 4, Scene 28, Rendering 55,
+  `Renderer3D` now uploads a CPU-computed inverse-transpose `uNormalMatrix` (identity fallback for
+  singular models) for correct non-uniform-scale lighting and caches material uniforms/texture bindings
+  per pass; 1 new rendering test (Rendering 56). Remaining P2 candidates: glyph page LRU/deferred
+  eviction, physics collider property resync, DrawSprites sort caching, input polling optimization, API
+  validation and repo hygiene items.
+- Current test totals on macOS dev machine: 353 passed (Core 11, Mathematics 4, Scene 28, Rendering 56,
   Assets 55, Input 12, Animation 33, Physics 28, Audio 21, Text 23, UI 36, Procedural 21, Models 19,
   Architecture 6), build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`,
   `graybox`, `model`, `atlas`; `--exit-after-frames=60`) exit code 0; visual UI/3D/graybox/model/atlas

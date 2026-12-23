@@ -28,6 +28,12 @@ public sealed class Renderer3D : IDisposable
     private int _statsDrawCalls;
     private int _statsTriangles;
     private CullMode _currentCullMode = CullMode.Back;
+    private bool _hasMaterialUniforms;
+    private Vector3 _lastColor;
+    private float _lastAlphaCutoff;
+    private Vector2 _lastTextureTiling;
+    private Vector2 _lastTextureOffset;
+    private ITexture? _boundTexture;
     private bool _isDrawing;
     private bool _skipFrame;
     private bool _disposed;
@@ -155,6 +161,8 @@ public sealed class Renderer3D : IDisposable
             _device.SetCullFace(CullFaceMode.Back);
             _currentCullMode = CullMode.Back;
 
+            _hasMaterialUniforms = false;
+            _boundTexture = null;
             _shader.Bind();
             _shader.SetUniform("uViewProjection", viewProjection);
             _shader.SetUniform("uTexture", 0);
@@ -248,16 +256,76 @@ public sealed class Renderer3D : IDisposable
 
         _shader.Bind();
         _shader.SetUniform("uModel", worldTransform);
-        _shader.SetUniform("uColor", new Vector3(color.R, color.G, color.B));
-        _shader.SetUniform("uAlphaCutoff", alphaCutoff);
-        _shader.SetUniform("uTextureTiling", textureTiling);
-        _shader.SetUniform("uTextureOffset", textureOffset);
-        (texture ?? _whiteTexture).Bind(0);
+        _shader.SetUniform("uNormalMatrix", ComputeNormalMatrix(worldTransform));
+
+        var colorVector = new Vector3(color.R, color.G, color.B);
+
+        if (!_hasMaterialUniforms || _lastColor != colorVector)
+        {
+            _shader.SetUniform("uColor", colorVector);
+            _lastColor = colorVector;
+        }
+
+        if (!_hasMaterialUniforms || _lastAlphaCutoff != alphaCutoff)
+        {
+            _shader.SetUniform("uAlphaCutoff", alphaCutoff);
+            _lastAlphaCutoff = alphaCutoff;
+        }
+
+        if (!_hasMaterialUniforms || _lastTextureTiling != textureTiling)
+        {
+            _shader.SetUniform("uTextureTiling", textureTiling);
+            _lastTextureTiling = textureTiling;
+        }
+
+        if (!_hasMaterialUniforms || _lastTextureOffset != textureOffset)
+        {
+            _shader.SetUniform("uTextureOffset", textureOffset);
+            _lastTextureOffset = textureOffset;
+        }
+
+        _hasMaterialUniforms = true;
+
+        var effectiveTexture = texture ?? _whiteTexture;
+
+        if (!ReferenceEquals(_boundTexture, effectiveTexture))
+        {
+            effectiveTexture.Bind(0);
+            _boundTexture = effectiveTexture;
+        }
+
         mesh.Bind();
         _device.DrawIndexed(mesh.IndexCount);
 
         _statsDrawCalls++;
         _statsTriangles += mesh.IndexCount / 3;
+    }
+
+    private static Matrix4x4 ComputeNormalMatrix(in Matrix4x4 worldTransform)
+    {
+        if (!Matrix4x4.Invert(worldTransform, out var inverse))
+        {
+            return Matrix4x4.Identity;
+        }
+
+        var transposed = Matrix4x4.Transpose(inverse);
+        return new Matrix4x4(
+            transposed.M11,
+            transposed.M12,
+            transposed.M13,
+            0f,
+            transposed.M21,
+            transposed.M22,
+            transposed.M23,
+            0f,
+            transposed.M31,
+            transposed.M32,
+            transposed.M33,
+            0f,
+            0f,
+            0f,
+            0f,
+            1f);
     }
 
     /// <summary>Convenience pass drawing all visible <see cref="MeshRenderer"/> entities in scene order.</summary>
@@ -327,6 +395,8 @@ public sealed class Renderer3D : IDisposable
         {
             _isDrawing = false;
             _skipFrame = false;
+            _hasMaterialUniforms = false;
+            _boundTexture = null;
         }
     }
 
@@ -385,6 +455,7 @@ internal static class DefaultLitShader
 
         uniform mat4 uViewProjection;
         uniform mat4 uModel;
+        uniform mat4 uNormalMatrix;
         uniform vec2 uTextureTiling;
         uniform vec2 uTextureOffset;
 
@@ -396,7 +467,7 @@ internal static class DefaultLitShader
         {
             vec4 worldPosition = uModel * vec4(aPosition, 1.0);
             gl_Position = uViewProjection * worldPosition;
-            vNormal = mat3(uModel) * aNormal;
+            vNormal = mat3(uNormalMatrix) * aNormal;
             vColor = aColor;
             vTexCoord = (aTexCoord * uTextureTiling) + uTextureOffset;
         }

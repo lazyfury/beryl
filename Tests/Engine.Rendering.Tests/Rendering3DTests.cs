@@ -244,6 +244,7 @@ public class Rendering3DTests
         var shader = Assert.Single(device.Shaders);
         Assert.Contains(shader.Uniforms, uniform => uniform.Name == "uViewProjection");
         Assert.Contains(shader.Uniforms, uniform => uniform.Name == "uModel");
+        Assert.Contains(shader.Uniforms, uniform => uniform.Name == "uNormalMatrix");
         Assert.Contains(shader.Uniforms, uniform => uniform.Name == "uColor");
         Assert.Contains(shader.Uniforms, uniform => uniform.Name == "uLightDirection");
         Assert.Contains(shader.Uniforms, uniform => uniform.Name == "uLightColor");
@@ -256,6 +257,7 @@ public class Rendering3DTests
         Assert.Equal(new[] { CullFaceMode.Back }, device.CullFaceModes);
         Assert.Contains("discard", shader.Description.FragmentSource);
         Assert.Contains("uAlphaCutoff", shader.Description.FragmentSource);
+        Assert.Contains("uNormalMatrix", shader.Description.VertexSource);
     }
 
     [Fact]
@@ -301,12 +303,47 @@ public class Rendering3DTests
 
         var shader = Assert.Single(device.Shaders);
         var alphaValues = shader.Uniforms.Where(u => u.Name == "uAlphaCutoff").Select(u => (float)u.Value).ToArray();
-        Assert.Equal([0f, 0.5f, 0f, 0f], alphaValues);
+        Assert.Equal([0f, 0.5f, 0f], alphaValues);
         var tilingValues = shader.Uniforms.Where(u => u.Name == "uTextureTiling").Select(u => (Vector2)u.Value).ToArray();
-        Assert.Equal(new Vector2(2f, 3f), tilingValues[^3]);
+        Assert.Equal([Vector2.One, new Vector2(2f, 3f), Vector2.One], tilingValues);
         var offsetValues = shader.Uniforms.Where(u => u.Name == "uTextureOffset").Select(u => (Vector2)u.Value).ToArray();
-        Assert.Equal(new Vector2(0.25f, 0.75f), offsetValues[^3]);
+        Assert.Equal([Vector2.Zero, new Vector2(0.25f, 0.75f), Vector2.Zero], offsetValues);
         Assert.Equal(new Renderer3DStats(4, 48), renderer.Stats);
+    }
+
+    [Fact]
+    public void Renderer3D_NormalMatrixIsInverseTranspose_AndMaterialUniformsAreCached()
+    {
+        var device = new FakeGraphicsDevice();
+        using var renderer = new Renderer3D(device, new FakeLogger());
+        using var mesh = Mesh.CreateCube(device, 1f);
+        var model = Matrix4x4.CreateScale(2f, 1f, 1f) * Matrix4x4.CreateTranslation(5f, 6f, 7f);
+
+        renderer.Begin(new Camera3D());
+        renderer.DrawMesh(model, mesh, null, Color.White, 0.25f, new Vector2(2f, 2f), new Vector2(0.1f, 0.2f));
+        renderer.DrawMesh(model, mesh, null, Color.White, 0.25f, new Vector2(2f, 2f), new Vector2(0.1f, 0.2f));
+        renderer.DrawMesh(Matrix4x4.CreateScale(0f), mesh, null, Color.White, 0.25f, new Vector2(2f, 2f), new Vector2(0.1f, 0.2f));
+        renderer.End();
+
+        var shader = Assert.Single(device.Shaders);
+        var normalMatrices = shader.Uniforms
+            .Where(u => u.Name == "uNormalMatrix")
+            .Select(u => Assert.IsType<Matrix4x4>(u.Value))
+            .ToArray();
+        Assert.Equal(3, normalMatrices.Length);
+        Assert.Equal(0.5f, normalMatrices[0].M11, 4);
+        Assert.Equal(1f, normalMatrices[0].M22, 4);
+        Assert.Equal(1f, normalMatrices[0].M33, 4);
+        Assert.Equal(0f, normalMatrices[0].M41, 4);
+        Assert.Equal(0f, normalMatrices[0].M42, 4);
+        Assert.Equal(0f, normalMatrices[0].M43, 4);
+        Assert.Equal(Matrix4x4.Identity, normalMatrices[2]);
+
+        Assert.Equal(3, shader.Uniforms.Count(u => u.Name == "uModel"));
+        Assert.Single(shader.Uniforms, u => u.Name == "uColor");
+        Assert.Single(shader.Uniforms, u => u.Name == "uAlphaCutoff");
+        Assert.Single(shader.Uniforms, u => u.Name == "uTextureTiling");
+        Assert.Single(shader.Uniforms, u => u.Name == "uTextureOffset");
     }
 
     [Fact]
