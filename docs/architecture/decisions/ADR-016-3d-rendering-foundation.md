@@ -68,11 +68,13 @@ setters on `IShader`; no new packages/projects; 16-bit indices and built-in cube
    plus `CreateCube(device, size)` and `CreatePlane(device, width, depth)` (Y-up, outward normals).
    `Mesh.Dispose` releases GPU resources (context-current, idempotent). A procedural
    `CreateDice(device, size, faceColor?, pipColor?, pipSegments, edgeBevel, bevelSegments)` generates
-   one mesh with rounded/chamfered cube geometry (rounded-box mapping of per-face grids: flat faces,
-   cylindrical rounded edges and spherical rounded corners with smooth bevel normals), opposite pips
-   summing to 7 (+Z=1/-Z=6, +X=2/-X=5, +Y=3/-Y=4) and 21 geometric pip discs (small polygon fans
-   slightly lifted from the flat faces, vertex-colored separately from the body) — fully opaque, no
-   texture/alpha transparency involved.
+   one mesh with rounded/chamfered cube geometry (rounded-box mapping of non-uniform per-face grids:
+   dense samples across rounded bands plus flat interior, producing cylindrical rounded edges and
+   spherical rounded corners with smooth bevel normals; default edgeBevel 0.14, bevelSegments 4; pip
+   layout/radius scale to the flat face region), opposite pips summing to 7 (+Z=1/-Z=6, +X=2/-X=5,
+   +Y=3/-Y=4) and 21 geometric pip discs (small polygon fans slightly lifted from the flat faces,
+   vertex-colored separately from the body) — fully opaque, no texture/alpha transparency involved.
+   The `--demo=3d` dice uses a red body with white pips to match the reference rounded-dice look.
 4. **`MeshRenderer : Component`:** `Mesh` (`Mesh?`), optional `Texture` (`ITexture?`, null uses shared
    white texture), `Color` tint (default white), `Visible` (default true). Transform world matrix
    positions/rotates/scales the mesh.
