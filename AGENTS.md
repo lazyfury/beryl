@@ -387,16 +387,16 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   rendering); package `StbTrueTypeSharp 1.26.13` (only Text) + OFL Lato font/license; additive
   `Renderer2D.BeginScreen`, `IGraphicsDevice.SetScissor/ResetScissor`, `ITexture.UpdateRegion`;
   Sandbox `--demo=ui`; 37 new tests (Text 19, UI 18) + 2 rendering tests; ADR-014/015 accepted.
-- Phase 11 (3D rendering foundation): **implemented, owner acceptance pending** — `Camera3D`, `Mesh`
-  (`MeshVertex`, 16-bit indices, cube/plane primitives), `MeshRenderer`, `Renderer3D`/`Renderer3DStats`
-  with default lit GLSL 330 shader; additive `IGraphicsDevice.EnableDepthTest(bool)` (Clear also clears
-  depth, window requests 24-bit depth), `IShader.SetUniform(string,float/Vector3)`, Renderer2D
-  depth-disable; Sandbox `IDemo.OnRender3D` + `--demo=3d`; 11 new rendering tests (Rendering 39);
-  ADR-016 accepted.
-- Current test totals on macOS dev machine: 247 passed (Core 11, Mathematics 4, Scene 24, Rendering 39,
+- Phase 11 (3D rendering foundation): **accepted** — `Camera3D`, `Mesh` (`MeshVertex`, 16-bit indices,
+  cube/plane/dice procedural primitives), `MeshRenderer`, `Renderer3D`/`Renderer3DStats` with default
+  lit GLSL 330 shader; additive `IGraphicsDevice.EnableDepthTest(bool)` (Clear also clears depth,
+  window requests 24-bit depth), `IShader.SetUniform(string,float/Vector3)`, Renderer2D depth-disable;
+  Sandbox `IDemo.OnRender3D` + `--demo=3d` (procedural dice demo); 12 new rendering tests (Rendering
+  40); ADR-016 accepted.
+- Current test totals on macOS dev machine: 248 passed (Core 11, Mathematics 4, Scene 24, Rendering 40,
   Assets 39, Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18), build 0 warnings; Sandbox
   smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`; `--exit-after-frames=60`) exit code 0; visual
-  UI and 3D checks verified via macOS window screenshots.
+  UI and 3D/dice checks verified via macOS window screenshots.
 - Current edges: added in 2B `Engine.Rendering → Engine.Scene`; added in 3 `Engine.Platform →
   Engine.Input`, `Engine.Runtime → Engine.Input`, `Sandbox.Game → Engine.Input`. `Engine.Runtime` still
   has no Scene dependency (composition root owns the Scene). Added in 4 `Engine.Assets → Engine.Graphics`;
@@ -425,11 +425,11 @@ The milestone is complete only when the Sandbox application builds, starts, rend
 - Phase 10 (text + UI): **accepted** — see `docs/phase-10-plan.md`, ADR-014/015; includes OFL font
   asset `Assets/Fonts/Lato-Regular.ttf` + `OFL.txt`, `--demo=ui`, and additive graphics/rendering APIs
   (`BeginScreen`, scissor, `ITexture.UpdateRegion`).
-- Phase 11 (3D rendering foundation): **implemented, owner acceptance pending** — see
-  `docs/phase-11-plan.md` and ADR-016; no new projects/packages/edges.
+- Phase 11 (3D rendering foundation): **accepted** — see `docs/phase-11-plan.md` and ADR-016; no new
+  projects/packages/edges; includes procedural `Mesh.CreateDice` and `--demo=3d` dice demo.
 - Phase 8 asset-database/UUID proposal remains deferred (`docs/phase-8-plan.md`, ADR-012). Next
-  direction after Phase 11 acceptance to be chosen from remaining gaps (scene serialization, audio
-  pooling/streaming, input/platform polish, model import/advanced 3D).
+  direction to be chosen from remaining gaps (scene serialization, audio pooling/streaming, input/
+  platform polish, model import/advanced 3D).
 
 ---
 

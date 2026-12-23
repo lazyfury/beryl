@@ -219,6 +219,132 @@ public sealed class Mesh : IDisposable
         return Create(device, vertices, indices);
     }
 
+    /// <summary>
+    /// Creates a procedural die mesh: a cube with mathematically generated pip discs on all six
+    /// faces (opposite faces sum to 7; pips are small polygonal discs slightly offset from each face,
+    /// colored separately from the ivory body). No texture is required.
+    /// </summary>
+    /// <param name="device">Initialized graphics device.</param>
+    /// <param name="size">Cube edge length (finite, greater than zero). Defaults to 1.</param>
+    /// <param name="faceColor">Optional body color; defaults to ivory.</param>
+    /// <param name="pipColor">Optional pip color; defaults to dark charcoal.</param>
+    /// <param name="pipSegments">Number of polygon edges per pip disc (3-64). Defaults to 10.</param>
+    public static Mesh CreateDice(
+        IGraphicsDevice device,
+        float size = 1f,
+        Color? faceColor = null,
+        Color? pipColor = null,
+        int pipSegments = 10)
+    {
+        if (!float.IsFinite(size) || size <= 0f)
+        {
+            throw new ArgumentOutOfRangeException(nameof(size), size, "Die size must be finite and greater than zero.");
+        }
+
+        if (pipSegments is < 3 or > 64)
+        {
+            throw new ArgumentOutOfRangeException(nameof(pipSegments), pipSegments, "Pip segment count must be between 3 and 64.");
+        }
+
+        var bodyColor = faceColor ?? Color.FromBytes(245, 242, 232);
+        var inkColor = pipColor ?? Color.FromBytes(30, 36, 52);
+        var half = size * 0.5f;
+        var pipRadius = size * 0.078f;
+        var pipLift = MathF.Max(size * 0.0025f, 0.001f);
+        var vertices = new List<MeshVertex>(24 + (21 * (pipSegments + 1)));
+        var indices = new List<ushort>(36 + (21 * pipSegments * 3));
+
+        var faces = new (Vector3 Normal, Vector3 U, Vector3 V, int Pips)[]
+        {
+            (Vector3.UnitZ, Vector3.UnitX, Vector3.UnitY, 1),
+            (-Vector3.UnitZ, -Vector3.UnitX, Vector3.UnitY, 6),
+            (Vector3.UnitX, -Vector3.UnitZ, Vector3.UnitY, 2),
+            (-Vector3.UnitX, Vector3.UnitZ, Vector3.UnitY, 5),
+            (Vector3.UnitY, Vector3.UnitX, -Vector3.UnitZ, 3),
+            (-Vector3.UnitY, Vector3.UnitX, Vector3.UnitZ, 4),
+        };
+
+        foreach (var face in faces)
+        {
+            var faceCenter = face.Normal * half;
+            var p0 = faceCenter - (face.U * half) - (face.V * half);
+            var p1 = faceCenter + (face.U * half) - (face.V * half);
+            var p2 = faceCenter + (face.U * half) + (face.V * half);
+            var p3 = faceCenter - (face.U * half) + (face.V * half);
+            var baseIndex = (ushort)vertices.Count;
+
+            vertices.Add(new MeshVertex(p0, face.Normal, bodyColor, new Vector2(0f, 1f)));
+            vertices.Add(new MeshVertex(p1, face.Normal, bodyColor, new Vector2(1f, 1f)));
+            vertices.Add(new MeshVertex(p2, face.Normal, bodyColor, new Vector2(1f, 0f)));
+            vertices.Add(new MeshVertex(p3, face.Normal, bodyColor, new Vector2(0f, 0f)));
+            indices.Add(baseIndex);
+            indices.Add((ushort)(baseIndex + 1));
+            indices.Add((ushort)(baseIndex + 2));
+            indices.Add(baseIndex);
+            indices.Add((ushort)(baseIndex + 2));
+            indices.Add((ushort)(baseIndex + 3));
+
+            var pips = GetPipLayouts(face.Pips);
+
+            foreach (var pip in pips)
+            {
+                var center = faceCenter + (face.U * (pip.X * size)) + (face.V * (pip.Y * size)) + (face.Normal * pipLift);
+                var centerIndex = (ushort)vertices.Count;
+                vertices.Add(new MeshVertex(center, face.Normal, inkColor, new Vector2(0.5f, 0.5f)));
+
+                var ringStart = (ushort)vertices.Count;
+
+                for (var segment = 0; segment < pipSegments; segment++)
+                {
+                    var angle = (MathF.PI * 2f * segment) / pipSegments;
+                    var offset = (face.U * (MathF.Cos(angle) * pipRadius)) + (face.V * (MathF.Sin(angle) * pipRadius));
+                    vertices.Add(new MeshVertex(center + offset, face.Normal, inkColor, new Vector2(0.5f, 0.5f)));
+                }
+
+                for (var segment = 0; segment < pipSegments; segment++)
+                {
+                    var next = (segment + 1) % pipSegments;
+                    indices.Add(centerIndex);
+                    indices.Add((ushort)(ringStart + segment));
+                    indices.Add((ushort)(ringStart + next));
+                }
+            }
+        }
+
+        return Create(device, vertices.ToArray(), indices.ToArray());
+    }
+
+    private static Vector2[] GetPipLayouts(int pipCount)
+    {
+        const float corner = 0.28f;
+        const float colU = 0.26f;
+        const float colV = 0.30f;
+
+        return pipCount switch
+        {
+            1 => [new Vector2(0f, 0f)],
+            2 => [new Vector2(-corner, -corner), new Vector2(corner, corner)],
+            3 => [new Vector2(-corner, -corner), new Vector2(0f, 0f), new Vector2(corner, corner)],
+            4 =>
+            [
+                new Vector2(-corner, -corner), new Vector2(corner, -corner),
+                new Vector2(-corner, corner), new Vector2(corner, corner),
+            ],
+            5 =>
+            [
+                new Vector2(-corner, -corner), new Vector2(corner, -corner), new Vector2(0f, 0f),
+                new Vector2(-corner, corner), new Vector2(corner, corner),
+            ],
+            6 =>
+            [
+                new Vector2(-colU, -colV), new Vector2(colU, -colV),
+                new Vector2(-colU, 0f), new Vector2(colU, 0f),
+                new Vector2(-colU, colV), new Vector2(colU, colV),
+            ],
+            _ => throw new ArgumentOutOfRangeException(nameof(pipCount), pipCount, "Die faces support 1-6 pips."),
+        };
+    }
+
     internal void Bind()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);

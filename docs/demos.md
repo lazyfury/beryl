@@ -26,7 +26,7 @@ engine runtime/window/input/asset/audio stack and exit with code 0 on smoke runs
 | `physics` | Walled arena: kinematic player box pushes dynamic crate stack + bouncing balls; physics contact events log first contact and play cooldown-limited impact tones; Space/left click spawn alternating crate/ball and despawn old spawns | WASD/arrows move kinematic player, Left click spawn at cursor, Space spawn at top, Escape quit |
 | `stress` | Rendering/animation throughput: 2500 moving colored quads + 300 spritesheet-animated sprites (2800 entities, two texture batches); logs average frame time every 30 frames | WASD/arrows pan camera, mouse wheel zoom, Escape quit |
 | `ui` | Text/UI demo: world-space labels (plain, rotating, scaled — affected by camera/transform) + three screen-relative anchored viewports (top-left HUD, clipped top-right stats panel with buttons, bottom-center panel); shared text atlas pipeline | Click UI buttons (`Increment Counter`, `Play Tone`, `Toggle World Label`), WASD/arrows pan, wheel zoom, Escape quit |
-| `3d` | 3D rendering foundation demo: perspective `Camera3D`, depth-tested ground plane, auto-rotating textured and colored cubes with directional+ambient lighting, plus UI HUD overlay | Escape quit |
+| `3d` | 3D rendering foundation demo: perspective `Camera3D`, depth-tested ground plane, procedural rotating dice (`Mesh.CreateDice`, geometric pips), two colored spinning cubes with directional+ambient lighting, plus UI HUD overlay | Escape quit |
 
 ## Capability Evaluation Results (macOS, Apple M4, .NET 10)
 

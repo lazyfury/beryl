@@ -1,7 +1,7 @@
 # Phase 11 Plan — 3D Rendering Foundation
 
-**Status: Implemented** — automated tests, all five demo smoke runs and visual 3D screenshot verified;
-owner acceptance pending.
+**Status: Accepted** — automated tests, all five demo smoke runs and visual 3D/dice screenshots
+verified; owner confirmed acceptance.
 
 Phase 11 follows Phase 10 (text + UI, accepted) and opens the engine's 3D extension path while keeping
 the 2D pipeline intact. It adds a minimal, depth-tested 3D renderer (perspective camera, meshes,
@@ -113,7 +113,7 @@ See [ADR-016](architecture/decisions/ADR-016-3d-rendering-foundation.md). Summar
 | 2 | Camera3D + Mesh | Implement `Camera3D` matrices/validation, `MeshVertex`/`Mesh` (buffers/VAO/16-bit indices, cube/plane primitives), tests | Done |
 | 3 | Renderer3D + shader | Implement default lit shader, `Renderer3D` begin/draw/end/draw-scene/lighting/stats/disposal, `MeshRenderer`, tests | Done |
 | 4 | Sandbox 3D demo | Add `IDemo.OnRender3D`, `--demo=3d` with camera/plane/cubes/texture/rotation + optional UI overlay; keep other demos | Done |
-| 5 | QA/docs | Build 0 warnings, full tests, dependency audit, smoke runs, visual 3D screenshot, docs status | Done |
+| 5 | QA/docs | Build 0 warnings, full tests, dependency audit, smoke runs, visual 3D screenshot, docs status | Done (owner accepted) |
 
 ## 4. Acceptance Criteria
 
@@ -163,28 +163,34 @@ Manual (macOS first, Windows/Linux when available):
   `MeshRenderer : Component`, `Renderer3D` (default GLSL 330 core lit shader, directional light +
   ambient + tint/texture, white fallback, `DrawScene`, depth enable/disable, `Renderer3DStats`);
   `Renderer2D.Begin`/`BeginScreen` defensively disable depth testing.
-- `Sandbox.Game`: `IDemo.OnRender3D`, `--demo=3d` (perspective camera, depth-tested ground plane, one
-  textured spinning cube + two colored spinning cubes, UI HUD text overlay using the Phase 10 pipeline).
-- Tests: 11 new `Engine.Rendering.Tests` 3D tests (Camera3D matrices/validation/degenerate, Mesh
-  creation/validation/primitives/disposal, Renderer3D state/uniforms/stats/draw-scene/zero-framebuffer/
-  disposal) plus fakes updated.
+- `Sandbox.Game`: `IDemo.OnRender3D`, `--demo=3d` (perspective camera, depth-tested ground plane,
+  procedural rotating dice, two colored spinning cubes, UI HUD text overlay using the Phase 10 pipeline).
+  Owner feedback: the original sprite texture on a 3D cube showed transparent corners (alpha blending
+  without alpha cutoff); replaced by `Mesh.CreateDice` geometric pips on an opaque body.
+- `Mesh.CreateDice(device, size, faceColor?, pipColor?, pipSegments)`: procedural die model with six
+  faces (opposite faces sum to 7) and 21 pip discs (polygon fans lifted slightly from faces,
+  vertex-colored separately); no texture/alpha involved; tests verify vertex/index counts, colors,
+  per-face pip counts, bounds/normals and validation.
+- Tests: 12 new `Engine.Rendering.Tests` 3D/dice tests (Camera3D, Mesh primitives/dice, Renderer3D
+  state/uniforms/stats/draw-scene/zero-framebuffer/disposal) plus fakes updated.
 
 ## 7. Verification
 
 Automated (macOS, .NET SDK 10.0.405):
 
 - `dotnet build`: 0 warnings, 0 errors.
-- `dotnet test`: 247 passed, 0 failed (Core 11, Mathematics 4, Scene 24, Rendering 39, Assets 39,
+- `dotnet test`: 248 passed, 0 failed (Core 11, Mathematics 4, Scene 24, Rendering 40, Assets 39,
   Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18).
 - Sandbox smoke runs `--exit-after-frames=60` (`showcase`, `physics`, `stress`, `ui`, `3d`): all exit 0,
   ordered teardown; `3d` logs 4 entities ready and draws successfully.
-- Visual check (macOS window screenshot of `--demo=3d`): perspective ground plane, depth-occluded cubes
-  (depth test working; faces/shadows shaded by Lambert directional light), textured cube using the
-  existing sprite texture, colored cubes, and crisp UI HUD overlay text rendered on top.
+- Visual check (macOS window screenshot of `--demo=3d`): perspective ground plane, depth-occluded
+  procedural dice with crisp opaque pips (3 on the top face, 4/other faces visible as it rotates),
+  colored cubes shaded by Lambert directional light, and crisp UI HUD overlay text; earlier textured
+  cube transparency issue confirmed fixed by geometric dice.
 - Dependency audit: no new projects/packages/edges; OpenGL-only GL calls; public APIs expose engine/
   System.Numerics types.
 
-Manual checks pending: real interactive behavior is minimal for this demo (Escape quit); Windows/Linux
+Manual checks: owner confirmed acceptance of Phase 11 including the procedural dice demo; Windows/Linux
 runtime remains unverified.
 
 ## 8. Risks and Notes

@@ -28,8 +28,8 @@ internal sealed class ThreeDDemo : IDemo
     private IGraphicsDevice? _device;
     private ILogger? _logger;
     private Renderer3D? _renderer3D;
-    private AssetHandle<TextureAsset>? _textureHandle;
     private AssetHandle<FontFace>? _fontHandle;
+    private Mesh? _diceMesh;
     private Mesh? _cubeMesh;
     private Mesh? _planeMesh;
     private TextRenderer? _textRenderer;
@@ -40,7 +40,7 @@ internal sealed class ThreeDDemo : IDemo
 
     public string Name => "3d";
 
-    public string Controls => "3D demo: auto-rotating cubes, depth-tested plane, UI HUD; Escape quit.";
+    public string Controls => "3D dice demo: procedural die + rotating cubes, depth-tested plane, UI HUD; Escape quit.";
 
     public Scene Scene { get; } = new("ThreeDDemo");
 
@@ -56,10 +56,7 @@ internal sealed class ThreeDDemo : IDemo
         _renderer3D.DirectionalLightDirection = new Vector3(-0.5f, -1f, -0.4f);
         _renderer3D.AmbientColor = new Vector3(0.28f, 0.30f, 0.36f);
 
-        const string texturePath = "Assets/sandbox-sprite.png";
-        _textureHandle = assets.Load<TextureAsset>(texturePath);
-        var textureAsset = _textureHandle.Asset;
-
+        _diceMesh = Mesh.CreateDice(device, 1.8f);
         _cubeMesh = Mesh.CreateCube(device, 1.6f);
         _planeMesh = Mesh.CreatePlane(device, 14f, 14f);
 
@@ -69,10 +66,9 @@ internal sealed class ThreeDDemo : IDemo
         planeRenderer.Mesh = _planeMesh;
         planeRenderer.Color = Color.FromBytes(92, 106, 132);
 
-        _mainCube = Scene.CreateEntity("TexturedCube");
+        _mainCube = Scene.CreateEntity("Dice");
         var mainRenderer = _mainCube.AddComponent<MeshRenderer>();
-        mainRenderer.Mesh = _cubeMesh;
-        mainRenderer.Texture = textureAsset.Texture;
+        mainRenderer.Mesh = _diceMesh;
         mainRenderer.Color = Color.White;
 
         _smallCube = Scene.CreateEntity("OrangeCube");
@@ -111,14 +107,14 @@ internal sealed class ThreeDDemo : IDemo
         var label = panel.AddChild(new UILabel
         {
             Font = _fontHandle.Asset,
-            Text = "3D Rendering Demo\nDepth-tested plane + lit spinning cubes",
+            Text = "3D Dice Demo\nProcedural dice mesh (geometric pips) + lit cubes",
             FontSize = 14f,
             Color = Color.White,
         });
         label.SetFixedRect(new Vector2(14f, 10f), new Vector2(312f, 60f));
 
         logger.LogInformation(
-            $"ThreeDDemo ready: {Scene.EntityCount} entities (plane + 3 cubes), camera at {_camera.Position} looking at {_camera.Target}.");
+            $"ThreeDDemo ready: {Scene.EntityCount} entities (plane + dice + 2 cubes), camera at {_camera.Position} looking at {_camera.Target}.");
     }
 
     public void OnFixedUpdate(float fixedDeltaSeconds)
@@ -174,13 +170,13 @@ internal sealed class ThreeDDemo : IDemo
         _textRenderer = null;
         _renderer3D?.Dispose();
         _renderer3D = null;
+        _diceMesh?.Dispose();
+        _diceMesh = null;
         _cubeMesh?.Dispose();
         _cubeMesh = null;
         _planeMesh?.Dispose();
         _planeMesh = null;
         _fontHandle?.Dispose();
         _fontHandle = null;
-        _textureHandle?.Dispose();
-        _textureHandle = null;
     }
 }

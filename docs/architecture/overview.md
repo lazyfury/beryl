@@ -176,10 +176,9 @@ warnings, all demo smoke runs exit 0. Phase 10 is **accepted** (text/font pipeli
 `TextLabel` in `Engine.Text`; retained UI tree with screen-relative anchored `UIViewport`s, panels/
 labels/buttons, scissor clipping and pointer input in `Engine.UI`; see `docs/phase-10-plan.md` and
 ADR-014/015): 236 tests pass, build 0 warnings, all four demo smoke runs exit 0, visual UI check
-verified and owner-accepted. Phase 11 is **implemented** (3D rendering foundation; see
-`docs/phase-11-plan.md` and ADR-016): `Camera3D`, `Mesh`/`MeshVertex` (cube/plane primitives),
-`MeshRenderer`, `Renderer3D`/`Renderer3DStats` with a default lit shader, depth test/clear and
-shader float/Vector3 uniforms, `--demo=3d` (plane + spinning cubes + UI HUD) — see verification
-results in the plan (247 tests, build 0 warnings, all five demo smokes exit 0, visual 3D screenshot
-verified). Owner acceptance is pending. Other candidates: scene serialization/prefabs, audio pooling/
+verified and owner-accepted. Phase 11 is **accepted** (3D rendering foundation; see
+`docs/phase-11-plan.md` and ADR-016): `Camera3D`, `Mesh`/`MeshVertex` (cube/plane/dice procedural
+primitives), `MeshRenderer`, `Renderer3D`/`Renderer3DStats` with a default lit shader, depth
+test/clear and shader float/Vector3 uniforms, `--demo=3d` (plane + spinning procedural dice + cubes +
+UI HUD) — 248 tests, build 0 warnings, all five demo smokes exit 0, visual 3D/dice screenshot verified. Other candidates: scene serialization/prefabs, audio pooling/
 streaming, input/platform polish, model import/advanced 3D. See `README.md` for the roadmap.

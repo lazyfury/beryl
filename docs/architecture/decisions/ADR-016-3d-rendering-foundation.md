@@ -1,6 +1,6 @@
 # ADR-016: 3D Rendering Foundation — Camera, Meshes, Depth Buffer, and Lit Material
 
-- **Status:** Accepted (implemented in Phase 11)
+- **Status:** Accepted (implemented in Phase 11; owner accepted with procedural dice enhancement)
 - **Date:** 2026-12-23
 - **Owner approval:** Approved
 
@@ -66,7 +66,11 @@ setters on `IShader`; no new packages/projects; 16-bit indices and built-in cube
    `IVertexArray` created through `IGraphicsDevice`; 16-bit unsigned indices (≤65535 vertices, matching
    existing contracts). `Mesh.Create(IGraphicsDevice, ReadOnlySpan<MeshVertex>, ReadOnlySpan<ushort>)`
    plus `CreateCube(device, size)` and `CreatePlane(device, width, depth)` (Y-up, outward normals).
-   `Mesh.Dispose` releases GPU resources (context-current, idempotent).
+   `Mesh.Dispose` releases GPU resources (context-current, idempotent). A procedural
+   `CreateDice(device, size, faceColor?, pipColor?, pipSegments)` generates one mesh with six cube
+   faces (opposite pips summing to 7: +Z=1/-Z=6, +X=2/-X=5, +Y=3/-Y=4) and 21 geometric pip discs
+   (small polygon fans slightly lifted from each face, vertex-colored separately from the body) —
+   fully opaque, no texture/alpha transparency involved.
 4. **`MeshRenderer : Component`:** `Mesh` (`Mesh?`), optional `Texture` (`ITexture?`, null uses shared
    white texture), `Color` tint (default white), `Visible` (default true). Transform world matrix
    positions/rotates/scales the mesh.
@@ -98,6 +102,8 @@ setters on `IShader`; no new packages/projects; 16-bit indices and built-in cube
   Renderer2D disables defensively, and `Clear` always clears depth; missed resets could affect 2D/UI
   (covered by tests and demo smoke/visual checks).
 - Limitations: 16-bit indices, single directional light, no culling/shadows/model loading; future 3D
-  phases can extend materials/meshes/import without changing the foundation's contracts.
+  phases can extend materials/meshes/import without changing the foundation's contracts. Textures with
+  transparent pixels (e.g., sprite PNGs) are alpha-blended in 3D (no alpha cutoff/discard yet) and can
+  appear see-through on faces; the dice primitive avoids this by using opaque geometry/vertex colors.
 - Window depth buffer availability must be verified on macOS at least; Windows/Linux runtime remains
   unverified.
