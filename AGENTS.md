@@ -482,11 +482,16 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   per pass; 1 new rendering test (Rendering 56). Remaining P2 candidates: glyph page LRU/deferred
   eviction, physics collider property resync, DrawSprites sort caching, input polling optimization, API
   validation and repo hygiene items.
-- Current test totals on macOS dev machine: 353 passed (Core 11, Mathematics 4, Scene 28, Rendering 56,
+- 2D lighting preview (ADR-023): `Engine.Graphics.BlendMode` (`Alpha`/`Additive`) +
+  `IGraphicsDevice.SetBlendMode` (default no-op for compatibility; OpenGL maps Additive to
+  `SrcAlpha/One`), `Renderer2D.SetBlendMode` (flushes batch before switching, resets on
+  Begin/BeginScreen/End), `--demo=lighting` (ambient dark overlay + 3 orbiting additive radial lights +
+  cursor-following light on checker floor/crates, HUD); 1 new rendering test (Rendering 57).
+- Current test totals on macOS dev machine: 354 passed (Core 11, Mathematics 4, Scene 28, Rendering 57,
   Assets 55, Input 12, Animation 33, Physics 28, Audio 21, Text 23, UI 36, Procedural 21, Models 19,
   Architecture 6), build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`,
-  `graybox`, `model`, `atlas`; `--exit-after-frames=60`) exit code 0; visual UI/3D/graybox/model/atlas
-  checks verified via macOS screenshots.
+  `graybox`, `model`, `atlas`, `lighting`; `--exit-after-frames=60`/`90`) exit code 0; visual
+  UI/3D/graybox/model/atlas/lighting checks verified via macOS screenshots.
 - Current edges: added in 2B `Engine.Rendering → Engine.Scene`; added in 3 `Engine.Platform →
   Engine.Input`, `Engine.Runtime → Engine.Input`, `Sandbox.Game → Engine.Input`. `Engine.Runtime` still
   has no Scene dependency (composition root owns the Scene). Added in 4 `Engine.Assets → Engine.Graphics`;

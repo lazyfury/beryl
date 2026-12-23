@@ -60,6 +60,15 @@ public interface IGraphicsDevice : IDisposable
     void SetCullFace(CullFaceMode mode);
 
     /// <summary>
+    /// Selects the color blend mode for subsequent draws. Implementations default to
+    /// <see cref="BlendMode.Alpha"/>; backends that do not override this method behave as alpha-blend only.
+    /// </summary>
+    /// <param name="mode">Blend mode to apply.</param>
+    void SetBlendMode(BlendMode mode)
+    {
+    }
+
+    /// <summary>
     /// Clears the current render target's color attachment to <paramref name="color"/>,
     /// keeping the viewport matched to the current framebuffer size.
     /// </summary>

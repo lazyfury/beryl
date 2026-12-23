@@ -266,6 +266,24 @@ public sealed class OpenGLGraphicsDevice : IGraphicsDevice
         _gl!.CullFace(mode == CullFaceMode.Front ? TriangleFace.Front : TriangleFace.Back);
     }
 
+    /// <inheritdoc />
+    public void SetBlendMode(BlendMode mode)
+    {
+        EnsureReady();
+
+        switch (mode)
+        {
+            case BlendMode.Alpha:
+                _gl!.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
+                break;
+            case BlendMode.Additive:
+                _gl!.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.One);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unknown blend mode.");
+        }
+    }
+
     public void DrawIndexed(int indexCount)
     {
         EnsureReady();

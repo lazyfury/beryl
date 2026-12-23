@@ -635,6 +635,24 @@ public class Renderer2DTests
     };
 
     [Fact]
+    public void SetBlendMode_FlushesCurrentBatch_AndResetsAfterEnd()
+    {
+        var (renderer, device) = CreateRenderer();
+        var texture = device.CreateTexture(CreateTextureDescription());
+
+        renderer.Begin(DefaultCamera);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, texture, Color.White);
+        renderer.SetBlendMode(BlendMode.Additive);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, texture, Color.White);
+        renderer.SetBlendMode(BlendMode.Alpha);
+        renderer.End();
+
+        Assert.Equal(new[] { BlendMode.Alpha, BlendMode.Additive, BlendMode.Alpha }, device.BlendModes);
+        Assert.Equal(new[] { 6, 6 }, device.DrawIndexCounts);
+        Assert.Equal(new Renderer2DStats(2, 2, 1, 0), renderer.Stats);
+    }
+
+    [Fact]
     public void End_WhenFlushThrows_ResetsDrawingState()
     {
         var (renderer, device) = CreateRenderer();
@@ -684,6 +702,8 @@ public class Renderer2DTests
 
         public List<int> DrawIndexCounts { get; } = [];
 
+        public List<BlendMode> BlendModes { get; } = [];
+
         public List<FakeShader> Shaders { get; } = [];
 
         public List<FakeBuffer> Buffers { get; } = [];
@@ -693,6 +713,8 @@ public class Renderer2DTests
         public List<FakeVertexArray> VertexArrays { get; } = [];
 
         public void Initialize() => IsInitialized = true;
+
+        public void SetBlendMode(BlendMode mode) => BlendModes.Add(mode);
 
         public void Clear(Color color)
         {

@@ -34,6 +34,7 @@ public sealed class Renderer2D : IDisposable
 
     private ITexture? _currentTexture;
     private WorldBounds2D _visibleBounds;
+    private BlendMode _blendMode = BlendMode.Alpha;
     private bool _cullingEnabled;
     private int _quadCount;
     private int _statsQuadCount;
@@ -149,6 +150,7 @@ public sealed class Renderer2D : IDisposable
         _isDrawing = true;
         _quadCount = 0;
         _currentTexture = null;
+        _blendMode = BlendMode.Alpha;
         _cullingEnabled = false;
         _visibleBounds = default;
         _statsQuadCount = 0;
@@ -173,6 +175,7 @@ public sealed class Renderer2D : IDisposable
             _skipFrame = false;
             _device.EnableDepthTest(false);
             _device.EnableCulling(false);
+            _device.SetBlendMode(BlendMode.Alpha);
 
             var aspectRatio = (float)width / height;
             var viewProjection = camera.GetViewProjectionMatrix(aspectRatio);
@@ -230,6 +233,7 @@ public sealed class Renderer2D : IDisposable
         _isDrawing = true;
         _quadCount = 0;
         _currentTexture = null;
+        _blendMode = BlendMode.Alpha;
         _cullingEnabled = false;
         _visibleBounds = default;
         _statsQuadCount = 0;
@@ -250,6 +254,7 @@ public sealed class Renderer2D : IDisposable
             _skipFrame = false;
             _device.EnableDepthTest(false);
             _device.EnableCulling(false);
+            _device.SetBlendMode(BlendMode.Alpha);
 
             // Row-vector pixel projection: x in [0,width] -> [-1,1], y in [0,height] -> [-1,1], z preserved.
             var projection = new Matrix4x4(
@@ -423,6 +428,41 @@ public sealed class Renderer2D : IDisposable
     }
 
     /// <summary>
+    /// Switches the blend mode used for subsequent quads in the active pass. Flushes the current batch
+    /// first so already queued quads keep the previous blend mode. The mode resets to
+    /// <see cref="BlendMode.Alpha"/> on <see cref="Begin(Camera2D)"/>, <see cref="Begin(Camera2D, bool)"/>,
+    /// <see cref="BeginScreen"/> and <see cref="End"/>.
+    /// </summary>
+    /// <param name="mode">Blend mode to apply.</param>
+    /// <exception cref="ObjectDisposedException">Thrown when the renderer has been disposed.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the mode is not defined.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when called outside <see cref="Begin"/> / <see cref="End"/>.</exception>
+    public void SetBlendMode(BlendMode mode)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (!Enum.IsDefined(mode))
+        {
+            throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unknown blend mode.");
+        }
+
+        if (!_isDrawing)
+        {
+            throw new InvalidOperationException("Begin must be called before SetBlendMode.");
+        }
+
+        if (_skipFrame || _blendMode == mode)
+        {
+            _blendMode = mode;
+            return;
+        }
+
+        Flush();
+        _device.SetBlendMode(mode);
+        _blendMode = mode;
+    }
+
+    /// <summary>
     /// Draws all live <see cref="SpriteRenderer"/> entities in <paramref name="scene"/> during the
     /// active world pass, sorted by <see cref="SpriteRenderer.SortingOrder"/> with stable scene order
     /// for ties. Offscreen culling and texture batching follow the normal <see cref="DrawSprite"/>
@@ -513,6 +553,12 @@ public sealed class Renderer2D : IDisposable
         }
         finally
         {
+            if (_blendMode != BlendMode.Alpha)
+            {
+                _device.SetBlendMode(BlendMode.Alpha);
+            }
+
+            _blendMode = BlendMode.Alpha;
             _isDrawing = false;
             _skipFrame = false;
             _currentTexture = null;

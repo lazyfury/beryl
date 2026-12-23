@@ -28,6 +28,7 @@ Significant architectural decisions are recorded here. Do not silently reverse a
 | [ADR-020](ADR-020-ui-images-and-optimization.md) | UI images, textured button states, 9-slice and UI system optimization | Accepted (Phase 15, Steps 1–4 implemented) |
 | [ADR-021](ADR-021-hardening-limits-and-state.md) | Asset resource limits, path containment and rendering exception safety | Accepted (hardening pass, implemented) |
 | [ADR-022](ADR-022-performance-caches-and-dependency-ci.md) | Physics/text caching, read-only views and dependency CI | Accepted (P1 follow-up pass, implemented) |
+| [ADR-023](ADR-023-additive-blend-and-lighting-demo.md) | Additive blend mode and 2D lighting prototype demo | Implemented (preview/prototype) |
 
 ## Template
 
