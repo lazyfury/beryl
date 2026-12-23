@@ -412,7 +412,12 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   batch/flush, `Renderer2DStats.CulledQuadCount`, stress log `culled`; 6 new Rendering tests (Rendering
   48); ADR-019 accepted. Steps 2 (sorting/flip), 3 (texture atlas), 4 (stats/benchmark/docs) pending
   owner confirmation. Future 2D backlog recorded in `docs/phase-14-plan.md`.
-- Current test totals on macOS dev machine: 295 passed (Core 11, Mathematics 4, Scene 24, Rendering 48,
+- Phase 14 Step 2 (2D sorting/flip): **implemented, awaiting owner confirmation** —
+  `SpriteRenderer.SortingOrder` (stable insertion ties), `FlipX`/`FlipY`,
+  `Renderer2D.DrawSprite(..., region, flipX, flipY)` overload, reusable-entry
+  `Renderer2D.DrawSprites(Scene)` sorted draw path, Sandbox world pass uses `DrawSprites`; 5 new
+  Rendering tests (Rendering 53); Step 3 (atlas) and Step 4 (stats/benchmark) pending confirmation.
+- Current test totals on macOS dev machine: 300 passed (Core 11, Mathematics 4, Scene 24, Rendering 53,
   Assets 39, Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18, Procedural 21, Models 18),
   build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`;
   `--exit-after-frames=60`) exit code 0; visual UI/3D/graybox/model checks verified via macOS screenshots.

@@ -135,19 +135,7 @@ internal sealed class SandboxApplication : IApplication, IDisposable
 
         _renderer.Begin(_demo.Camera);
 
-        foreach (var entity in _demo.Scene.Entities)
-        {
-            if (entity.TryGetComponent<SpriteRenderer>(out var sprite) && sprite is not null)
-            {
-                _renderer.DrawSprite(
-                    entity.Transform.WorldMatrix,
-                    sprite.Size,
-                    sprite.Texture,
-                    sprite.Color,
-                    sprite.SourceRegion);
-            }
-        }
-
+        _renderer.DrawSprites(_demo.Scene);
         _demo.OnRenderWorld(_renderer);
         _renderer.End();
 

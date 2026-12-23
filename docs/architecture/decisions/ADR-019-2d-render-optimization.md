@@ -1,6 +1,6 @@
 # ADR-019: 2D Rendering Optimization
 
-- **Status:** Accepted (Phase 14, incremental; Step 1 implemented, Steps 2–4 pending owner confirmation)
+- **Status:** Accepted (Phase 14, incremental; Steps 1–2 implemented, Steps 3–4 pending owner confirmation)
 - **Date:** 2026-12-23
 - **Owner approval:** Approved (all listed directions accepted; step-by-step confirmation requested)
 
@@ -50,8 +50,10 @@ Implement Phase 14 in ordered steps, pausing for owner confirmation after each s
    enabled); compute transformed quad AABB in `DrawSprite` and skip offscreen quads before touching
    batch/texture state; add `Renderer2DStats.CulledQuadCount` (default 0 for source compatibility);
    `BeginScreen` never culls; update stress demo log; tests.
-2. **Step 2 (pending):** `SpriteRenderer.SortingOrder` + `FlipX`/`FlipY`; stable ordering support and
-   engine path to render sorted sprites; tests/demo updates.
+2. **Step 2 (implemented):** `SpriteRenderer.SortingOrder` (lower draws first, stable scene order for
+   ties), `FlipX`/`FlipY`, `Renderer2D.DrawSprite` flip overload, and
+   `Renderer2D.DrawSprites(Scene)` (collect + stable sort + draw, respecting culling/batching);
+   Sandbox world pass now uses `DrawSprites`; tests/demo verification.
 3. **Step 3 (pending):** `SpriteAtlasBuilder` (CPU packing + GPU atlas texture + regions) with
    deterministic shelf packing, padding/debug validation and tests; integrate with `SpriteRenderer`.
 4. **Step 4 (pending):** extend `Renderer2DStats`/stress demo for culling + atlas + texture switches;
@@ -70,3 +72,6 @@ Camera2D smoothing/bounds/shake/pixel-perfect, 2D particle system, 2D post-proce
   that expands geometry outside the AABB.
 - Compatibility: additive APIs and optional record parameter keep existing callers/tests compiling;
   culling defaults to enabled for `Begin(camera)` while `BeginScreen`/UI pass remains uncullable.
+- Step 2 keeps direct `DrawSprite` insertion order unchanged; only `DrawSprites(scene)` applies
+  `SortingOrder` (stable within equal order, default 0 preserves prior scene order). `FlipX/FlipY`
+  mirror UVs for the selected region/full texture without touching Transform/physics state.

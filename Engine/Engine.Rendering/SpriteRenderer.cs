@@ -32,4 +32,17 @@ public sealed class SpriteRenderer : Component
     /// <see langword="null"/>.
     /// </summary>
     public TextureRegion? SourceRegion { get; set; }
+
+    /// <summary>
+    /// Gets or sets the explicit draw order used by <see cref="Renderer2D.DrawSprites"/>. Lower
+    /// values draw first. Sprites with equal order keep their scene/creation order (stable).
+    /// Defaults to 0.
+    /// </summary>
+    public int SortingOrder { get; set; }
+
+    /// <summary>Gets or sets whether texture coordinates are mirrored horizontally. Defaults to false.</summary>
+    public bool FlipX { get; set; }
+
+    /// <summary>Gets or sets whether texture coordinates are mirrored vertically. Defaults to false.</summary>
+    public bool FlipY { get; set; }
 }

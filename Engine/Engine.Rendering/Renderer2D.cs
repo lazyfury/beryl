@@ -3,13 +3,17 @@ using System.Runtime.InteropServices;
 using Engine.Core;
 using Engine.Graphics;
 using Engine.Mathematics;
+using Engine.Scene;
+using SceneType = Engine.Scene.Scene;
 
 namespace Engine.Rendering;
 
 /// <summary>
 /// Batched 2D renderer. Quads are accumulated into dynamic vertex and static index buffers and
 /// flushed when the texture changes, when the batch capacity is reached, or on <see cref="End"/>.
-/// Draw order is deterministic: insertion order, with a flush whenever the texture changes.
+/// Draw order is deterministic: insertion order for direct <see cref="DrawSprite"/> calls, or
+/// <see cref="SpriteRenderer.SortingOrder"/> (stable within equal order) via <see cref="DrawSprites"/>,
+/// with a flush whenever the texture changes. World passes cull offscreen sprites by default.
 /// </summary>
 public sealed class Renderer2D : IDisposable
 {
@@ -26,6 +30,7 @@ public sealed class Renderer2D : IDisposable
     private readonly IVertexArray _vertexArray;
     private readonly ITexture _whiteTexture;
     private readonly SpriteVertex[] _vertices = new SpriteVertex[MaxQuadsPerBatch * VerticesPerQuad];
+    private readonly List<SpriteSortEntry> _sceneSprites = new();
 
     private ITexture? _currentTexture;
     private WorldBounds2D _visibleBounds;
@@ -252,7 +257,7 @@ public sealed class Renderer2D : IDisposable
     /// <exception cref="ObjectDisposedException">Thrown when the renderer has been disposed.</exception>
     public void DrawSprite(in Matrix4x4 worldTransform, Vector2 size, ITexture? texture, Color color)
     {
-        DrawSprite(worldTransform, size, texture, color, null);
+        DrawSprite(worldTransform, size, texture, color, null, false, false);
     }
 
     /// <summary>
@@ -272,7 +277,30 @@ public sealed class Renderer2D : IDisposable
         Vector2 size,
         ITexture? texture,
         Color color,
-        TextureRegion? region)
+        TextureRegion? region) =>
+        DrawSprite(worldTransform, size, texture, color, region, false, false);
+
+    /// <summary>
+    /// Queues a textured (or solid-color) quad with optional texture-region sampling and UV flip flags.
+    /// </summary>
+    /// <param name="worldTransform">World transform applied to the quad corners.</param>
+    /// <param name="size">Quad size in local world units.</param>
+    /// <param name="texture">Optional texture; <see langword="null"/> draws a solid color and ignores the region.</param>
+    /// <param name="color">Tint color multiplied with the texture.</param>
+    /// <param name="region">Optional pixel-space texture region; <see langword="null"/> uses the full texture.</param>
+    /// <param name="flipX">Whether to mirror texture coordinates horizontally.</param>
+    /// <param name="flipY">Whether to mirror texture coordinates vertically.</param>
+    /// <exception cref="InvalidOperationException">Thrown when called outside <see cref="Begin"/> / <see cref="End"/>.</exception>
+    /// <exception cref="ObjectDisposedException">Thrown when the renderer has been disposed.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="region"/> exceeds the texture bounds.</exception>
+    public void DrawSprite(
+        in Matrix4x4 worldTransform,
+        Vector2 size,
+        ITexture? texture,
+        Color color,
+        TextureRegion? region,
+        bool flipX,
+        bool flipY)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
@@ -306,6 +334,16 @@ public sealed class Renderer2D : IDisposable
             v0 = (float)sourceRegion.Y / texture.Height;
             u1 = (float)((long)sourceRegion.X + sourceRegion.Width) / texture.Width;
             v1 = (float)((long)sourceRegion.Y + sourceRegion.Height) / texture.Height;
+        }
+
+        if (flipX)
+        {
+            (u0, u1) = (u1, u0);
+        }
+
+        if (flipY)
+        {
+            (v0, v1) = (v1, v0);
         }
 
         var halfWidth = size.X * 0.5f;
@@ -352,6 +390,66 @@ public sealed class Renderer2D : IDisposable
 
         _quadCount++;
         _statsQuadCount++;
+    }
+
+    /// <summary>
+    /// Draws all live <see cref="SpriteRenderer"/> entities in <paramref name="scene"/> during the
+    /// active world pass, sorted by <see cref="SpriteRenderer.SortingOrder"/> with stable scene order
+    /// for ties. Offscreen culling and texture batching follow the normal <see cref="DrawSprite"/>
+    /// rules.
+    /// </summary>
+    /// <param name="scene">Scene whose sprite entities should be drawn.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="scene"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when called outside <see cref="Begin"/> / <see cref="End"/>.</exception>
+    /// <exception cref="ObjectDisposedException">Thrown when the renderer has been disposed.</exception>
+    public void DrawSprites(SceneType scene)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (!_isDrawing)
+        {
+            throw new InvalidOperationException("Begin must be called before DrawSprites.");
+        }
+
+        if (_skipFrame)
+        {
+            return;
+        }
+
+        _sceneSprites.Clear();
+        var sequence = 0;
+
+        foreach (var entity in scene.Entities)
+        {
+            if (entity.IsDestroyed)
+            {
+                continue;
+            }
+
+            if (entity.TryGetComponent<SpriteRenderer>(out var sprite) && sprite is not null)
+            {
+                _sceneSprites.Add(new SpriteSortEntry(entity, sprite, sprite.SortingOrder, sequence++));
+            }
+        }
+
+        if (_sceneSprites.Count > 1)
+        {
+            _sceneSprites.Sort(SpriteSortComparison);
+        }
+
+        for (var index = 0; index < _sceneSprites.Count; index++)
+        {
+            var entry = _sceneSprites[index];
+            DrawSprite(
+                entry.Entity.Transform.WorldMatrix,
+                entry.Sprite.Size,
+                entry.Sprite.Texture,
+                entry.Sprite.Color,
+                entry.Sprite.SourceRegion,
+                entry.Sprite.FlipX,
+                entry.Sprite.FlipY);
+        }
     }
 
     /// <summary>Flushes any pending sprites and ends the draw pass.</summary>
@@ -406,6 +504,14 @@ public sealed class Renderer2D : IDisposable
         _shader.Dispose();
         _whiteTexture.Dispose();
     }
+
+    private readonly record struct SpriteSortEntry(Entity Entity, SpriteRenderer Sprite, int SortingOrder, int Sequence);
+
+    private static readonly Comparison<SpriteSortEntry> SpriteSortComparison = static (left, right) =>
+    {
+        var order = left.SortingOrder.CompareTo(right.SortingOrder);
+        return order != 0 ? order : left.Sequence.CompareTo(right.Sequence);
+    };
 
     private static ushort[] BuildIndices()
     {

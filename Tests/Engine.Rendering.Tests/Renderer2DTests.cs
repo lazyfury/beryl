@@ -3,6 +3,8 @@ using System.Runtime.InteropServices;
 using Engine.Core;
 using Engine.Graphics;
 using Engine.Mathematics;
+using Engine.Scene;
+using SceneType = Engine.Scene.Scene;
 
 namespace Engine.Rendering.Tests;
 
@@ -464,6 +466,129 @@ public class Renderer2DTests
 
         Assert.Equal(new[] { 6 }, device.DrawIndexCounts);
         Assert.Equal(new Renderer2DStats(1, 1, 1, 0), renderer.Stats);
+    }
+
+    [Fact]
+    public void DrawSprites_SortsBySortingOrder_WithStableInsertionTies()
+    {
+        var (renderer, device) = CreateRenderer();
+        var scene = new SceneType("sorting");
+
+        Entity MakeSprite(string name, int order, float x)
+        {
+            var entity = scene.CreateEntity(name);
+            entity.Transform.LocalPosition = new Vector3(x, 0f, 0f);
+            var sprite = entity.AddComponent<SpriteRenderer>();
+            sprite.Size = new Vector2(2f, 2f);
+            sprite.SortingOrder = order;
+            return entity;
+        }
+
+        MakeSprite("A_Order2", 2, 10f);
+        MakeSprite("B_Order0", 0, -6f);
+        scene.CreateEntity("NoSprite");
+        MakeSprite("C_Order1", 1, 2f);
+        MakeSprite("D_Order0", 0, 6f);
+
+        renderer.Begin(DefaultCamera);
+        renderer.DrawSprites(scene);
+        renderer.End();
+
+        // All sprites use the null/white texture -> one batch; vertex order is the sorted draw order.
+        Assert.Equal(new[] { 24 }, device.DrawIndexCounts);
+        var floats = MemoryMarshal.Cast<byte, float>(device.Buffers[0].Updates[^1].ToArray());
+        var topLeftXs = new[] { floats[0], floats[36], floats[72], floats[108] };
+        Assert.Equal(new[] { -7f, 5f, 1f, 9f }, topLeftXs);
+        Assert.Equal(new Renderer2DStats(4, 1, 4, 0), renderer.Stats);
+    }
+
+    [Fact]
+    public void DrawSprites_ValidatesPassAndScene()
+    {
+        var (renderer, _) = CreateRenderer();
+        var scene = new SceneType("empty");
+
+        Assert.Throws<ArgumentNullException>(() => renderer.DrawSprites(null!));
+        Assert.Throws<InvalidOperationException>(() => renderer.DrawSprites(scene));
+
+        renderer.Begin(DefaultCamera);
+        Assert.Throws<ArgumentNullException>(() => renderer.DrawSprites(null!));
+        renderer.DrawSprites(scene);
+        renderer.End();
+
+        Assert.Equal(new Renderer2DStats(0, 0, 0, 0), renderer.Stats);
+    }
+
+    [Fact]
+    public void DrawSprite_FlipX_MirrorsTextureCoordinatesHorizontally()
+    {
+        var (renderer, device) = CreateRenderer();
+        var texture = device.CreateTexture(CreateTextureDescription());
+        var region = new TextureRegion(0, 0, 1, 1);
+
+        renderer.Begin(DefaultCamera);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, texture, Color.White, region, flipX: true, flipY: false);
+        renderer.End();
+
+        var floats = MemoryMarshal.Cast<byte, float>(device.Buffers[0].Updates[^1].ToArray());
+        Assert.Equal(1f, floats[7], 5);
+        Assert.Equal(0f, floats[8], 5);
+        Assert.Equal(0f, floats[16], 5);
+        Assert.Equal(0f, floats[17], 5);
+        Assert.Equal(0f, floats[25], 5);
+        Assert.Equal(1f, floats[26], 5);
+        Assert.Equal(1f, floats[34], 5);
+        Assert.Equal(1f, floats[35], 5);
+    }
+
+    [Fact]
+    public void DrawSprite_FlipY_MirrorsTextureCoordinatesVertically()
+    {
+        var (renderer, device) = CreateRenderer();
+        var texture = device.CreateTexture(CreateTextureDescription());
+        var region = new TextureRegion(0, 0, 1, 1);
+
+        renderer.Begin(DefaultCamera);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, texture, Color.White, region, flipX: false, flipY: true);
+        renderer.End();
+
+        var floats = MemoryMarshal.Cast<byte, float>(device.Buffers[0].Updates[^1].ToArray());
+        Assert.Equal(0f, floats[7], 5);
+        Assert.Equal(1f, floats[8], 5);
+        Assert.Equal(1f, floats[16], 5);
+        Assert.Equal(1f, floats[17], 5);
+        Assert.Equal(1f, floats[25], 5);
+        Assert.Equal(0f, floats[26], 5);
+        Assert.Equal(0f, floats[34], 5);
+        Assert.Equal(0f, floats[35], 5);
+    }
+
+    [Fact]
+    public void DrawSprites_ForwardsFlipFlagsFromSpriteRenderer()
+    {
+        var (renderer, device) = CreateRenderer();
+        var texture = device.CreateTexture(CreateTextureDescription());
+        var scene = new SceneType("flip");
+        var entity = scene.CreateEntity("Flipped");
+        var sprite = entity.AddComponent<SpriteRenderer>();
+        sprite.Texture = texture;
+        sprite.SourceRegion = new TextureRegion(0, 0, 1, 1);
+        sprite.FlipX = true;
+        sprite.FlipY = true;
+
+        renderer.Begin(DefaultCamera);
+        renderer.DrawSprites(scene);
+        renderer.End();
+
+        var floats = MemoryMarshal.Cast<byte, float>(device.Buffers[0].Updates[^1].ToArray());
+        Assert.Equal(1f, floats[7], 5);
+        Assert.Equal(1f, floats[8], 5);
+        Assert.Equal(0f, floats[16], 5);
+        Assert.Equal(1f, floats[17], 5);
+        Assert.Equal(0f, floats[25], 5);
+        Assert.Equal(0f, floats[26], 5);
+        Assert.Equal(1f, floats[34], 5);
+        Assert.Equal(0f, floats[35], 5);
     }
 
     [Fact]

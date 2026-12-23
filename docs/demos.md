@@ -108,6 +108,10 @@ crate, cutout disc without quad transparency artifacts, smooth edges and HUD.
 Phase 14 Step 1 (2D culling): stress demo periodic log now includes `render: ... culled=N ...`;
 `Renderer2D.Begin(camera)` culls offscreen sprites by world AABB by default.
 
-Next steps: owner confirmation for Phase 14 Step 2 (sorting/flip), then atlas packing and benchmark/docs;
+Phase 14 Step 2 (2D sorting/flip): Sandbox world pass uses `Renderer2D.DrawSprites(Scene)`, so
+`SpriteRenderer.SortingOrder` (stable ties) and `FlipX`/`FlipY` are honored; default order 0 keeps
+existing demo visuals identical.
+
+Next steps: owner confirmation for Phase 14 Step 3 (texture atlas), then Step 4 benchmark/docs;
 candidate directions: Tilemap, UI image/9-slice, Camera2D feel, particles, 2D post/lighting, scene
 serialization/prefabs, audio pooling/streaming, input/platform polish, glTF/advanced 3D, editor.
