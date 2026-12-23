@@ -397,10 +397,10 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `Engine.Procedural` (`Textures/ProceduralTextures`: solid/checker/grid/uv grid/noise/gradient/2D
   markers; `Meshes/PrototypeMeshes`: cube/plane/ramp/stairs/pillar/wall/doorway/sphere/cylinder;
   `Prototypes/PrototypePalette`, `Prototype2D` quad helpers); runtime-only generation, no packages;
-  Sandbox `--demo=graybox` (2D prototype quads + 3D graybox level + UI HUD); 19 new tests
+  Sandbox `--demo=graybox` (2D prototype quads + 3D graybox level + UI HUD); 21 new tests
   (`Tests/Engine.Procedural.Tests`); ADR-017 accepted; `docs/procedural-assets.md` catalog.
-- Current test totals on macOS dev machine: 267 passed (Core 11, Mathematics 4, Scene 24, Rendering 40,
-  Assets 39, Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18, Procedural 19), build 0
+- Current test totals on macOS dev machine: 269 passed (Core 11, Mathematics 4, Scene 24, Rendering 40,
+  Assets 39, Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18, Procedural 21), build 0
   warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`;
   `--exit-after-frames=60`) exit code 0; visual UI/3D/graybox checks verified via macOS screenshots.
 - Current edges: added in 2B `Engine.Rendering → Engine.Scene`; added in 3 `Engine.Platform →

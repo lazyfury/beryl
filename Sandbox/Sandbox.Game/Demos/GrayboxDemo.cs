@@ -259,16 +259,17 @@ internal sealed class GrayboxDemo : IDemo
         });
         var markerCircle = AddTexture(device, ProceduralTextureKind.MarkerCircle, new ProceduralTextureOptions
         {
-            Width = 64,
-            Height = 64,
-            LineWidth = 3,
+            Width = 256,
+            Height = 256,
+            LineWidth = 10,
             PrimaryColor = PrototypePalette.Spawn,
             AccentColor = PrototypePalette.Goal,
         });
         var markerArrow = AddTexture(device, ProceduralTextureKind.MarkerArrow, new ProceduralTextureOptions
         {
-            Width = 64,
-            Height = 64,
+            Width = 256,
+            Height = 256,
+            LineWidth = 6,
             PrimaryColor = Color.FromBytes(240, 200, 90),
         });
 

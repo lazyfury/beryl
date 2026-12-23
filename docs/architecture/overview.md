@@ -187,6 +187,6 @@ Phase 12 is **implemented** (procedural prototype/graybox asset library; see `do
 and ADR-017): new `Engine.Procedural` module with deterministic 2D textures (solid/checker/grid/uv
 grid/noise/gradient/markers), 3D graybox meshes (cube/plane/ramp/stairs/pillar/wall/doorway/sphere/
 cylinder), palette and 2D quad helpers, plus `--demo=graybox` (2D prototype quads + 3D graybox level +
-UI HUD) — 267 tests, build 0 warnings, all six demo smokes exit 0, visual graybox screenshot verified.
+UI HUD) — 269 tests, build 0 warnings, all six demo smokes exit 0, visual graybox screenshot verified.
 Owner acceptance is pending. Other candidates: scene serialization/prefabs, audio pooling/streaming,
 input/platform polish, model import/advanced 3D. See `README.md` for the roadmap.

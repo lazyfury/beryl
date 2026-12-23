@@ -58,22 +58,18 @@ public static class ProceduralTextures
                 break;
 
             case ProceduralTextureKind.MarkerCrosshair:
-                Fill(pixels, opts.Width, opts.Height, (_, _) => Color.Transparent);
                 DrawCrosshair(pixels, opts);
                 break;
 
             case ProceduralTextureKind.MarkerArrow:
-                Fill(pixels, opts.Width, opts.Height, (_, _) => Color.Transparent);
                 DrawArrow(pixels, opts);
                 break;
 
             case ProceduralTextureKind.MarkerCircle:
-                Fill(pixels, opts.Width, opts.Height, (_, _) => Color.Transparent);
                 DrawCircle(pixels, opts);
                 break;
 
             case ProceduralTextureKind.MarkerBox:
-                Fill(pixels, opts.Width, opts.Height, (_, _) => Color.Transparent);
                 DrawBoxMarker(pixels, opts);
                 break;
 
@@ -245,31 +241,33 @@ public static class ProceduralTextures
         }
     }
 
+    private const int MarkerSupersample = 4;
+
+    private enum MarkerLayer
+    {
+        None,
+        Primary,
+        Accent,
+    }
+
     private static void DrawCrosshair(byte[] pixels, ProceduralTextureOptions options)
     {
-        var cx = options.Width / 2;
-        var cy = options.Height / 2;
-        var half = options.LineWidth / 2;
+        var cx = options.Width * 0.5f;
+        var cy = options.Height * 0.5f;
+        var armHalf = options.LineWidth * 0.5f;
+        var centerHalf = options.LineWidth;
 
-        for (var y = 0; y < options.Height; y++)
+        RenderMarker(pixels, options, (px, py) =>
         {
-            for (var x = 0; x < options.Width; x++)
+            if (MathF.Abs(px - cx) <= centerHalf && MathF.Abs(py - cy) <= centerHalf)
             {
-                var onHorizontal = Math.Abs(y - cy) < options.LineWidth;
-                var onVertical = Math.Abs(x - cx) < options.LineWidth;
-                var isCenter = Math.Abs(x - cx) <= Math.Max(half, options.LineWidth) &&
-                               Math.Abs(y - cy) <= Math.Max(half, options.LineWidth);
-
-                if (isCenter)
-                {
-                    WritePixel(pixels, options.Width, x, y, options.AccentColor);
-                }
-                else if (onHorizontal || onVertical)
-                {
-                    WritePixel(pixels, options.Width, x, y, options.PrimaryColor);
-                }
+                return MarkerLayer.Accent;
             }
-        }
+
+            return MathF.Abs(px - cx) <= armHalf || MathF.Abs(py - cy) <= armHalf
+                ? MarkerLayer.Primary
+                : MarkerLayer.None;
+        });
     }
 
     private static void DrawArrow(byte[] pixels, ProceduralTextureOptions options)
@@ -281,66 +279,129 @@ public static class ProceduralTextures
         var tipY = margin;
         var baseY = height - margin;
         var halfBase = MathF.Min(width * 0.35f, (width * 0.5f) - margin);
+        var span = MathF.Max(baseY - tipY, 1e-4f);
 
-        for (var y = 0; y < options.Height; y++)
+        RenderMarker(pixels, options, (px, py) =>
         {
-            for (var x = 0; x < options.Width; x++)
-            {
-                var px = x + 0.5f;
-                var py = y + 0.5f;
-                var t = (py - tipY) / MathF.Max(baseY - tipY, 1e-4f);
-
-                if (t is >= 0f and <= 1f && MathF.Abs(px - tipX) <= halfBase * t)
-                {
-                    WritePixel(pixels, options.Width, x, y, options.PrimaryColor);
-                }
-            }
-        }
+            var t = (py - tipY) / span;
+            return t is >= 0f and <= 1f && MathF.Abs(px - tipX) <= halfBase * t
+                ? MarkerLayer.Primary
+                : MarkerLayer.None;
+        });
     }
 
     private static void DrawCircle(byte[] pixels, ProceduralTextureOptions options)
     {
-        var cx = (options.Width - 1) * 0.5f;
-        var cy = (options.Height - 1) * 0.5f;
+        var cx = options.Width * 0.5f;
+        var cy = options.Height * 0.5f;
         var radius = MathF.Min(options.Width, options.Height) * 0.42f;
         var innerRadius = MathF.Max(radius - (options.LineWidth * 2f), 0f);
 
-        for (var y = 0; y < options.Height; y++)
+        RenderMarker(pixels, options, (px, py) =>
         {
-            for (var x = 0; x < options.Width; x++)
-            {
-                var dx = x - cx;
-                var dy = y - cy;
-                var distance = MathF.Sqrt((dx * dx) + (dy * dy));
+            var dx = px - cx;
+            var dy = py - cy;
+            var distance = MathF.Sqrt((dx * dx) + (dy * dy));
 
-                if (distance <= radius)
-                {
-                    WritePixel(pixels, options.Width, x, y, distance >= innerRadius ? options.AccentColor : options.PrimaryColor);
-                }
+            if (distance > radius)
+            {
+                return MarkerLayer.None;
             }
-        }
+
+            return distance >= innerRadius ? MarkerLayer.Accent : MarkerLayer.Primary;
+        });
     }
 
     private static void DrawBoxMarker(byte[] pixels, ProceduralTextureOptions options)
     {
-        var margin = Math.Max(options.LineWidth, (int)MathF.Round(MathF.Min(options.Width, options.Height) * 0.1f));
-        var x0 = Math.Min(margin, options.Width);
-        var y0 = Math.Min(margin, options.Height);
-        var x1 = Math.Max(options.Width - margin, 0);
-        var y1 = Math.Max(options.Height - margin, 0);
+        var margin = MathF.Max(options.LineWidth, MathF.Round(MathF.Min(options.Width, options.Height) * 0.1f));
+        var outerMinX = margin;
+        var outerMinY = margin;
+        var outerMaxX = options.Width - margin;
+        var outerMaxY = options.Height - margin;
+        var innerMinX = outerMinX + options.LineWidth;
+        var innerMinY = outerMinY + options.LineWidth;
+        var innerMaxX = outerMaxX - options.LineWidth;
+        var innerMaxY = outerMaxY - options.LineWidth;
+
+        RenderMarker(pixels, options, (px, py) =>
+        {
+            var insideOuter = px >= outerMinX && px < outerMaxX && py >= outerMinY && py < outerMaxY;
+            var insideInner = px >= innerMinX && px < innerMaxX && py >= innerMinY && py < innerMaxY;
+            return insideOuter && !insideInner ? MarkerLayer.Primary : MarkerLayer.None;
+        });
+    }
+
+    /// <summary>
+    /// Rasterizes a marker shape with a 4x4 subpixel coverage grid so diagonal/curved silhouettes
+    /// get smooth anti-aliased alpha instead of binary stair-steps.
+    /// </summary>
+    private static void RenderMarker(
+        byte[] pixels,
+        ProceduralTextureOptions options,
+        Func<float, float, MarkerLayer> classify)
+    {
+        const int samples = MarkerSupersample;
+        const float sampleStep = 1f / samples;
+        const float invSamples = 1f / (samples * samples);
 
         for (var y = 0; y < options.Height; y++)
         {
             for (var x = 0; x < options.Width; x++)
             {
-                var insideOuter = x >= x0 && x < x1 && y >= y0 && y < y1;
-                var insideInner = x >= x0 + options.LineWidth && x < x1 - options.LineWidth &&
-                                  y >= y0 + options.LineWidth && y < y1 - options.LineWidth;
+                var primary = 0;
+                var accent = 0;
 
-                if (insideOuter && !insideInner)
+                for (var sy = 0; sy < samples; sy++)
                 {
-                    WritePixel(pixels, options.Width, x, y, options.PrimaryColor);
+                    var py = y + ((sy + 0.5f) * sampleStep);
+                    for (var sx = 0; sx < samples; sx++)
+                    {
+                        var px = x + ((sx + 0.5f) * sampleStep);
+                        switch (classify(px, py))
+                        {
+                            case MarkerLayer.Primary:
+                                primary++;
+                                break;
+                            case MarkerLayer.Accent:
+                                accent++;
+                                break;
+                        }
+                    }
                 }
+
+                var active = primary + accent;
+                if (active == 0)
+                {
+                    WritePixel(pixels, options.Width, x, y, Color.Transparent);
+                    continue;
+                }
+
+                var coverage = active * invSamples;
+                Color source;
+                if (accent == 0)
+                {
+                    source = options.PrimaryColor;
+                }
+                else if (primary == 0)
+                {
+                    source = options.AccentColor;
+                }
+                else
+                {
+                    var invActive = 1f / active;
+                    var tp = primary * invActive;
+                    var ta = accent * invActive;
+                    var p = options.PrimaryColor;
+                    var a = options.AccentColor;
+                    source = new Color(
+                        (p.R * tp) + (a.R * ta),
+                        (p.G * tp) + (a.G * ta),
+                        (p.B * tp) + (a.B * ta),
+                        (p.A * tp) + (a.A * ta));
+                }
+
+                WritePixel(pixels, options.Width, x, y, new Color(source.R, source.G, source.B, source.A * coverage));
             }
         }
     }

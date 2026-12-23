@@ -32,7 +32,9 @@ using var texture = ProceduralTextures.CreateTexture(device, ProceduralTextureKi
 
 Options: `Width`/`Height` (1–4096), `CellSize`, `LineWidth`, `PrimaryColor`, `SecondaryColor`,
 `AccentColor`, `Seed`, `GradientAngleDegrees`, `DrawAxisLines`, `Filter`, `Wrap`. Same inputs always
-produce identical RGBA8 pixels.
+produce identical RGBA8 pixels. All `Marker*` textures are rasterized with a 4×4 subpixel coverage
+grid, producing smooth fractional-alpha edges instead of binary stair-steps; use 256×256 for markers
+shown at large screen sizes (the graybox demo does this).
 
 ## 3D Prototype Meshes (`Engine.Procedural.Meshes`)
 

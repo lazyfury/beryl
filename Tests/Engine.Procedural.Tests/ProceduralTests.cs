@@ -180,6 +180,34 @@ public class ProceduralTests
         Assert.Equal(options.PrimaryColor, Pixel(box, 4, 16));
     }
 
+    [Theory]
+    [InlineData(ProceduralTextureKind.MarkerArrow)]
+    [InlineData(ProceduralTextureKind.MarkerCircle)]
+    public void Markers_UseSupersampledAntiAliasedCoverage(ProceduralTextureKind kind)
+    {
+        var image = ProceduralTextures.CreateImage(kind, new ProceduralTextureOptions
+        {
+            Width = 128,
+            Height = 128,
+            LineWidth = 4,
+            PrimaryColor = Color.White,
+            AccentColor = Color.FromBytes(240, 80, 80),
+        });
+
+        var partialAlpha = 0;
+        for (var i = 3; i < image.RgbaPixels.Length; i += 4)
+        {
+            var alpha = image.RgbaPixels.Span[i];
+            if (alpha is > 0 and < 255)
+            {
+                partialAlpha++;
+            }
+        }
+
+        Assert.True(partialAlpha > 0, $"{kind} should contain fractional-alpha anti-aliased edge pixels.");
+        Assert.Contains(0, Enumerable.Range(0, image.RgbaPixels.Length / 4).Select(i => (int)image.RgbaPixels.Span[(i * 4) + 3]));
+    }
+
     [Fact]
     public void Texture_ValidationAndGpuCreation()
     {

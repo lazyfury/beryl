@@ -161,8 +161,10 @@ Manual (macOS first, Windows/Linux when available):
   - `PrototypePalette` colors/defaults; `Prototype2D.CreateQuad`/`CreateGeneratedQuad` helpers for
     2D prototype quads via `SpriteRenderer`/`TextureRegion`.
 - `Sandbox.Game`: `--demo=graybox` (2D prototype quads strip + 3D graybox modular level with generated
-  UvGrid ground/checker sphere textures + UI HUD); existing demos unchanged.
-- `docs/procedural-assets.md` catalog/usage; tests `Tests/Engine.Procedural.Tests` (19 tests).
+  UvGrid ground/checker sphere textures + UI HUD); existing demos unchanged. Marker textures are
+  generated at 256×256 with 4×4 supersampled anti-aliased alpha edges (fixes jagged circle/triangle
+  markers seen in the first graybox screenshot).
+- `docs/procedural-assets.md` catalog/usage; tests `Tests/Engine.Procedural.Tests` (21 tests).
 - No new packages or file export pipeline; runtime-only generation per approved plan.
 
 ## 6. Verification
@@ -170,8 +172,8 @@ Manual (macOS first, Windows/Linux when available):
 Automated (macOS, .NET SDK 10.0.405):
 
 - `dotnet build`: 0 warnings, 0 errors.
-- `dotnet test`: 267 passed, 0 failed (Core 11, Mathematics 4, Scene 24, Rendering 40, Assets 39,
-  Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18, Procedural 19).
+- `dotnet test`: 269 passed, 0 failed (Core 11, Mathematics 4, Scene 24, Rendering 40, Assets 39,
+  Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18, Procedural 21).
 - Sandbox smoke runs `--exit-after-frames=60` for all six demos (`showcase`, `physics`, `stress`,
   `ui`, `3d`, `graybox`): all exit 0; `graybox` logs 14 entities, 7 procedural textures, 9 procedural
   meshes and ordered teardown.
