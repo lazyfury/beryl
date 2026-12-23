@@ -1,11 +1,11 @@
-# MyGameEngine — Project Context Handoff
+# Beryl — Project Context Handoff
 
 This document is the authoritative project background for contributors and agents.
 It complements [`AGENTS.md`](../AGENTS.md), which describes *how* to work in the repository.
 
 ## 1. Project Overview
 
-MyGameEngine is a custom C# game engine built on Silk.NET.
+Beryl is a custom C# game engine built on Silk.NET.
 
 Primary goal:
 
@@ -67,8 +67,8 @@ Use a right-handed coordinate system.
 ## 5. Project Structure
 
 ```
-MyGameEngine/
-├── MyGameEngine.sln
+Beryl/
+├── Beryl.sln
 ├── Directory.Build.props
 ├── Directory.Packages.props
 ├── global.json

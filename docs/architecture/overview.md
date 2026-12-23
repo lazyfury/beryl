@@ -1,6 +1,6 @@
 # Architecture Overview
 
-MyGameEngine is a modular, layered, 2D-first desktop game engine targeting .NET 10 with an OpenGL 3.3 Core Profile backend provided by Silk.NET.
+Beryl is a modular, layered, 2D-first desktop game engine targeting .NET 10 with an OpenGL 3.3 Core Profile backend provided by Silk.NET.
 
 This document is a map. Detailed rules live in:
 

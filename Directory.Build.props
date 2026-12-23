@@ -1,7 +1,7 @@
 <Project>
 
   <!--
-    Repository-wide build settings for every project in MyGameEngine.
+    Repository-wide build settings for every project in Beryl.
     Individual .csproj files intentionally omit TargetFramework/Nullable/ImplicitUsings
     so that these values have a single source of truth.
   -->

@@ -148,7 +148,7 @@ Automated (macOS, .NET SDK 10.0.405):
 - Sandbox smoke run `--exit-after-frames=30`: exit code 0; texture loaded via `AssetManager`
   (`Assets/sandbox-sprite.png`, 64×64), ordered teardown logs, no errors.
 - Visual check (macOS screenshot of the running window): title
-  `MyGameEngine Sandbox — 2D Renderer + Input + Assets`; rotating textured sprite, orbiting child quad
+  `Beryl Sandbox — 2D Renderer + Input + Assets`; rotating textured sprite, orbiting child quad
   and four colored quads render unchanged from Phase 3.
 - Dependency audit: `Engine.Assets → Engine.Graphics` only; no OpenGL/Silk/Platform/Core/Rendering/
   Scene references; `Engine.Input` and `Engine.Scene` remain dependency-free; graph acyclic; no new

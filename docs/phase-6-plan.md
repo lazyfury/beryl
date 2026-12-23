@@ -169,7 +169,7 @@ Automated (macOS, .NET SDK 10.0.405):
   Input 12, Animation 33, Physics 24).
 - Sandbox smoke run `--exit-after-frames=60`: exit code 0; 11 entities (including physics floor/crate/
   ball), textures/spritesheet loaded, ordered teardown, no physics errors.
-- Visual check (macOS window screenshots): title `MyGameEngine Sandbox — 2D Renderer + Input + Assets +
+- Visual check (macOS window screenshots): title `Beryl Sandbox — 2D Renderer + Input + Assets +
   Animation + Physics`; floor bar, falling/resting crate and bouncing cyan ball visible alongside the
   existing animated sprite, textured sprite, orbiting quad and colored quads; crate rotation shown
   while tumbling.

@@ -148,7 +148,7 @@ The bootstrap instructions proposed `Engine.Runtime → Engine.Graphics.OpenGL` 
 - To audit the graph, inspect `.csproj` `<ProjectReference>` items (`rg "ProjectReference" --glob '*.csproj'`) or run:
 
 ```bash
-dotnet list MyGameEngine.sln reference
+dotnet list Beryl.sln reference
 ```
 
 - A CI/dependency check should assert the forbidden edges in section 1.2 are absent.

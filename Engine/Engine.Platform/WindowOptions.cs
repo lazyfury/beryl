@@ -6,8 +6,8 @@ namespace Engine.Platform;
 /// </summary>
 public sealed class WindowOptions
 {
-    /// <summary>Initial window title. Defaults to "MyGameEngine".</summary>
-    public string Title { get; init; } = "MyGameEngine";
+    /// <summary>Initial window title. Defaults to "Beryl".</summary>
+    public string Title { get; init; } = "Beryl";
 
     /// <summary>Initial client width in logical pixels. Must be positive. Defaults to 1280.</summary>
     public int Width { get; init; } = 1280;

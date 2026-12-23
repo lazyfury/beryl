@@ -2,7 +2,7 @@
 
 ## Project Identity
 
-You are working on MyGameEngine, a modular C# game engine built with Silk.NET and OpenGL 3.3 Core Profile.
+You are working on Beryl, a modular C# game engine built with Silk.NET and OpenGL 3.3 Core Profile.
 
 The engine is 2D-first but must preserve a clean extension path toward 3D.
 

@@ -17,12 +17,12 @@ using Sandbox.Game.Demos;
 var logger = new ConsoleLogger(LogLevel.Information);
 var exitAfterFrames = ParseExitAfterFrames(args, logger);
 var demoName = ParseDemoName(args, logger);
-logger.LogInformation($"MyGameEngine Sandbox — Demo '{demoName}' (engine capability demo)");
+logger.LogInformation($"Beryl Sandbox — Demo '{demoName}' (engine capability demo)");
 logger.LogInformation($"Available demos: {string.Join(", ", DemoFactory.AvailableNames)} (use --demo=<name>).");
 
 var windowOptions = new WindowOptions
 {
-    Title = $"MyGameEngine Sandbox — {demoName} demo",
+    Title = $"Beryl Sandbox — {demoName} demo",
     Width = 750,
     Height = 450,
     VSync = true,

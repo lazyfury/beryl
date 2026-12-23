@@ -6,7 +6,7 @@
 
 ## Context
 
-MyGameEngine is an educational, extensible, 2D-first desktop engine targeting Windows, Linux and macOS on .NET 10. The project wants to learn low-level graphics internals and keep a clean future path to 3D, without adopting an existing engine or a high-level graphics framework.
+Beryl is an educational, extensible, 2D-first desktop engine targeting Windows, Linux and macOS on .NET 10. The project wants to learn low-level graphics internals and keep a clean future path to 3D, without adopting an existing engine or a high-level graphics framework.
 
 ## Problem
 

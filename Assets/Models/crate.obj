@@ -1,4 +1,4 @@
-# MyGameEngine sample crate: unit cube (1.4 x 1.4 x 1.4) with UVs and outward normals.
+# Beryl sample crate: unit cube (1.4 x 1.4 x 1.4) with UVs and outward normals.
 # Generated for the Phase 13 model import demo.
 v -0.7 -0.7 0.7
 v 0.7 -0.7 0.7

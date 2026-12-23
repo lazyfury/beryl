@@ -1,4 +1,4 @@
-# MyGameEngine
+# Beryl
 
 A modular, desktop, 2D-first custom game engine written in C# on .NET 10, built on Silk.NET with an OpenGL 3.3 Core Profile backend.
 
@@ -28,8 +28,8 @@ A modular, desktop, 2D-first custom game engine written in C# on .NET 10, built 
 ## Repository layout
 
 ```
-MyGameEngine/
-├── MyGameEngine.sln
+Beryl/
+├── Beryl.sln
 ├── Directory.Build.props          # shared compiler settings (net10.0, nullable, ...)
 ├── Directory.Packages.props       # central pinned package versions
 ├── global.json                    # .NET SDK pin

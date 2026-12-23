@@ -82,7 +82,7 @@ To be implemented in Wave 2 (same namespace):
 | File | Type | Purpose |
 | --- | --- | --- |
 | `WindowSize.cs` | `readonly record struct WindowSize(int Width, int Height)` | Logical/framebuffer sizes in pixels |
-| `WindowOptions.cs` | `sealed class WindowOptions` | `Title` ("MyGameEngine"), `Width` (1280), `Height` (720), `VSync` (true) |
+| `WindowOptions.cs` | `sealed class WindowOptions` | `Title` ("Beryl"), `Width` (1280), `Height` (720), `VSync` (true) |
 | `IGraphicsContext.cs` | `interface IGraphicsContext` | `IsCurrent`, `FramebufferWidth/Height`, `MakeCurrent()`, `SwapBuffers()`, `SetSwapInterval(int)`, `nint GetProcAddress(string)` |
 | `IPlatformWindow.cs` | `interface IPlatformWindow : IDisposable` | `IsInitialized`, `IsCloseRequested`, `Size`, `FramebufferSize`, `GraphicsContext?`, `Initialize()`, `DoEvents()`, `RequestClose()`, `Dispose()` |
 

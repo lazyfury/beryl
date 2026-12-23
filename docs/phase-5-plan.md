@@ -144,7 +144,7 @@ Automated (macOS, .NET SDK 10.0.405):
   Input 12, Animation 33).
 - Sandbox smoke run `--exit-after-frames=30`: exit code 0; logs show both textures loaded
   (64×64 sprite, 256×64 spritesheet), 8 entities, ordered teardown.
-- Visual check (macOS window screenshots): window title `MyGameEngine Sandbox — 2D Renderer + Input +
+- Visual check (macOS window screenshots): window title `Beryl Sandbox — 2D Renderer + Input +
   Assets + Animation`; animated spritesheet entity shows changing frames (yellow up arrow → blue down
   arrow across captures) alongside rotated textured sprite, orbiting quad and colored quads; first
   spritesheet generation bug (frames 1–3 transparent) was caught by the screenshot and fixed.
