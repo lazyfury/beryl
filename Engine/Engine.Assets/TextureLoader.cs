@@ -12,17 +12,20 @@ public sealed class TextureLoader : IAssetLoader<TextureAsset>
     private readonly IGraphicsDevice _device;
     private readonly TextureFilter _filter;
     private readonly TextureWrap _wrap;
+    private readonly AssetLoadLimits _limits;
 
     /// <summary>Creates a texture loader bound to an initialized graphics device.</summary>
     /// <param name="device">Initialized graphics device (context current on the calling thread).</param>
     /// <param name="filter">Sampling filter applied to created textures. Defaults to Linear.</param>
     /// <param name="wrap">Texture coordinate wrapping applied to created textures. Defaults to ClampToEdge.</param>
+    /// <param name="limits">Optional image decoding limits; defaults to <see cref="AssetLoadLimits.Default"/>.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="device"/> is null.</exception>
     /// <exception cref="InvalidOperationException">Thrown when the graphics device is not initialized.</exception>
     public TextureLoader(
         IGraphicsDevice device,
         TextureFilter filter = TextureFilter.Linear,
-        TextureWrap wrap = TextureWrap.ClampToEdge)
+        TextureWrap wrap = TextureWrap.ClampToEdge,
+        AssetLoadLimits? limits = null)
     {
         ArgumentNullException.ThrowIfNull(device);
 
@@ -35,6 +38,7 @@ public sealed class TextureLoader : IAssetLoader<TextureAsset>
         _device = device;
         _filter = filter;
         _wrap = wrap;
+        _limits = limits ?? AssetLoadLimits.Default;
     }
 
     /// <summary>Decodes an image file and uploads it as an RGBA8 texture.</summary>
@@ -47,7 +51,7 @@ public sealed class TextureLoader : IAssetLoader<TextureAsset>
     {
         ArgumentException.ThrowIfNullOrEmpty(fullPath);
 
-        var image = ImageLoader.Load(fullPath);
+        var image = ImageLoader.Load(fullPath, _limits);
         ITexture? texture = null;
 
         try

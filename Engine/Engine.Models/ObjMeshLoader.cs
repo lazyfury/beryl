@@ -17,13 +17,16 @@ namespace Engine.Models;
 public sealed class ObjMeshLoader : IAssetLoader<MeshAsset>
 {
     private const int MaxVertices = ushort.MaxValue;
+    private const float MaxCoordinateMagnitude = 1e9f;
     private readonly IGraphicsDevice _device;
+    private readonly AssetLoadLimits _limits;
 
     /// <summary>Creates an OBJ mesh loader bound to an initialized graphics device.</summary>
     /// <param name="device">Initialized graphics device (context current on the calling thread).</param>
+    /// <param name="limits">Optional resource limits; defaults to <see cref="AssetLoadLimits.Default"/>.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="device"/> is null.</exception>
     /// <exception cref="InvalidOperationException">Thrown when the graphics device is not initialized.</exception>
-    public ObjMeshLoader(IGraphicsDevice device)
+    public ObjMeshLoader(IGraphicsDevice device, AssetLoadLimits? limits = null)
     {
         ArgumentNullException.ThrowIfNull(device);
 
@@ -34,6 +37,7 @@ public sealed class ObjMeshLoader : IAssetLoader<MeshAsset>
         }
 
         _device = device;
+        _limits = limits ?? AssetLoadLimits.Default;
     }
 
     /// <summary>Loads an OBJ file from disk.</summary>
@@ -48,6 +52,13 @@ public sealed class ObjMeshLoader : IAssetLoader<MeshAsset>
         string content;
         try
         {
+            var info = new FileInfo(fullPath);
+            if (info.Exists && info.Length > _limits.MaxFileBytes)
+            {
+                throw new AssetLoadException(
+                    $"OBJ file '{fullPath}' is {info.Length} bytes, exceeding the limit of {_limits.MaxFileBytes} bytes.");
+            }
+
             content = File.ReadAllText(fullPath);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
@@ -55,7 +66,7 @@ public sealed class ObjMeshLoader : IAssetLoader<MeshAsset>
             throw new AssetLoadException($"Failed to read OBJ file '{fullPath}': {exception.Message}", exception);
         }
 
-        return Parse(_device, content, fullPath);
+        return Parse(_device, content, fullPath, _limits);
     }
 
     /// <summary>
@@ -64,19 +75,31 @@ public sealed class ObjMeshLoader : IAssetLoader<MeshAsset>
     /// <param name="device">Initialized graphics device (context current).</param>
     /// <param name="content">OBJ text content.</param>
     /// <param name="sourceName">Optional source label used in diagnostics.</param>
+    /// <param name="limits">Optional resource limits; defaults to <see cref="AssetLoadLimits.Default"/>.</param>
     /// <returns>A mesh asset owning the created GPU mesh; the caller must dispose it.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="device"/> or <paramref name="content"/> is null.</exception>
     /// <exception cref="InvalidOperationException">Thrown when the device is not initialized.</exception>
-    /// <exception cref="AssetLoadException">Thrown when the OBJ data is malformed or exceeds mesh limits.</exception>
-    public static MeshAsset Parse(IGraphicsDevice device, string content, string sourceName = "<memory>")
+    /// <exception cref="AssetLoadException">Thrown when the OBJ data is malformed or exceeds limits.</exception>
+    public static MeshAsset Parse(
+        IGraphicsDevice device,
+        string content,
+        string sourceName = "<memory>",
+        AssetLoadLimits? limits = null)
     {
         ArgumentNullException.ThrowIfNull(device);
         ArgumentNullException.ThrowIfNull(content);
+        var effectiveLimits = limits ?? AssetLoadLimits.Default;
 
         if (!device.IsInitialized)
         {
             throw new InvalidOperationException(
                 "The graphics device must be initialized before loading a mesh.");
+        }
+
+        if ((long)content.Length > effectiveLimits.MaxFileBytes)
+        {
+            throw new AssetLoadException(
+                $"{sourceName}: OBJ content length {content.Length} exceeds the limit of {effectiveLimits.MaxFileBytes} characters.");
         }
 
         var positions = new List<Vector3>();
@@ -87,11 +110,37 @@ public sealed class ObjMeshLoader : IAssetLoader<MeshAsset>
         var boundsMin = new Vector3(float.PositiveInfinity);
         var boundsMax = new Vector3(float.NegativeInfinity);
 
-        var lines = content.Split('\n');
-        for (var lineIndex = 0; lineIndex < lines.Length; lineIndex++)
+        var lineStart = 0;
+        var lineNumber = 0;
+
+        while (lineStart < content.Length)
         {
-            var lineNumber = lineIndex + 1;
-            var line = lines[lineIndex].TrimEnd('\r');
+            lineNumber++;
+
+            if (lineNumber > effectiveLimits.MaxObjLines)
+            {
+                throw Error(sourceName, lineNumber, $"OBJ exceeds the limit of {effectiveLimits.MaxObjLines} lines.");
+            }
+
+            var newlineIndex = content.IndexOf('\n', lineStart);
+            var lineEnd = newlineIndex >= 0 ? newlineIndex : content.Length;
+            var rawLineLength = lineEnd - lineStart;
+
+            if (rawLineLength > effectiveLimits.MaxObjLineLength + 1)
+            {
+                throw Error(
+                    sourceName,
+                    lineNumber,
+                    $"OBJ line length {rawLineLength} exceeds the limit of {effectiveLimits.MaxObjLineLength} characters.");
+            }
+
+            ReadOnlySpan<char> line = content.AsSpan(lineStart, rawLineLength);
+            if (!line.IsEmpty && line[^1] == '\r')
+            {
+                line = line[..^1];
+            }
+
+            lineStart = newlineIndex >= 0 ? newlineIndex + 1 : content.Length;
 
             var commentIndex = line.IndexOf('#');
             if (commentIndex >= 0)
@@ -100,12 +149,12 @@ public sealed class ObjMeshLoader : IAssetLoader<MeshAsset>
             }
 
             line = line.Trim();
-            if (line.Length == 0)
+            if (line.IsEmpty)
             {
                 continue;
             }
 
-            var tokens = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            var tokens = line.ToString().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
             if (tokens.Length == 0)
             {
                 continue;
@@ -115,6 +164,14 @@ public sealed class ObjMeshLoader : IAssetLoader<MeshAsset>
             {
                 case "v":
                     RequireTokenCount(tokens, 4, "vertex", sourceName, lineNumber);
+                    if (positions.Count >= effectiveLimits.MaxObjPositions)
+                    {
+                        throw Error(
+                            sourceName,
+                            lineNumber,
+                            $"OBJ exceeds the limit of {effectiveLimits.MaxObjPositions} vertex records.");
+                    }
+
                     positions.Add(ParseVector3(tokens, 1, "vertex", sourceName, lineNumber));
                     break;
 
@@ -122,6 +179,14 @@ public sealed class ObjMeshLoader : IAssetLoader<MeshAsset>
                     if (tokens.Length < 2)
                     {
                         throw Error(sourceName, lineNumber, "Texture coordinate requires at least a u value.");
+                    }
+
+                    if (texCoords.Count >= effectiveLimits.MaxObjTexCoords)
+                    {
+                        throw Error(
+                            sourceName,
+                            lineNumber,
+                            $"OBJ exceeds the limit of {effectiveLimits.MaxObjTexCoords} texture-coordinate records.");
                     }
 
                     var u = ParseFloat(tokens[1], "texture coordinate u", sourceName, lineNumber);
@@ -133,6 +198,14 @@ public sealed class ObjMeshLoader : IAssetLoader<MeshAsset>
 
                 case "vn":
                     RequireTokenCount(tokens, 4, "normal", sourceName, lineNumber);
+                    if (normals.Count >= effectiveLimits.MaxObjNormals)
+                    {
+                        throw Error(
+                            sourceName,
+                            lineNumber,
+                            $"OBJ exceeds the limit of {effectiveLimits.MaxObjNormals} normal records.");
+                    }
+
                     var normal = ParseVector3(tokens, 1, "normal", sourceName, lineNumber);
                     if (normal.LengthSquared() < 1e-12f)
                     {
@@ -150,6 +223,14 @@ public sealed class ObjMeshLoader : IAssetLoader<MeshAsset>
                         }
 
                         var cornerCount = tokens.Length - 1;
+                        if (cornerCount > effectiveLimits.MaxObjFaceCorners)
+                        {
+                            throw Error(
+                                sourceName,
+                                lineNumber,
+                                $"OBJ face has {cornerCount} corners, exceeding the limit of {effectiveLimits.MaxObjFaceCorners}.");
+                        }
+
                         var corners = new FaceCorner[cornerCount];
                         for (var cornerIndex = 0; cornerIndex < cornerCount; cornerIndex++)
                         {
@@ -308,6 +389,17 @@ public sealed class ObjMeshLoader : IAssetLoader<MeshAsset>
         var x = ParseFloat(tokens[offset], $"{kind} x", sourceName, lineNumber);
         var y = ParseFloat(tokens[offset + 1], $"{kind} y", sourceName, lineNumber);
         var z = ParseFloat(tokens[offset + 2], $"{kind} z", sourceName, lineNumber);
+
+        if (MathF.Abs(x) > MaxCoordinateMagnitude ||
+            MathF.Abs(y) > MaxCoordinateMagnitude ||
+            MathF.Abs(z) > MaxCoordinateMagnitude)
+        {
+            throw Error(
+                sourceName,
+                lineNumber,
+                $"{kind} components must not exceed magnitude {MaxCoordinateMagnitude:G}.");
+        }
+
         return new Vector3(x, y, z);
     }
 

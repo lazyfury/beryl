@@ -47,6 +47,16 @@ internal sealed class OpenGLTexture : ITexture
                 nameof(description));
         }
 
+        var maxTextureSize = gl.GetInteger(GLEnum.MaxTextureSize);
+        if (maxTextureSize > 0 &&
+            (description.Width > maxTextureSize || description.Height > maxTextureSize))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(description),
+                $"Texture size {description.Width}x{description.Height} exceeds the OpenGL maximum {maxTextureSize}.");
+        }
+
+        var previousTexture = (uint)gl.GetInteger(GLEnum.TextureBinding2D);
         var handle = gl.GenTexture();
         if (handle == 0)
         {
@@ -87,14 +97,16 @@ internal sealed class OpenGLTexture : ITexture
             gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)wrap);
             gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, (int)wrap);
 
-            gl.BindTexture(TextureTarget.Texture2D, 0);
             return texture;
         }
         catch (Exception exception)
         {
-            gl.BindTexture(TextureTarget.Texture2D, 0);
             gl.DeleteTexture(handle);
             throw new GraphicsException("Failed to upload the OpenGL texture.", exception);
+        }
+        finally
+        {
+            gl.BindTexture(TextureTarget.Texture2D, previousTexture);
         }
     }
 
@@ -116,7 +128,7 @@ internal sealed class OpenGLTexture : ITexture
         ObjectDisposedException.ThrowIf(_handle == 0, this);
 
         if (x < 0 || y < 0 || width <= 0 || height <= 0 ||
-            x + width > Width || y + height > Height)
+            (long)x + width > Width || (long)y + height > Height)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(x),
@@ -132,6 +144,7 @@ internal sealed class OpenGLTexture : ITexture
                 nameof(pixels));
         }
 
+        var previousTexture = (uint)_gl.GetInteger(GLEnum.TextureBinding2D);
         _gl.BindTexture(TextureTarget.Texture2D, _handle);
 
         try
@@ -151,7 +164,7 @@ internal sealed class OpenGLTexture : ITexture
         }
         finally
         {
-            _gl.BindTexture(TextureTarget.Texture2D, 0);
+            _gl.BindTexture(TextureTarget.Texture2D, previousTexture);
         }
     }
 

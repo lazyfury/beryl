@@ -24,6 +24,11 @@ public class SpriteAtlasTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new SpriteAtlasBuilder(maxWidth: 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => new SpriteAtlasBuilder(maxHeight: 4097));
         Assert.Throws<ArgumentOutOfRangeException>(() => new SpriteAtlasBuilder(padding: -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SpriteAtlasBuilder(padding: 4097));
+
+        var hugePaddingBuilder = new SpriteAtlasBuilder(4096, 4096, padding: 4096);
+        hugePaddingBuilder.Add("a", Solid(1, 1, 1, 2, 3));
+        Assert.Throws<InvalidOperationException>(() => hugePaddingBuilder.Build(new FakeGraphicsDevice()));
 
         var builder = new SpriteAtlasBuilder(16, 16, padding: 1);
         Assert.Equal(16, builder.MaxWidth);

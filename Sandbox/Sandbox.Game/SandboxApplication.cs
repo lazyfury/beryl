@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.ExceptionServices;
 using Engine.Assets;
 using Engine.Audio;
 using Engine.Core;
@@ -164,8 +165,37 @@ internal sealed class SandboxApplication : IApplication, IDisposable
         _disposed = true;
         _logger.LogInformation("Disposing sandbox rendering resources.");
 
-        _demo.Dispose();
-        _renderer.Dispose();
+        List<Exception>? exceptions = null;
+
+        try
+        {
+            _demo.Dispose();
+        }
+        catch (Exception exception)
+        {
+            exceptions ??= [];
+            exceptions.Add(exception);
+        }
+
+        try
+        {
+            _renderer.Dispose();
+        }
+        catch (Exception exception)
+        {
+            exceptions ??= [];
+            exceptions.Add(exception);
+        }
+
+        if (exceptions is { Count: 1 })
+        {
+            ExceptionDispatchInfo.Capture(exceptions[0]).Throw();
+        }
+
+        if (exceptions is { Count: > 1 })
+        {
+            throw new AggregateException("One or more sandbox resources failed to dispose.", exceptions);
+        }
     }
 
     private void UpdateFreeCamera(GameTime time)

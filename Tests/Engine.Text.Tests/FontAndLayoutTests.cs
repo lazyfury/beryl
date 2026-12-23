@@ -40,6 +40,16 @@ public class FontAndLayoutTests
     }
 
     [Fact]
+    public void Loader_ExceedingFileSizeLimit_ThrowsAssetLoadException()
+    {
+        var bytes = File.ReadAllBytes(FontPath);
+        var tinyLimit = new AssetLoadLimits(maxFileBytes: 16);
+
+        Assert.Throws<AssetLoadException>(() => TrueTypeFontLoader.LoadFromMemory(bytes, tinyLimit));
+        Assert.Throws<AssetLoadException>(() => new TrueTypeFontLoader(tinyLimit).Load(FontPath));
+    }
+
+    [Fact]
     public void AssetManager_DisposesFontWhenLastHandleReleased()
     {
         var root = Path.Combine(AppContext.BaseDirectory, "Assets");

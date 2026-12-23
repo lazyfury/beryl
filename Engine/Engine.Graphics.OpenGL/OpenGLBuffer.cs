@@ -40,20 +40,23 @@ internal sealed class OpenGLBuffer : IBuffer
             : BufferUsageARB.StaticDraw;
 
         var buffer = new OpenGLBuffer(gl, handle, description.SizeInBytes);
+        var previousBinding = (uint)gl.GetInteger(GLEnum.ArrayBufferBinding);
 
         try
         {
             gl.BindBuffer(BufferTargetARB.ArrayBuffer, handle);
             var initialData = new byte[description.SizeInBytes];
             gl.BufferData<byte>(BufferTargetARB.ArrayBuffer, initialData.AsSpan(), usage);
-            gl.BindBuffer(BufferTargetARB.ArrayBuffer, 0);
             return buffer;
         }
         catch (Exception exception)
         {
-            gl.BindBuffer(BufferTargetARB.ArrayBuffer, 0);
             gl.DeleteBuffer(handle);
             throw new GraphicsException("Failed to allocate the OpenGL buffer.", exception);
+        }
+        finally
+        {
+            gl.BindBuffer(BufferTargetARB.ArrayBuffer, previousBinding);
         }
     }
 
@@ -73,10 +76,18 @@ internal sealed class OpenGLBuffer : IBuffer
             return;
         }
 
-        // GL_ARRAY_BUFFER binding is not part of vertex array state, so updating through it is safe.
+        // GL_ARRAY_BUFFER binding is not part of vertex array state; restore the prior binding.
+        var previousBinding = (uint)_gl.GetInteger(GLEnum.ArrayBufferBinding);
         _gl.BindBuffer(BufferTargetARB.ArrayBuffer, _handle);
-        _gl.BufferSubData<byte>(BufferTargetARB.ArrayBuffer, 0, data);
-        _gl.BindBuffer(BufferTargetARB.ArrayBuffer, 0);
+
+        try
+        {
+            _gl.BufferSubData<byte>(BufferTargetARB.ArrayBuffer, 0, data);
+        }
+        finally
+        {
+            _gl.BindBuffer(BufferTargetARB.ArrayBuffer, previousBinding);
+        }
     }
 
     public void Dispose()

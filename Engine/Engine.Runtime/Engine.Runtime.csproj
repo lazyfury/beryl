@@ -10,7 +10,6 @@
     <ProjectReference Include="..\Engine.Graphics\Engine.Graphics.csproj" />
     <ProjectReference Include="..\Engine.Input\Engine.Input.csproj" />
     <ProjectReference Include="..\Engine.Platform\Engine.Platform.csproj" />
-    <ProjectReference Include="..\Engine.Rendering\Engine.Rendering.csproj" />
   </ItemGroup>
 
 </Project>

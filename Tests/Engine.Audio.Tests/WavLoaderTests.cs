@@ -54,6 +54,24 @@ public class WavLoaderTests
     }
 
     [Fact]
+    public void LoadFromMemory_ExceedingLimits_ThrowsAssetLoadException()
+    {
+        var wav = BuildWav([1, 2, 3, 4], 44100, channels: 1);
+
+        Assert.Throws<AssetLoadException>(() =>
+            WavLoader.LoadFromMemory(wav, new AssetLoadLimits(maxFileBytes: 10)));
+        Assert.Throws<AssetLoadException>(() =>
+            WavLoader.LoadFromMemory(wav, new AssetLoadLimits(maxAudioSamples: 2)));
+        Assert.Throws<AssetLoadException>(() =>
+            WavLoader.LoadFromMemory(wav, new AssetLoadLimits(maxAudioSampleRate: 22050)));
+
+        var clip = WavLoader.LoadFromMemory(wav, new AssetLoadLimits(
+            maxAudioSamples: 4,
+            maxAudioSampleRate: 44100));
+        Assert.Equal(4, clip.SampleFrameCount);
+    }
+
+    [Fact]
     public void Load_DecodesFile_AndMissingFileThrowsAssetLoadException()
     {
         var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.wav");

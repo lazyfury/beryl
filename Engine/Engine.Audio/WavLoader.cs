@@ -7,7 +7,7 @@ namespace Engine.Audio;
 /// Loads uncompressed PCM WAV files (16-bit, mono or stereo) into <see cref="AudioClip"/> instances.
 /// Unknown RIFF chunks are skipped; unsupported or truncated files throw <see cref="AssetLoadException"/>.
 /// </summary>
-public sealed class WavLoader : IAssetLoader<AudioClip>
+public sealed class WavLoader(AssetLoadLimits? limits = null) : IAssetLoader<AudioClip>
 {
     private const int WavHeaderSize = 12;
     private const int ChunkHeaderSize = 8;
@@ -15,11 +15,13 @@ public sealed class WavLoader : IAssetLoader<AudioClip>
     private const ushort PcmFormat = 1;
     private const ushort SupportedBitsPerSample = 16;
 
+    private readonly AssetLoadLimits _limits = limits ?? AssetLoadLimits.Default;
+
     /// <summary>Loads and decodes a WAV file from disk.</summary>
     /// <param name="fullPath">Resolved absolute path to the WAV file.</param>
     /// <returns>The decoded audio clip.</returns>
     /// <exception cref="ArgumentException">Thrown when <paramref name="fullPath"/> is null or empty.</exception>
-    /// <exception cref="AssetLoadException">Thrown when the file cannot be read or decoded.</exception>
+    /// <exception cref="AssetLoadException">Thrown when the file is too large, cannot be read, exceeds limits, or cannot be decoded.</exception>
     public AudioClip Load(string fullPath)
     {
         ArgumentException.ThrowIfNullOrEmpty(fullPath);
@@ -28,6 +30,13 @@ public sealed class WavLoader : IAssetLoader<AudioClip>
 
         try
         {
+            var info = new FileInfo(fullPath);
+            if (info.Exists && info.Length > _limits.MaxFileBytes)
+            {
+                throw new AssetLoadException(
+                    $"Audio file '{fullPath}' is {info.Length} bytes, exceeding the limit of {_limits.MaxFileBytes} bytes.");
+            }
+
             bytes = File.ReadAllBytes(fullPath);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
@@ -37,7 +46,7 @@ public sealed class WavLoader : IAssetLoader<AudioClip>
 
         try
         {
-            return Decode(bytes);
+            return Decode(bytes, _limits);
         }
         catch (AssetLoadException exception)
         {
@@ -47,17 +56,24 @@ public sealed class WavLoader : IAssetLoader<AudioClip>
 
     /// <summary>Decodes a WAV file from an in-memory byte buffer.</summary>
     /// <param name="data">Encoded WAV bytes.</param>
+    /// <param name="limits">Optional resource limits; defaults to <see cref="AssetLoadLimits.Default"/>.</param>
     /// <returns>The decoded audio clip.</returns>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="data"/> is null.</exception>
-    /// <exception cref="AssetLoadException">Thrown when the data is not a supported PCM16 WAV file.</exception>
-    public static AudioClip LoadFromMemory(byte[] data)
+    /// <exception cref="AssetLoadException">Thrown when the data is too large, exceeds limits, or is not a supported PCM16 WAV file.</exception>
+    public static AudioClip LoadFromMemory(byte[] data, AssetLoadLimits? limits = null)
     {
         ArgumentNullException.ThrowIfNull(data);
-        return Decode(data);
+        return Decode(data, limits ?? AssetLoadLimits.Default);
     }
 
-    private static AudioClip Decode(ReadOnlySpan<byte> data)
+    private static AudioClip Decode(ReadOnlySpan<byte> data, AssetLoadLimits limits)
     {
+        if (data.Length > limits.MaxFileBytes)
+        {
+            throw new AssetLoadException(
+                $"WAV data is {data.Length} bytes, exceeding the limit of {limits.MaxFileBytes} bytes.");
+        }
+
         if (data.Length < WavHeaderSize ||
             !data[..4].SequenceEqual("RIFF"u8) ||
             !data.Slice(8, 4).SequenceEqual("WAVE"u8))
@@ -138,6 +154,12 @@ public sealed class WavLoader : IAssetLoader<AudioClip>
             throw new AssetLoadException("WAV sample rate is missing or invalid.");
         }
 
+        if (sampleRate.Value > limits.MaxAudioSampleRate)
+        {
+            throw new AssetLoadException(
+                $"WAV sample rate {sampleRate.Value} exceeds the limit of {limits.MaxAudioSampleRate} Hz.");
+        }
+
         if (bitsPerSample != SupportedBitsPerSample)
         {
             throw new AssetLoadException($"Unsupported WAV bits per sample {bitsPerSample}; only 16-bit PCM is supported.");
@@ -162,7 +184,14 @@ public sealed class WavLoader : IAssetLoader<AudioClip>
                 $"WAV 'data' chunk size {dataSize} is not a multiple of the frame size {bytesPerFrame}.");
         }
 
-        var samples = new short[dataSize / sizeof(short)];
+        var sampleCount = dataSize / sizeof(short);
+        if (sampleCount > limits.MaxAudioSamples)
+        {
+            throw new AssetLoadException(
+                $"WAV contains {sampleCount} samples, exceeding the limit of {limits.MaxAudioSamples}.");
+        }
+
+        var samples = new short[sampleCount];
         var payload = data.Slice(dataOffset, dataSize);
 
         for (var index = 0; index < samples.Length; index++)

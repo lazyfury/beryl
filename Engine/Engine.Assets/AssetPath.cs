@@ -36,6 +36,16 @@ public readonly struct AssetPath : IEquatable<AssetPath>
             throw new ArgumentException("Asset path must not be whitespace.", nameof(path));
         }
 
+        foreach (var character in path)
+        {
+            if (character < 0x20 || character == ':' || character == '\0')
+            {
+                throw new ArgumentException(
+                    $"Asset path '{path}' contains an invalid control or reserved character.",
+                    nameof(path));
+            }
+        }
+
         var normalized = path.Replace('\\', '/');
 
         if (normalized.StartsWith('/') || Path.IsPathRooted(path) || (normalized.Length >= 2 && normalized[1] == ':'))
@@ -52,9 +62,49 @@ public readonly struct AssetPath : IEquatable<AssetPath>
                     $"Asset path '{path}' must not contain empty, '.' or '..' segments.",
                     nameof(path));
             }
+
+            if (IsReservedDeviceName(segment))
+            {
+                throw new ArgumentException(
+                    $"Asset path '{path}' contains a reserved device name segment '{segment}'.",
+                    nameof(path));
+            }
         }
 
         return new AssetPath(string.Join('/', segments));
+    }
+
+    private static bool IsReservedDeviceName(string segment)
+    {
+        var name = segment;
+        var dotIndex = name.IndexOf('.');
+        if (dotIndex >= 0)
+        {
+            name = name[..dotIndex];
+        }
+
+        if (name.EndsWith(' ') || name.EndsWith('.'))
+        {
+            name = name.TrimEnd(' ', '.');
+        }
+
+        if (name.Equals("CON", StringComparison.OrdinalIgnoreCase) ||
+            name.Equals("PRN", StringComparison.OrdinalIgnoreCase) ||
+            name.Equals("AUX", StringComparison.OrdinalIgnoreCase) ||
+            name.Equals("NUL", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (name.Length == 4 &&
+            (name.StartsWith("COM", StringComparison.OrdinalIgnoreCase) ||
+             name.StartsWith("LPT", StringComparison.OrdinalIgnoreCase)) &&
+            name[3] is >= '1' and <= '9')
+        {
+            return true;
+        }
+
+        return false;
     }
 
     /// <inheritdoc />

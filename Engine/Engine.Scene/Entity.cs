@@ -75,7 +75,17 @@ public sealed class Entity
         }
 
         _components.Add(component);
-        component.Attach(this);
+
+        try
+        {
+            component.Attach(this);
+        }
+        catch
+        {
+            _components.Remove(component);
+            throw;
+        }
+
         return component;
     }
 

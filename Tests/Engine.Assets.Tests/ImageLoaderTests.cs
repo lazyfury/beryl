@@ -55,4 +55,41 @@ public class ImageLoaderTests
         Assert.Throws<ArgumentException>(() => new ImageData(2, 2, new byte[3]));
         Assert.Throws<ArgumentException>(() => new ImageData(1, 1, new byte[3]));
     }
+
+    [Fact]
+    public void LoadFromMemory_ExceedingLimits_ThrowsAssetLoadException()
+    {
+        var bytes = Convert.FromBase64String(TinyPngBase64);
+
+        Assert.Throws<AssetLoadException>(() =>
+            ImageLoader.LoadFromMemory(bytes, new AssetLoadLimits(maxFileBytes: 8)));
+        Assert.Throws<AssetLoadException>(() =>
+            ImageLoader.LoadFromMemory(bytes, new AssetLoadLimits(maxImageDimension: 1)));
+        Assert.Throws<AssetLoadException>(() =>
+            ImageLoader.LoadFromMemory(bytes, new AssetLoadLimits(maxImagePixels: 3)));
+
+        var image = ImageLoader.LoadFromMemory(bytes, new AssetLoadLimits(
+            maxFileBytes: 1024,
+            maxImageDimension: 2,
+            maxImagePixels: 4));
+        Assert.Equal(2, image.Width);
+        Assert.Equal(2, image.Height);
+    }
+
+    [Fact]
+    public void Load_ExceedingFileSizeLimit_ThrowsAssetLoadException()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.png");
+        File.WriteAllBytes(path, Convert.FromBase64String(TinyPngBase64));
+
+        try
+        {
+            Assert.Throws<AssetLoadException>(() =>
+                ImageLoader.Load(path, new AssetLoadLimits(maxFileBytes: 8)));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 }

@@ -457,8 +457,16 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   drawnElements=24, nineSliceQuads=15, textBuilds=0, textHits=16`; all 8 demo smokes exit 0; macOS
   visual screenshot verified; Phase 15 docs/README/AGENTS/ADR/overview/demos updated. Phase 15 all
   steps complete, awaiting owner acceptance.
-- Current test totals on macOS dev machine: 324 passed (Core 11, Mathematics 4, Scene 24, Rendering 54,
-  Assets 45, Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 35, Procedural 21, Models 18),
+- Hardening pass (ADR-021): **implemented** — shared `AssetLoadLimits` in `Engine.Assets` applied to
+  image/texture, OBJ, WAV, font loaders and glyph atlas page cap (16); `AssetPath` rejects control/
+  colon/reserved device names; `AssetManager` canonicalizes and rejects symlink targets escaping the
+  content root; `OpenGLTexture` long region validation, `GL_MAX_TEXTURE_SIZE` check and GL binding
+  save/restore in texture/buffer/VAO creation+updates; scissor bounds validation; component attach/
+  detach rollback and `Renderer2D/3D` pass-state `finally` resets; `SandboxApplication.Dispose`
+  aggregates disposal errors; removed unused `Engine.Runtime → Engine.Rendering` reference.
+  16 new tests (total 340); build 0 warnings; format checks pass; all 8 demo smokes exit 0.
+- Current test totals on macOS dev machine: 340 passed (Core 11, Mathematics 4, Scene 26, Rendering 55,
+  Assets 55, Input 12, Animation 33, Physics 28, Audio 21, Text 20, UI 35, Procedural 21, Models 19),
   build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`,
   `atlas`; `--exit-after-frames=60`) exit code 0; visual UI/3D/graybox/model/atlas checks verified via
   macOS screenshots.

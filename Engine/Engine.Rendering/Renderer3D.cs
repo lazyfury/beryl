@@ -145,20 +145,40 @@ public sealed class Renderer3D : IDisposable
             return;
         }
 
-        _skipFrame = false;
+        try
+        {
+            _skipFrame = false;
 
-        var viewProjection = camera.GetViewProjectionMatrix((float)width / height);
-        _device.EnableDepthTest(true);
-        _device.EnableCulling(true);
-        _device.SetCullFace(CullFaceMode.Back);
-        _currentCullMode = CullMode.Back;
+            var viewProjection = camera.GetViewProjectionMatrix((float)width / height);
+            _device.EnableDepthTest(true);
+            _device.EnableCulling(true);
+            _device.SetCullFace(CullFaceMode.Back);
+            _currentCullMode = CullMode.Back;
 
-        _shader.Bind();
-        _shader.SetUniform("uViewProjection", viewProjection);
-        _shader.SetUniform("uTexture", 0);
-        _shader.SetUniform("uLightDirection", _directionalLightDirection);
-        _shader.SetUniform("uLightColor", _directionalLightColor);
-        _shader.SetUniform("uAmbientColor", _ambientColor);
+            _shader.Bind();
+            _shader.SetUniform("uViewProjection", viewProjection);
+            _shader.SetUniform("uTexture", 0);
+            _shader.SetUniform("uLightDirection", _directionalLightDirection);
+            _shader.SetUniform("uLightColor", _directionalLightColor);
+            _shader.SetUniform("uAmbientColor", _ambientColor);
+        }
+        catch
+        {
+            _isDrawing = false;
+            _skipFrame = false;
+
+            try
+            {
+                _device.EnableCulling(false);
+                _device.EnableDepthTest(false);
+            }
+            catch
+            {
+                // Preserve the original setup exception.
+            }
+
+            throw;
+        }
     }
 
     /// <summary>Draws a mesh with the given world transform, optional texture and RGB tint.</summary>
@@ -290,15 +310,20 @@ public sealed class Renderer3D : IDisposable
             throw new InvalidOperationException("Begin must be called before End.");
         }
 
-        if (!_skipFrame)
+        try
         {
-            _device.EnableCulling(false);
-            _device.EnableDepthTest(false);
-            Stats = new Renderer3DStats(_statsDrawCalls, _statsTriangles);
+            if (!_skipFrame)
+            {
+                _device.EnableCulling(false);
+                _device.EnableDepthTest(false);
+                Stats = new Renderer3DStats(_statsDrawCalls, _statsTriangles);
+            }
         }
-
-        _isDrawing = false;
-        _skipFrame = false;
+        finally
+        {
+            _isDrawing = false;
+            _skipFrame = false;
+        }
     }
 
     /// <summary>Releases shader/texture resources. Idempotent.</summary>

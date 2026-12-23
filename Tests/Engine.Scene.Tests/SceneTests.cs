@@ -132,6 +132,34 @@ public class SceneTests
         Assert.Equal(3, third.Id);
     }
 
+    [Fact]
+    public void AddComponent_AttachHookThrows_RollsBackAttachment()
+    {
+        var scene = new Scene();
+        var entity = scene.CreateEntity();
+        var component = new ThrowingAttachComponent();
+
+        Assert.Throws<InvalidOperationException>(() => entity.AddComponent(component));
+
+        Assert.Null(component.Entity);
+        Assert.False(component.IsAttached);
+        Assert.Single(entity.Components);
+    }
+
+    [Fact]
+    public void RemoveComponent_DetachHookThrows_StillDetaches()
+    {
+        var scene = new Scene();
+        var entity = scene.CreateEntity();
+        var component = entity.AddComponent<ThrowingDetachComponent>();
+
+        Assert.Throws<InvalidOperationException>(() => entity.RemoveComponent(component));
+
+        Assert.Null(component.Entity);
+        Assert.False(component.IsAttached);
+        Assert.Single(entity.Components);
+    }
+
     private sealed class TestComponent : Component
     {
         public int DetachCount { get; private set; }
@@ -142,5 +170,15 @@ public class SceneTests
     private sealed class RecordingComponent(List<string> log, string name) : Component
     {
         protected override void OnDetach() => log.Add(name);
+    }
+
+    private sealed class ThrowingAttachComponent : Component
+    {
+        protected override void OnAttach() => throw new InvalidOperationException("attach failed");
+    }
+
+    private sealed class ThrowingDetachComponent : Component
+    {
+        protected override void OnDetach() => throw new InvalidOperationException("detach failed");
     }
 }

@@ -634,6 +634,27 @@ public class Renderer2DTests
         Pixels = new byte[] { 255, 255, 255, 255 },
     };
 
+    [Fact]
+    public void End_WhenFlushThrows_ResetsDrawingState()
+    {
+        var (renderer, device) = CreateRenderer();
+        var texture = device.CreateTexture(CreateTextureDescription());
+        device.ThrowOnDrawIndexed = true;
+
+        renderer.Begin(DefaultCamera);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, texture, Color.White);
+
+        Assert.Throws<InvalidOperationException>(() => renderer.End());
+        Assert.False(renderer.IsDrawing);
+
+        device.ThrowOnDrawIndexed = false;
+        renderer.Begin(DefaultCamera);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, texture, Color.White);
+        renderer.End();
+
+        Assert.Equal(new Renderer2DStats(1, 1, 1, 0), renderer.Stats);
+    }
+
     private sealed class FakeLogger : ILogger
     {
         public bool IsEnabled(LogLevel level) => false;
@@ -729,7 +750,17 @@ public class Renderer2DTests
             return vertexArray;
         }
 
-        public void DrawIndexed(int indexCount) => DrawIndexCounts.Add(indexCount);
+        public bool ThrowOnDrawIndexed { get; set; }
+
+        public void DrawIndexed(int indexCount)
+        {
+            if (ThrowOnDrawIndexed)
+            {
+                throw new InvalidOperationException("draw failed");
+            }
+
+            DrawIndexCounts.Add(indexCount);
+        }
 
         public void Dispose()
         {

@@ -30,6 +30,45 @@ public class ObjMeshLoaderTests
     }
 
     [Fact]
+    public void Parse_ExceedingLimitsOrHugeCoordinates_ThrowsAssetLoadException()
+    {
+        var device = new FakeGraphicsDevice();
+
+        Assert.Throws<AssetLoadException>(() =>
+            ObjMeshLoader.Parse(device, TriangleObj, limits: new AssetLoadLimits(maxObjLines: 2)));
+        Assert.Throws<AssetLoadException>(() =>
+            ObjMeshLoader.Parse(device, TriangleObj, limits: new AssetLoadLimits(maxObjLineLength: 4)));
+        Assert.Throws<AssetLoadException>(() =>
+            ObjMeshLoader.Parse(device, TriangleObj, limits: new AssetLoadLimits(maxObjPositions: 2)));
+        Assert.Throws<AssetLoadException>(() =>
+            ObjMeshLoader.Parse(device, TriangleObj, limits: new AssetLoadLimits(maxObjTexCoords: 2)));
+
+        var twoNormals = """
+            v 0 0 0
+            v 1 0 0
+            v 0 1 0
+            vn 0 0 1
+            vn 0 1 0
+            f 1//1 2//1 3//2
+            """;
+        Assert.Throws<AssetLoadException>(() =>
+            ObjMeshLoader.Parse(device, twoNormals, limits: new AssetLoadLimits(maxObjNormals: 1)));
+
+        var quad = """
+            v 0 0 0
+            v 1 0 0
+            v 1 1 0
+            v 0 1 0
+            f 1 2 3 4
+            """;
+        Assert.Throws<AssetLoadException>(() =>
+            ObjMeshLoader.Parse(device, quad, limits: new AssetLoadLimits(maxObjFaceCorners: 3)));
+
+        var huge = "v 0 0 0\nv 1 0 0\nv 0 1e20 0\nf 1 2 3";
+        Assert.Throws<AssetLoadException>(() => ObjMeshLoader.Parse(device, huge));
+    }
+
+    [Fact]
     public void Parse_Triangle_ReadsPositionsNormalsUvsAndBounds()
     {
         var device = new FakeGraphicsDevice();

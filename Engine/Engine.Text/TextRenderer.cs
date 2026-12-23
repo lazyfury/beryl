@@ -17,6 +17,7 @@ public sealed class TextRenderer : IDisposable
 {
     private const int AtlasPageSize = 1024;
     private const int GlyphPadding = 1;
+    private const int MaxAtlasPagesPerFontAndScale = 16;
 
     private readonly IGraphicsDevice _device;
     private readonly ILogger _logger;
@@ -251,6 +252,12 @@ public sealed class TextRenderer : IDisposable
 
             if (page is null)
             {
+                if (_pages.Count >= MaxAtlasPagesPerFontAndScale)
+                {
+                    throw new InvalidOperationException(
+                        $"Glyph atlas page limit ({MaxAtlasPagesPerFontAndScale}) exceeded for this font and raster size.");
+                }
+
                 page = new AtlasPage(_device, AtlasPageSize);
                 _pages.Add(page);
 

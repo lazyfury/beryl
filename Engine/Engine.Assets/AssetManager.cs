@@ -27,7 +27,7 @@ public sealed class AssetManager : IDisposable
             throw new ArgumentException("Content root must not be whitespace.", nameof(contentRoot));
         }
 
-        _contentRoot = Path.GetFullPath(contentRoot);
+        _contentRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(contentRoot));
     }
 
     /// <summary>Gets the absolute content root directory used to resolve asset paths.</summary>
@@ -176,7 +176,65 @@ public sealed class AssetManager : IDisposable
     private string ResolveFullPath(AssetPath path)
     {
         var platformPath = path.Value.Replace('/', Path.DirectorySeparatorChar);
-        return Path.Combine(_contentRoot, platformPath);
+        var fullPath = Path.GetFullPath(Path.Combine(_contentRoot, platformPath));
+
+        if (!IsWithinContentRoot(fullPath))
+        {
+            throw new ArgumentException($"Asset path '{path}' resolves outside the content root.", nameof(path));
+        }
+
+        // Resolve symlinks/junctions along the existing path so links inside the content root cannot
+        // escape it. Missing files are allowed here and fail later in the loader with a read error.
+        var relative = Path.GetRelativePath(_contentRoot, fullPath);
+        var segments = relative.Split(
+            [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
+            StringSplitOptions.RemoveEmptyEntries);
+        var current = _contentRoot;
+
+        foreach (var segment in segments)
+        {
+            current = Path.Combine(current, segment);
+
+            if (Directory.Exists(current))
+            {
+                var linkTarget = new DirectoryInfo(current).ResolveLinkTarget(returnFinalTarget: true);
+                if (linkTarget is not null)
+                {
+                    var resolved = Path.GetFullPath(linkTarget.FullName);
+                    if (!IsWithinContentRoot(resolved))
+                    {
+                        throw new ArgumentException($"Asset path '{path}' traverses a link outside the content root.", nameof(path));
+                    }
+
+                    current = resolved;
+                }
+            }
+            else if (File.Exists(current))
+            {
+                var linkTarget = new FileInfo(current).ResolveLinkTarget(returnFinalTarget: true);
+                if (linkTarget is not null)
+                {
+                    var resolved = Path.GetFullPath(linkTarget.FullName);
+                    if (!IsWithinContentRoot(resolved))
+                    {
+                        throw new ArgumentException($"Asset path '{path}' traverses a link outside the content root.", nameof(path));
+                    }
+
+                    current = resolved;
+                }
+            }
+        }
+
+        return fullPath;
+    }
+
+    private bool IsWithinContentRoot(string fullPath)
+    {
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var rootWithSeparator = _contentRoot.EndsWith(Path.DirectorySeparatorChar)
+            ? _contentRoot
+            : _contentRoot + Path.DirectorySeparatorChar;
+        return fullPath.StartsWith(rootWithSeparator, comparison);
     }
 
     internal readonly record struct AssetKey(Type AssetType, AssetPath Path);

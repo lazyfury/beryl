@@ -53,7 +53,45 @@ public class AssetManagerTests
         manager.RegisterLoader(loader);
 
         Assert.ThrowsAny<ArgumentException>(() => manager.Load<TestAsset>("../escape.png"));
+        Assert.ThrowsAny<ArgumentException>(() => manager.Load<TestAsset>("Textures/file:stream.png"));
+        Assert.ThrowsAny<ArgumentException>(() => manager.Load<TestAsset>("CON"));
         Assert.Equal(0, loader.LoadCount);
+    }
+
+    [Fact]
+    public void Load_SymlinkEscapingContentRoot_IsRejectedBeforeInvokingLoader()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var root = Path.Combine(Path.GetTempPath(), $"beryl-assets-symlink-{Guid.NewGuid():N}");
+        var outside = Path.Combine(Path.GetTempPath(), $"beryl-assets-outside-{Guid.NewGuid():N}.txt");
+        Directory.CreateDirectory(root);
+        File.WriteAllText(outside, "outside");
+
+        try
+        {
+            var linkPath = Path.Combine(root, "escape.txt");
+            File.CreateSymbolicLink(linkPath, outside);
+            var directoryLink = Path.Combine(root, "escapeDir");
+            Directory.CreateSymbolicLink(directoryLink, Path.GetDirectoryName(outside)!);
+
+            using var manager = new AssetManager(root);
+            var loader = new FakeLoader<TestAsset>(_ => new TestAsset());
+            manager.RegisterLoader(loader);
+
+            Assert.ThrowsAny<ArgumentException>(() => manager.Load<TestAsset>("escape.txt"));
+            Assert.ThrowsAny<ArgumentException>(() =>
+                manager.Load<TestAsset>($"escapeDir/{Path.GetFileName(outside)}"));
+            Assert.Equal(0, loader.LoadCount);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+            File.Delete(outside);
+        }
     }
 
     [Fact]

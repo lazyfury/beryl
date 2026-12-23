@@ -15,7 +15,7 @@ This document is the authoritative description of the project reference graph.
                  │            ▼                                          │              │
                  └────► Engine.Mathematics  ◄───────────────────────────┘              │
                                                                                         │
-   Engine.Runtime ──► Engine.Core, Engine.Platform, Engine.Graphics, Engine.Rendering    │
+   Engine.Runtime ──► Engine.Core, Engine.Platform, Engine.Graphics, Engine.Input       │
    Engine.Rendering ──► Engine.Graphics, Engine.Mathematics                             │
    Engine.Graphics.OpenGL ──► Engine.Graphics, Engine.Platform                         │
 ```
@@ -30,7 +30,7 @@ This document is the authoritative description of the project reference graph.
 | `Engine.Graphics` | `Engine.Core`, `Engine.Mathematics` | — |
 | `Engine.Graphics.OpenGL` | `Engine.Graphics`, `Engine.Platform` | `Silk.NET.OpenGL` |
 | `Engine.Rendering` | `Engine.Graphics`, `Engine.Mathematics`, `Engine.Scene` | — |
-| `Engine.Runtime` | `Engine.Core`, `Engine.Platform`, `Engine.Graphics`, `Engine.Input`, `Engine.Rendering` | — |
+| `Engine.Runtime` | `Engine.Core`, `Engine.Platform`, `Engine.Graphics`, `Engine.Input` | — |
 | `Engine.Scene` | *(none yet — adds Core/Mathematics when needed)* | — |
 | `Engine.Input` | *(none yet — uses `System.Numerics` directly)* | — |
 | `Engine.Assets` | `Engine.Graphics` | `StbImageSharp` |

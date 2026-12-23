@@ -204,11 +204,14 @@ public sealed class OpenGLGraphicsDevice : IGraphicsDevice
     {
         EnsureReady();
 
-        if (x < 0 || y < 0 || width < 0 || height < 0)
+        if (x < 0 || y < 0 || width < 0 || height < 0 ||
+            (long)x + width > _context.FramebufferWidth ||
+            (long)y + height > _context.FramebufferHeight)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(x),
-                $"Scissor rectangle ({x},{y} {width}x{height}) must have non-negative coordinates and size.");
+                $"Scissor rectangle ({x},{y} {width}x{height}) must be non-negative and within the framebuffer " +
+                $"{_context.FramebufferWidth}x{_context.FramebufferHeight}.");
         }
 
         // Contract origin is top-left framebuffer pixels; OpenGL uses a bottom-left origin.

@@ -40,9 +40,12 @@ public sealed class SpriteAtlasBuilder
             throw new ArgumentOutOfRangeException(nameof(maxHeight), maxHeight, $"Max height must be between 1 and {MaxDimension}.");
         }
 
-        if (padding < 0)
+        if (padding < 0 || padding > MaxDimension)
         {
-            throw new ArgumentOutOfRangeException(nameof(padding), padding, "Padding must not be negative.");
+            throw new ArgumentOutOfRangeException(
+                nameof(padding),
+                padding,
+                $"Padding must be between 0 and {MaxDimension}.");
         }
 
         MaxWidth = maxWidth;
@@ -200,8 +203,8 @@ public sealed class SpriteAtlasBuilder
 
         foreach (var entry in _entries)
         {
-            var outerWidth = entry.Width + (Padding * 2);
-            var outerHeight = entry.Height + (Padding * 2);
+            var outerWidth = (long)entry.Width + ((long)Padding * 2);
+            var outerHeight = (long)entry.Height + ((long)Padding * 2);
 
             if (outerWidth > MaxWidth || outerHeight > MaxHeight)
             {
@@ -223,9 +226,11 @@ public sealed class SpriteAtlasBuilder
                     $"Sprite atlas capacity exceeded while packing entry '{entry.Key}' into {MaxWidth}x{MaxHeight}.");
             }
 
-            placements.Add(new Placement(entry, shelfX + Padding, shelfY + Padding, shelfX, shelfY, outerWidth, outerHeight));
-            shelfX += outerWidth;
-            shelfHeight = Math.Max(shelfHeight, outerHeight);
+            var width = (int)outerWidth;
+            var height = (int)outerHeight;
+            placements.Add(new Placement(entry, shelfX + Padding, shelfY + Padding, shelfX, shelfY, width, height));
+            shelfX += width;
+            shelfHeight = Math.Max(shelfHeight, height);
             usedWidth = Math.Max(usedWidth, shelfX);
             usedHeight = Math.Max(usedHeight, shelfY + shelfHeight);
         }

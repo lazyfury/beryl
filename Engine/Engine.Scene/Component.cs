@@ -34,12 +34,27 @@ public abstract class Component
     internal void Attach(Entity entity)
     {
         Entity = entity;
-        OnAttach();
+
+        try
+        {
+            OnAttach();
+        }
+        catch
+        {
+            Entity = null;
+            throw;
+        }
     }
 
     internal void Detach()
     {
-        OnDetach();
-        Entity = null;
+        try
+        {
+            OnDetach();
+        }
+        finally
+        {
+            Entity = null;
+        }
     }
 }

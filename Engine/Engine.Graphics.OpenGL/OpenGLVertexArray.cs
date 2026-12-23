@@ -73,6 +73,8 @@ internal sealed class OpenGLVertexArray : IVertexArray
         }
 
         var vertexArray = new OpenGLVertexArray(gl, handle);
+        var previousVertexArray = (uint)gl.GetInteger(GLEnum.VertexArrayBinding);
+        var previousArrayBuffer = (uint)gl.GetInteger(GLEnum.ArrayBufferBinding);
 
         try
         {
@@ -97,15 +99,17 @@ internal sealed class OpenGLVertexArray : IVertexArray
                 gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, indexBuffer.Handle);
             }
 
-            gl.BindVertexArray(0);
-            gl.BindBuffer(BufferTargetARB.ArrayBuffer, 0);
             return vertexArray;
         }
         catch
         {
-            gl.BindVertexArray(0);
             gl.DeleteVertexArray(handle);
             throw;
+        }
+        finally
+        {
+            gl.BindVertexArray(previousVertexArray);
+            gl.BindBuffer(BufferTargetARB.ArrayBuffer, previousArrayBuffer);
         }
     }
 

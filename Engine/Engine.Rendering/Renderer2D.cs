@@ -168,22 +168,35 @@ public sealed class Renderer2D : IDisposable
             return;
         }
 
-        _skipFrame = false;
-        _device.EnableDepthTest(false);
-        _device.EnableCulling(false);
-
-        var aspectRatio = (float)width / height;
-        var viewProjection = camera.GetViewProjectionMatrix(aspectRatio);
-
-        if (enableCulling)
+        try
         {
-            _visibleBounds = camera.GetVisibleWorldBounds(aspectRatio);
-            _cullingEnabled = true;
-        }
+            _skipFrame = false;
+            _device.EnableDepthTest(false);
+            _device.EnableCulling(false);
 
-        _shader.Bind();
-        _shader.SetUniform("uViewProjection", viewProjection);
-        _shader.SetUniform("uTexture", 0);
+            var aspectRatio = (float)width / height;
+            var viewProjection = camera.GetViewProjectionMatrix(aspectRatio);
+
+            if (enableCulling)
+            {
+                _visibleBounds = camera.GetVisibleWorldBounds(aspectRatio);
+                _cullingEnabled = true;
+            }
+
+            _shader.Bind();
+            _shader.SetUniform("uViewProjection", viewProjection);
+            _shader.SetUniform("uTexture", 0);
+        }
+        catch
+        {
+            _isDrawing = false;
+            _skipFrame = false;
+            _currentTexture = null;
+            _cullingEnabled = false;
+            _visibleBounds = default;
+            _quadCount = 0;
+            throw;
+        }
     }
 
     /// <summary>
@@ -232,20 +245,33 @@ public sealed class Renderer2D : IDisposable
             return;
         }
 
-        _skipFrame = false;
-        _device.EnableDepthTest(false);
-        _device.EnableCulling(false);
+        try
+        {
+            _skipFrame = false;
+            _device.EnableDepthTest(false);
+            _device.EnableCulling(false);
 
-        // Row-vector pixel projection: x in [0,width] -> [-1,1], y in [0,height] -> [-1,1], z preserved.
-        var projection = new Matrix4x4(
-            2f / viewportWidth, 0f, 0f, 0f,
-            0f, 2f / viewportHeight, 0f, 0f,
-            0f, 0f, 1f, 0f,
-            -1f, -1f, 0f, 1f);
+            // Row-vector pixel projection: x in [0,width] -> [-1,1], y in [0,height] -> [-1,1], z preserved.
+            var projection = new Matrix4x4(
+                2f / viewportWidth, 0f, 0f, 0f,
+                0f, 2f / viewportHeight, 0f, 0f,
+                0f, 0f, 1f, 0f,
+                -1f, -1f, 0f, 1f);
 
-        _shader.Bind();
-        _shader.SetUniform("uViewProjection", projection);
-        _shader.SetUniform("uTexture", 0);
+            _shader.Bind();
+            _shader.SetUniform("uViewProjection", projection);
+            _shader.SetUniform("uTexture", 0);
+        }
+        catch
+        {
+            _isDrawing = false;
+            _skipFrame = false;
+            _currentTexture = null;
+            _cullingEnabled = false;
+            _visibleBounds = default;
+            _quadCount = 0;
+            throw;
+        }
     }
 
     /// <summary>
@@ -468,24 +494,29 @@ public sealed class Renderer2D : IDisposable
             throw new InvalidOperationException("Begin must be called before End.");
         }
 
-        if (!_skipFrame)
+        try
         {
-            Flush();
+            if (!_skipFrame)
+            {
+                Flush();
+            }
+
+            Stats = new Renderer2DStats(
+                _statsQuadCount,
+                _statsDrawCallCount,
+                _statsMaxQuadsInBatch,
+                _statsCulledQuadCount,
+                _statsTextureSwitchCount);
         }
-
-        Stats = new Renderer2DStats(
-            _statsQuadCount,
-            _statsDrawCallCount,
-            _statsMaxQuadsInBatch,
-            _statsCulledQuadCount,
-            _statsTextureSwitchCount);
-
-        _isDrawing = false;
-        _skipFrame = false;
-        _currentTexture = null;
-        _cullingEnabled = false;
-        _visibleBounds = default;
-        _quadCount = 0;
+        finally
+        {
+            _isDrawing = false;
+            _skipFrame = false;
+            _currentTexture = null;
+            _cullingEnabled = false;
+            _visibleBounds = default;
+            _quadCount = 0;
+        }
     }
 
     /// <summary>

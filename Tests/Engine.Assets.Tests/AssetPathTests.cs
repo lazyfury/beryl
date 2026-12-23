@@ -60,4 +60,23 @@ public class AssetPathTests
     {
         Assert.ThrowsAny<ArgumentException>(() => AssetPath.Parse(null!));
     }
+
+    [Theory]
+    [InlineData("Textures/hero:stream.png")]
+    [InlineData("Textures/\0bad.png")]
+    [InlineData("CON")]
+    [InlineData("Textures/NUL.txt")]
+    [InlineData("COM1")]
+    [InlineData("Textures/LPT9")]
+    public void Parse_ReservedOrControlCharacters_ThrowsArgumentException(string invalidPath)
+    {
+        Assert.ThrowsAny<ArgumentException>(() => AssetPath.Parse(invalidPath));
+    }
+
+    [Fact]
+    public void Parse_SimilarToReservedName_IsAllowed()
+    {
+        var path = AssetPath.Parse("Textures/console.png");
+        Assert.Equal("Textures/console.png", path.Value);
+    }
 }
