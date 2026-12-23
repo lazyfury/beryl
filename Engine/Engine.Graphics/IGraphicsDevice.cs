@@ -41,6 +41,13 @@ public interface IGraphicsDevice : IDisposable
     void ResetScissor();
 
     /// <summary>
+    /// Enables or disables depth testing (with depth writes) for subsequent draws. Depth testing is
+    /// disabled by default (2D/UI passes); 3D passes enable it and disable it again in End().
+    /// </summary>
+    /// <param name="enabled">True to enable depth testing; false to disable it.</param>
+    void EnableDepthTest(bool enabled);
+
+    /// <summary>
     /// Clears the current render target's color attachment to <paramref name="color"/>,
     /// keeping the viewport matched to the current framebuffer size.
     /// </summary>

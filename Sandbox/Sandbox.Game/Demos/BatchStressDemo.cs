@@ -147,6 +147,10 @@ internal sealed class BatchStressDemo : IDemo
         }
     }
 
+    public void OnRender3D()
+    {
+    }
+
     public void OnRenderWorld(Renderer2D renderer)
     {
     }

@@ -1,12 +1,15 @@
 # Phase 11 Plan — 3D Rendering Foundation
 
+**Status: Implemented** — automated tests, all five demo smoke runs and visual 3D screenshot verified;
+owner acceptance pending.
+
 Phase 11 follows Phase 10 (text + UI, accepted) and opens the engine's 3D extension path while keeping
 the 2D pipeline intact. It adds a minimal, depth-tested 3D renderer (perspective camera, meshes,
 materials/lit shader, model transforms) and a Sandbox 3D demo.
 
 Rules from [`AGENTS.md`](../AGENTS.md) and ADRs 001–015 apply unchanged. Decisions are recorded in
-[ADR-016](architecture/decisions/ADR-016-3d-rendering-foundation.md) (Proposed — owner approval
-required before implementation).
+[ADR-016](architecture/decisions/ADR-016-3d-rendering-foundation.md) (Accepted — owner approved,
+implemented).
 
 ## 1. Scope
 
@@ -79,9 +82,9 @@ Out of scope (unchanged from roadmap):
   gizmos, render targets/offscreen passes.
 - New packages, new projects or reference edges; existing 2D/UI/text/audio/physics behavior changes.
 
-## 2. Proposed Architecture (owner approval)
+## 2. Architecture (owner approved)
 
-See [ADR-016](architecture/decisions/ADR-016-3d-rendering-foundation.md). Summary of owner decisions:
+See [ADR-016](architecture/decisions/ADR-016-3d-rendering-foundation.md). Summary of the decisions:
 
 1. **Renderer placement:** add `Camera3D`, `Mesh`, `MeshVertex`, `MeshRenderer`, `Renderer3D`,
    `Renderer3DStats` to the existing `Engine.Rendering` module (no new project/package), matching the
@@ -106,11 +109,11 @@ See [ADR-016](architecture/decisions/ADR-016-3d-rendering-foundation.md). Summar
 
 | Wave | Work package | Key deliverables | Status |
 | --- | --- | --- | --- |
-| 1 | Architecture/contracts | Finalize/approve ADR-016; add `EnableDepthTest`, shader float/Vector3 uniforms, depth clear/window depth options; update docs/tests fakes | Proposed |
-| 2 | Camera3D + Mesh | Implement `Camera3D` matrices/validation, `MeshVertex`/`Mesh` (buffers/VAO/16-bit indices, cube/plane primitives), tests | Proposed |
-| 3 | Renderer3D + shader | Implement default lit shader, `Renderer3D` begin/draw/end/draw-scene/lighting/stats/disposal, `MeshRenderer`, tests | Proposed |
-| 4 | Sandbox 3D demo | Add `IDemo.OnRender3D`, `--demo=3d` with camera/plane/cubes/texture/rotation + optional UI overlay; keep other demos | Proposed |
-| 5 | QA/docs | Build 0 warnings, full tests, dependency audit, smoke runs, visual 3D screenshot, docs status | Proposed |
+| 1 | Architecture/contracts | Finalize/approve ADR-016; add `EnableDepthTest`, shader float/Vector3 uniforms, depth clear/window depth options; update docs/tests fakes | Done |
+| 2 | Camera3D + Mesh | Implement `Camera3D` matrices/validation, `MeshVertex`/`Mesh` (buffers/VAO/16-bit indices, cube/plane primitives), tests | Done |
+| 3 | Renderer3D + shader | Implement default lit shader, `Renderer3D` begin/draw/end/draw-scene/lighting/stats/disposal, `MeshRenderer`, tests | Done |
+| 4 | Sandbox 3D demo | Add `IDemo.OnRender3D`, `--demo=3d` with camera/plane/cubes/texture/rotation + optional UI overlay; keep other demos | Done |
+| 5 | QA/docs | Build 0 warnings, full tests, dependency audit, smoke runs, visual 3D screenshot, docs status | Done |
 
 ## 4. Acceptance Criteria
 
@@ -145,12 +148,46 @@ Manual (macOS first, Windows/Linux when available):
 
 | Edge / package | Reason | Status |
 | --- | --- | --- |
-| No new projects/packages/edges | `Engine.Rendering` already references `Engine.Graphics`/`Mathematics`/`Scene` | Proposed (Phase 11) |
-| Additive `Engine.Graphics` APIs | `IGraphicsDevice.EnableDepthTest(bool)`, `IShader.SetUniform(string, float/Vector3)` (+ OpenGL impls); `Clear` also clears depth; window depth bits | Proposed (Phase 11) |
-| Additive `Engine.Rendering` APIs | `Camera3D`, `Mesh`, `MeshVertex`, `MeshRenderer`, `Renderer3D`, `Renderer3DStats`; depth disabled in `Renderer2D` passes | Proposed (Phase 11) |
-| `Sandbox.Game` demo additions | `IDemo.OnRender3D`, `--demo=3d` | Proposed (Phase 11) |
+| No new projects/packages/edges | `Engine.Rendering` already references `Engine.Graphics`/`Mathematics`/`Scene` | Implemented (Phase 11) |
+| Additive `Engine.Graphics` APIs | `IGraphicsDevice.EnableDepthTest(bool)`, `IShader.SetUniform(string, float/Vector3)` (+ OpenGL impls); `Clear` also clears depth; window depth bits | Added (Phase 11) |
+| Additive `Engine.Rendering` APIs | `Camera3D`, `Mesh`, `MeshVertex`, `MeshRenderer`, `Renderer3D`, `Renderer3DStats`; depth disabled in `Renderer2D` passes | Added (Phase 11) |
+| `Sandbox.Game` demo additions | `IDemo.OnRender3D`, `--demo=3d` | Added (Phase 11) |
 
-## 6. Risks and Notes
+## 6. Delivered (Phase 11)
+
+- `Engine.Graphics`: additive `IGraphicsDevice.EnableDepthTest(bool)`, `IShader.SetUniform(string,
+  float)` / `SetUniform(string, Vector3)`; OpenGL implementations (`GL_DEPTH_TEST` + `DepthFunc(Lequal)`,
+  `Uniform1`/`Uniform3`), `Clear` now clears depth (`glClearDepth(1)`), `SilkPlatformWindow` requests 24-bit
+  depth buffer; test fakes updated.
+- `Engine.Rendering`: `Camera3D`, `MeshVertex`/`Mesh` (16-bit indexed meshes; `CreateCube`/`CreatePlane`),
+  `MeshRenderer : Component`, `Renderer3D` (default GLSL 330 core lit shader, directional light +
+  ambient + tint/texture, white fallback, `DrawScene`, depth enable/disable, `Renderer3DStats`);
+  `Renderer2D.Begin`/`BeginScreen` defensively disable depth testing.
+- `Sandbox.Game`: `IDemo.OnRender3D`, `--demo=3d` (perspective camera, depth-tested ground plane, one
+  textured spinning cube + two colored spinning cubes, UI HUD text overlay using the Phase 10 pipeline).
+- Tests: 11 new `Engine.Rendering.Tests` 3D tests (Camera3D matrices/validation/degenerate, Mesh
+  creation/validation/primitives/disposal, Renderer3D state/uniforms/stats/draw-scene/zero-framebuffer/
+  disposal) plus fakes updated.
+
+## 7. Verification
+
+Automated (macOS, .NET SDK 10.0.405):
+
+- `dotnet build`: 0 warnings, 0 errors.
+- `dotnet test`: 247 passed, 0 failed (Core 11, Mathematics 4, Scene 24, Rendering 39, Assets 39,
+  Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18).
+- Sandbox smoke runs `--exit-after-frames=60` (`showcase`, `physics`, `stress`, `ui`, `3d`): all exit 0,
+  ordered teardown; `3d` logs 4 entities ready and draws successfully.
+- Visual check (macOS window screenshot of `--demo=3d`): perspective ground plane, depth-occluded cubes
+  (depth test working; faces/shadows shaded by Lambert directional light), textured cube using the
+  existing sprite texture, colored cubes, and crisp UI HUD overlay text rendered on top.
+- Dependency audit: no new projects/packages/edges; OpenGL-only GL calls; public APIs expose engine/
+  System.Numerics types.
+
+Manual checks pending: real interactive behavior is minimal for this demo (Escape quit); Windows/Linux
+runtime remains unverified.
+
+## 8. Risks and Notes
 
 - **Depth buffer availability:** GLFW/Silk default context may or may not provide depth bits; explicitly
   request `PreferredDepthBufferBits = 24`. If a context has no depth buffer, 3D faces will draw in order
@@ -175,7 +212,7 @@ Manual (macOS first, Windows/Linux when available):
 - **Platform verification:** only macOS runtime is verified; Windows/Linux 3D rendering remains
   unverified.
 
-## 7. Change Control
+## 9. Change Control
 
 - Additive `Engine.Graphics` interface methods (`EnableDepthTest`, `IShader` float/Vector3 uniforms),
   depth clearing, window depth bits, and new `Engine.Rendering` 3D types require owner approval of

@@ -131,6 +131,8 @@ internal sealed class SandboxApplication : IApplication, IDisposable
     /// <inheritdoc />
     public void OnRender(GameTime time)
     {
+        _demo.OnRender3D();
+
         _renderer.Begin(_demo.Camera);
 
         foreach (var entity in _demo.Scene.Entities)

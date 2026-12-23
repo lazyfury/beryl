@@ -165,6 +165,10 @@ internal sealed class PhysicsPlaygroundDemo : IDemo
         DespawnFallenBodies();
     }
 
+    public void OnRender3D()
+    {
+    }
+
     public void OnRenderWorld(Renderer2D renderer)
     {
     }

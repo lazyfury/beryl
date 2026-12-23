@@ -150,7 +150,8 @@ public sealed class OpenGLGraphicsDevice : IGraphicsDevice
         }
 
         gl.ClearColor(color.R, color.G, color.B, color.A);
-        gl.Clear(ClearBufferMask.ColorBufferBit);
+        gl.ClearDepth(1.0);
+        gl.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
     }
 
     /// <inheritdoc />
@@ -216,6 +217,23 @@ public sealed class OpenGLGraphicsDevice : IGraphicsDevice
     {
         EnsureReady();
         _gl!.Disable(EnableCap.ScissorTest);
+    }
+
+    /// <inheritdoc />
+    public void EnableDepthTest(bool enabled)
+    {
+        EnsureReady();
+
+        if (enabled)
+        {
+            _gl!.Enable(EnableCap.DepthTest);
+            _gl.DepthFunc(DepthFunction.Lequal);
+            _gl.DepthMask(true);
+        }
+        else
+        {
+            _gl!.Disable(EnableCap.DepthTest);
+        }
     }
 
     public void DrawIndexed(int indexCount)

@@ -466,6 +466,10 @@ public class Renderer2DTests
         {
         }
 
+        public void EnableDepthTest(bool enabled)
+        {
+        }
+
         public IShader CreateShader(ShaderDescription description)
         {
             var shader = new FakeShader(description);
@@ -514,6 +518,10 @@ public class Renderer2DTests
         }
 
         public void SetUniform(string name, int value) => Uniforms.Add((name, value));
+
+        public void SetUniform(string name, float value) => Uniforms.Add((name, value));
+
+        public void SetUniform(string name, System.Numerics.Vector3 value) => Uniforms.Add((name, value));
 
         public void SetUniform(string name, Matrix4x4 value) => Uniforms.Add((name, value));
 

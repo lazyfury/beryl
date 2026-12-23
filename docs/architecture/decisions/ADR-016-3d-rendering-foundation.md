@@ -1,8 +1,8 @@
 # ADR-016: 3D Rendering Foundation — Camera, Meshes, Depth Buffer, and Lit Material
 
-- **Status:** Proposed
+- **Status:** Accepted (implemented in Phase 11)
 - **Date:** 2026-12-23
-- **Owner approval:** Pending
+- **Owner approval:** Approved
 
 ## Context
 

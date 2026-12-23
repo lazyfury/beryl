@@ -26,6 +26,7 @@ engine runtime/window/input/asset/audio stack and exit with code 0 on smoke runs
 | `physics` | Walled arena: kinematic player box pushes dynamic crate stack + bouncing balls; physics contact events log first contact and play cooldown-limited impact tones; Space/left click spawn alternating crate/ball and despawn old spawns | WASD/arrows move kinematic player, Left click spawn at cursor, Space spawn at top, Escape quit |
 | `stress` | Rendering/animation throughput: 2500 moving colored quads + 300 spritesheet-animated sprites (2800 entities, two texture batches); logs average frame time every 30 frames | WASD/arrows pan camera, mouse wheel zoom, Escape quit |
 | `ui` | Text/UI demo: world-space labels (plain, rotating, scaled — affected by camera/transform) + three screen-relative anchored viewports (top-left HUD, clipped top-right stats panel with buttons, bottom-center panel); shared text atlas pipeline | Click UI buttons (`Increment Counter`, `Play Tone`, `Toggle World Label`), WASD/arrows pan, wheel zoom, Escape quit |
+| `3d` | 3D rendering foundation demo: perspective `Camera3D`, depth-tested ground plane, auto-rotating textured and colored cubes with directional+ambient lighting, plus UI HUD overlay | Escape quit |
 
 ## Capability Evaluation Results (macOS, Apple M4, .NET 10)
 
@@ -77,6 +78,10 @@ Gaps / friction found while building demos (Phase 9 addressed 2/3/5):
    bundling for Windows/Linux remains a packaging task.
 
 Phase 9 (demo feedback iteration) is tracked in `docs/phase-9-plan.md` / ADR-013.
+
+Phase 11 added the `3d` demo (`Camera3D`, `Mesh`/`MeshRenderer`/`Renderer3D`, depth testing, lit
+shader) and a UI HUD overlay; see `docs/phase-11-plan.md` / ADR-016. Visual check confirmed
+perspective plane, depth-occluded lit cubes and textured cube rendering.
 
 Manual interactive checks still pending (macOS automation permission prevents synthetic input):
 

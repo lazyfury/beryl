@@ -95,6 +95,16 @@ internal sealed class OpenGLShader : IShader
         _gl.Uniform1(GetUniformLocation(name), value);
     }
 
+    public void SetUniform(string name, float value)
+    {
+        _gl.Uniform1(GetUniformLocation(name), value);
+    }
+
+    public void SetUniform(string name, Vector3 value)
+    {
+        _gl.Uniform3(GetUniformLocation(name), value.X, value.Y, value.Z);
+    }
+
     public void SetUniform(string name, Matrix4x4 value)
     {
         var location = GetUniformLocation(name);

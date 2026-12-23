@@ -132,6 +132,10 @@ internal sealed class UiDemo : IDemo
         }
     }
 
+    public void OnRender3D()
+    {
+    }
+
     public void OnRenderWorld(Renderer2D renderer)
     {
         _textRenderer?.DrawWorldLabels(renderer, Scene);

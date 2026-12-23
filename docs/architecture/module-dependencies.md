@@ -192,14 +192,13 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
 - Asset identity is `(Type, AssetPath)`; no global UUIDs were added (editor GUIDs deferred to the
   serialization/editor phase per ADR-008).
 
-### Phase 11 proposal (3D rendering foundation)
+### Phase 11 note (3D rendering foundation)
 
 - No new projects, packages or reference edges: additive `Engine.Graphics` members
   (`IGraphicsDevice.EnableDepthTest(bool)`, `Clear` also clears depth, `IShader.SetUniform(string,
   float/Vector3)`) + OpenGL implementations; additive `Engine.Rendering` 3D types (`Camera3D`, `Mesh`,
   `MeshVertex`, `MeshRenderer`, `Renderer3D`, `Renderer3DStats`) and `Renderer2D` depth-disable calls;
-  Sandbox `IDemo.OnRender3D` + `--demo=3d` (ADR-016 / `docs/phase-11-plan.md`, owner approval
-  pending).
+  Sandbox `IDemo.OnRender3D` + `--demo=3d`; ADR-016 accepted and implemented.
 
 ### Phase 10 note (text + UI)
 

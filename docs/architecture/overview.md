@@ -61,7 +61,7 @@ Dependency direction is always downward (or sideways within the same layer when 
 | `Engine.Platform` | Window abstraction, platform/OS services, Silk.NET window + context + input backend (`SilkInputSource`). | Implemented (Phase 3 adds input source) |
 | `Engine.Graphics` | Backend-independent graphics contracts: device, shaders, buffers, textures, vertex arrays, render targets. | Implemented (Phase 2B contracts) |
 | `Engine.Graphics.OpenGL` | OpenGL 3.3 Core implementation of graphics contracts, context-dependent resources, state. | Implemented (device + shader/buffer/texture/vertex array) |
-| `Engine.Rendering` | Render orchestration, cameras, Renderer2D/SpriteBatch, future Renderer3D. | Implemented (`Camera2D`, `SpriteRenderer`, `Renderer2D`) |
+| `Engine.Rendering` | Render orchestration, 2D/3D cameras/renderers, stats. | Implemented (`Camera2D`/`Renderer2D`, Phase 11 `Camera3D`/`Mesh`/`Renderer3D`) |
 | `Engine.Runtime` | Coordinates engine systems, owns runtime initialization/shutdown, drives frame phases. | Implemented (`EngineRuntime`, `OnRender` + input advance hooks) |
 | `Sandbox.Game` | Composition root and sample application. | Implemented (2D renderer demo) |
 | `Engine.Scene` | Scene, Entity, Component, Transform, component lifecycle. | Implemented (Milestone 2A) |
@@ -135,7 +135,7 @@ Simulation correctness must never depend on rendering frame rate.
 | [ADR-013](decisions/ADR-013-demo-feedback-iteration.md) | Demo feedback: physics contact events, camera screen-space helpers, renderer stats |
 | [ADR-014](decisions/ADR-014-text-rendering.md) | Text rendering pipeline and world-space labels |
 | [ADR-015](decisions/ADR-015-ui-system.md) | UI system: retained tree, screen-relative viewports, input and clipping |
-| [ADR-016](decisions/ADR-016-3d-rendering-foundation.md) | 3D rendering foundation: camera, meshes, depth buffer, lit material (proposed) |
+| [ADR-016](decisions/ADR-016-3d-rendering-foundation.md) | 3D rendering foundation: camera, meshes, depth buffer, lit material |
 
 New significant decisions require a new ADR under `docs/architecture/decisions/` and owner approval before implementation.
 
@@ -176,8 +176,10 @@ warnings, all demo smoke runs exit 0. Phase 10 is **accepted** (text/font pipeli
 `TextLabel` in `Engine.Text`; retained UI tree with screen-relative anchored `UIViewport`s, panels/
 labels/buttons, scissor clipping and pointer input in `Engine.UI`; see `docs/phase-10-plan.md` and
 ADR-014/015): 236 tests pass, build 0 warnings, all four demo smoke runs exit 0, visual UI check
-verified and owner-accepted. Phase 11 (3D rendering foundation: `Camera3D`, `Mesh`/`MeshVertex`,
-`MeshRenderer`, `Renderer3D`, depth test/clear, shader float/Vector3 uniforms, `--demo=3d`) is
-**proposed** in `docs/phase-11-plan.md` and ADR-016, pending owner approval. Other candidates: scene
-serialization/prefabs, audio pooling/streaming, input/platform polish, model import/advanced 3D. See
-`README.md` for the roadmap.
+verified and owner-accepted. Phase 11 is **implemented** (3D rendering foundation; see
+`docs/phase-11-plan.md` and ADR-016): `Camera3D`, `Mesh`/`MeshVertex` (cube/plane primitives),
+`MeshRenderer`, `Renderer3D`/`Renderer3DStats` with a default lit shader, depth test/clear and
+shader float/Vector3 uniforms, `--demo=3d` (plane + spinning cubes + UI HUD) — see verification
+results in the plan (247 tests, build 0 warnings, all five demo smokes exit 0, visual 3D screenshot
+verified). Owner acceptance is pending. Other candidates: scene serialization/prefabs, audio pooling/
+streaming, input/platform polish, model import/advanced 3D. See `README.md` for the roadmap.

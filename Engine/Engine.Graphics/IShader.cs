@@ -16,6 +16,16 @@ public interface IShader : IDisposable
     /// <param name="value">Value to assign.</param>
     void SetUniform(string name, int value);
 
+    /// <summary>Sets a float uniform by name.</summary>
+    /// <param name="name">Uniform name in the shader source.</param>
+    /// <param name="value">Value to assign.</param>
+    void SetUniform(string name, float value);
+
+    /// <summary>Sets a 3-component vector uniform by name.</summary>
+    /// <param name="name">Uniform name in the shader source.</param>
+    /// <param name="value">Value to assign.</param>
+    void SetUniform(string name, Vector3 value);
+
     /// <summary>
     /// Sets a 4x4 matrix uniform by name. The matrix is uploaded as stored by
     /// <see cref="Matrix4x4"/>; shaders multiply it in column-vector form

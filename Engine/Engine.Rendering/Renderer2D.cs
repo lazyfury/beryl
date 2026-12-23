@@ -143,6 +143,7 @@ public sealed class Renderer2D : IDisposable
         }
 
         _skipFrame = false;
+        _device.EnableDepthTest(false);
 
         var aspectRatio = (float)width / height;
         var viewProjection = camera.GetViewProjectionMatrix(aspectRatio);
@@ -195,6 +196,7 @@ public sealed class Renderer2D : IDisposable
         }
 
         _skipFrame = false;
+        _device.EnableDepthTest(false);
 
         // Row-vector pixel projection: x in [0,width] -> [-1,1], y in [0,height] -> [-1,1], z preserved.
         var projection = new Matrix4x4(

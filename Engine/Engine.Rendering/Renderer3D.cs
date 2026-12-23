@@ -1,0 +1,318 @@
+using System.Numerics;
+using Engine.Core;
+using Engine.Graphics;
+using Engine.Mathematics;
+using Engine.Scene;
+using SceneType = Engine.Scene.Scene;
+
+namespace Engine.Rendering;
+
+/// <summary>Per-frame diagnostics captured by <see cref="Renderer3D"/> and finalized in <see cref="Renderer3D.End"/>.</summary>
+/// <param name="DrawCallCount">Number of indexed mesh draw calls issued during the frame.</param>
+/// <param name="TriangleCount">Number of triangles submitted during the frame.</param>
+public readonly record struct Renderer3DStats(int DrawCallCount, int TriangleCount);
+
+/// <summary>
+/// Minimal 3D renderer using depth testing, a single directional light + ambient, optional textures
+/// and a default GLSL 330 core lit shader. Complements <see cref="Renderer2D"/>; Begin/End manage the
+/// depth-test state so 2D/UI passes remain unaffected. Single-threaded, context-thread only.
+/// </summary>
+public sealed class Renderer3D : IDisposable
+{
+    private readonly IGraphicsDevice _device;
+    private readonly IShader _shader;
+    private readonly ITexture _whiteTexture;
+    private Vector3 _directionalLightDirection = Vector3.Normalize(new Vector3(-0.5f, -1f, -0.3f));
+    private Vector3 _directionalLightColor = Vector3.One;
+    private Vector3 _ambientColor = new(0.25f, 0.25f, 0.30f);
+    private int _statsDrawCalls;
+    private int _statsTriangles;
+    private bool _isDrawing;
+    private bool _skipFrame;
+    private bool _disposed;
+
+    /// <summary>Creates the renderer and its GPU resources (shader, white fallback texture).</summary>
+    /// <param name="device">Initialized graphics device (context current).</param>
+    /// <param name="logger">Logger for diagnostics.</param>
+    public Renderer3D(IGraphicsDevice device, ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        ArgumentNullException.ThrowIfNull(logger);
+
+        if (!device.IsInitialized)
+        {
+            throw new InvalidOperationException("The graphics device must be initialized before creating the renderer.");
+        }
+
+        _device = device;
+
+        IShader? shader = null;
+        ITexture? whiteTexture = null;
+
+        try
+        {
+            shader = device.CreateShader(DefaultLitShader.Description);
+            whiteTexture = device.CreateTexture(new TextureDescription
+            {
+                Width = 1,
+                Height = 1,
+                Pixels = new byte[] { 255, 255, 255, 255 },
+                Filter = TextureFilter.Nearest,
+            });
+
+            _shader = shader;
+            _whiteTexture = whiteTexture;
+        }
+        catch
+        {
+            whiteTexture?.Dispose();
+            shader?.Dispose();
+            throw;
+        }
+
+        logger.LogDebug("Renderer3D created.");
+    }
+
+    /// <summary>Gets whether a 3D draw pass is active (between <see cref="Begin"/> and <see cref="End"/>).</summary>
+    public bool IsDrawing => _isDrawing;
+
+    /// <summary>Gets diagnostics for the most recently completed 3D pass (finalized in <see cref="End"/>).</summary>
+    public Renderer3DStats Stats { get; private set; }
+
+    /// <summary>Gets or sets the direction the directional light travels (finite, non-zero). Defaults to (-0.5,-1,-0.3) normalized.</summary>
+    public Vector3 DirectionalLightDirection
+    {
+        get => _directionalLightDirection;
+        set
+        {
+            Finite(value, nameof(value));
+
+            if (value.LengthSquared() < 1e-12f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), value, "Light direction must not be zero.");
+            }
+
+            _directionalLightDirection = Vector3.Normalize(value);
+        }
+    }
+
+    /// <summary>Gets or sets the directional light color (finite RGB). Defaults to white.</summary>
+    public Vector3 DirectionalLightColor
+    {
+        get => _directionalLightColor;
+        set
+        {
+            Finite(value, nameof(value));
+            _directionalLightColor = value;
+        }
+    }
+
+    /// <summary>Gets or sets the ambient light color (finite RGB). Defaults to (0.25,0.25,0.30).</summary>
+    public Vector3 AmbientColor
+    {
+        get => _ambientColor;
+        set
+        {
+            Finite(value, nameof(value));
+            _ambientColor = value;
+        }
+    }
+
+    /// <summary>Begins a 3D depth-tested pass for <paramref name="camera"/>.</summary>
+    /// <param name="camera">Perspective camera.</param>
+    public void Begin(Camera3D camera)
+    {
+        ArgumentNullException.ThrowIfNull(camera);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (_isDrawing)
+        {
+            throw new InvalidOperationException("Begin has already been called; call End before starting a new pass.");
+        }
+
+        _isDrawing = true;
+        _statsDrawCalls = 0;
+        _statsTriangles = 0;
+        Stats = default;
+
+        var width = _device.FramebufferWidth;
+        var height = _device.FramebufferHeight;
+
+        if (width <= 0 || height <= 0)
+        {
+            _skipFrame = true;
+            return;
+        }
+
+        _skipFrame = false;
+
+        var viewProjection = camera.GetViewProjectionMatrix((float)width / height);
+        _device.EnableDepthTest(true);
+
+        _shader.Bind();
+        _shader.SetUniform("uViewProjection", viewProjection);
+        _shader.SetUniform("uTexture", 0);
+        _shader.SetUniform("uLightDirection", _directionalLightDirection);
+        _shader.SetUniform("uLightColor", _directionalLightColor);
+        _shader.SetUniform("uAmbientColor", _ambientColor);
+    }
+
+    /// <summary>Draws a mesh with the given world transform, optional texture and RGB tint.</summary>
+    /// <param name="worldTransform">World transform (row-vector convention).</param>
+    /// <param name="mesh">Mesh to draw; must not be null.</param>
+    /// <param name="texture">Optional texture; null uses the shared white fallback.</param>
+    /// <param name="color">RGB tint (alpha ignored in this milestone).</param>
+    public void DrawMesh(in Matrix4x4 worldTransform, Mesh mesh, ITexture? texture, Color color)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentNullException.ThrowIfNull(mesh);
+
+        if (!_isDrawing)
+        {
+            throw new InvalidOperationException("Begin must be called before DrawMesh.");
+        }
+
+        if (_skipFrame)
+        {
+            return;
+        }
+
+        _shader.Bind();
+        _shader.SetUniform("uModel", worldTransform);
+        _shader.SetUniform("uColor", new Vector3(color.R, color.G, color.B));
+        (texture ?? _whiteTexture).Bind(0);
+        mesh.Bind();
+        _device.DrawIndexed(mesh.IndexCount);
+
+        _statsDrawCalls++;
+        _statsTriangles += mesh.IndexCount / 3;
+    }
+
+    /// <summary>Convenience pass drawing all visible <see cref="MeshRenderer"/> entities in scene order.</summary>
+    /// <param name="scene">Scene to draw.</param>
+    /// <param name="camera">Perspective camera.</param>
+    public void DrawScene(SceneType scene, Camera3D camera)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        ArgumentNullException.ThrowIfNull(camera);
+
+        Begin(camera);
+
+        try
+        {
+            foreach (var entity in scene.Entities)
+            {
+                if (entity.IsDestroyed ||
+                    !entity.TryGetComponent<MeshRenderer>(out var renderer) ||
+                    renderer is null ||
+                    !renderer.Visible ||
+                    renderer.Mesh is null)
+                {
+                    continue;
+                }
+
+                DrawMesh(entity.Transform.WorldMatrix, renderer.Mesh, renderer.Texture, renderer.Color);
+            }
+        }
+        finally
+        {
+            End();
+        }
+    }
+
+    /// <summary>Ends the 3D pass, disables depth testing, and finalizes <see cref="Stats"/>.</summary>
+    public void End()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (!_isDrawing)
+        {
+            throw new InvalidOperationException("Begin must be called before End.");
+        }
+
+        if (!_skipFrame)
+        {
+            _device.EnableDepthTest(false);
+            Stats = new Renderer3DStats(_statsDrawCalls, _statsTriangles);
+        }
+
+        _isDrawing = false;
+        _skipFrame = false;
+    }
+
+    /// <summary>Releases shader/texture resources. Idempotent.</summary>
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _isDrawing = false;
+        _skipFrame = false;
+        _shader.Dispose();
+        _whiteTexture.Dispose();
+    }
+
+    private static void Finite(Vector3 value, string paramName)
+    {
+        if (!float.IsFinite(value.X) || !float.IsFinite(value.Y) || !float.IsFinite(value.Z))
+        {
+            throw new ArgumentOutOfRangeException(paramName, value, "Vector components must be finite.");
+        }
+    }
+}
+
+internal static class DefaultLitShader
+{
+    public const string VertexSource = """
+        #version 330 core
+        layout(location = 0) in vec3 aPosition;
+        layout(location = 1) in vec3 aNormal;
+        layout(location = 2) in vec4 aColor;
+        layout(location = 3) in vec2 aTexCoord;
+
+        uniform mat4 uViewProjection;
+        uniform mat4 uModel;
+
+        out vec3 vNormal;
+        out vec4 vColor;
+        out vec2 vTexCoord;
+
+        void main()
+        {
+            vec4 worldPosition = uModel * vec4(aPosition, 1.0);
+            gl_Position = uViewProjection * worldPosition;
+            vNormal = mat3(uModel) * aNormal;
+            vColor = aColor;
+            vTexCoord = aTexCoord;
+        }
+        """;
+
+    public const string FragmentSource = """
+        #version 330 core
+        in vec3 vNormal;
+        in vec4 vColor;
+        in vec2 vTexCoord;
+
+        uniform sampler2D uTexture;
+        uniform vec3 uColor;
+        uniform vec3 uLightDirection;
+        uniform vec3 uLightColor;
+        uniform vec3 uAmbientColor;
+
+        out vec4 FragColor;
+
+        void main()
+        {
+            vec4 tex = texture(uTexture, vTexCoord);
+            vec3 baseColor = vColor.rgb * tex.rgb * uColor;
+            float ndl = max(dot(normalize(vNormal), normalize(-uLightDirection)), 0.0);
+            vec3 lit = baseColor * (uAmbientColor + (uLightColor * ndl));
+            FragColor = vec4(lit, vColor.a * tex.a);
+        }
+        """;
+
+    public static ShaderDescription Description => new(VertexSource, FragmentSource);
+}

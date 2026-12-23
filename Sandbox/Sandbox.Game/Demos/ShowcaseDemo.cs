@@ -165,6 +165,10 @@ internal sealed class ShowcaseDemo : IDemo
         _animationSystem.Update(Scene, deltaSeconds);
     }
 
+    public void OnRender3D()
+    {
+    }
+
     public void OnRenderWorld(Renderer2D renderer)
     {
     }

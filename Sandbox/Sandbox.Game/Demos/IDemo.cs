@@ -40,6 +40,9 @@ internal interface IDemo : IDisposable
     /// <param name="viewportSize">Logical client viewport size in pixels (for screen/world conversion).</param>
     void OnUpdate(float deltaSeconds, float totalSeconds, IInputState input, Vector2 viewportSize);
 
+    /// <summary>Called before the 2D world pass for 3D rendering (Renderer3D.Begin/End/DrawScene).</summary>
+    void OnRender3D();
+
     /// <summary>Called inside the world render pass after sprites (for world-space text/labels).</summary>
     /// <param name="renderer">Renderer inside a world <see cref="Renderer2D.Begin(Camera2D)"/> pass.</param>
     void OnRenderWorld(Renderer2D renderer);

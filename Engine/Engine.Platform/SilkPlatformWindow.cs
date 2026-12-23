@@ -91,6 +91,8 @@ public sealed class SilkPlatformWindow : IPlatformWindow
         silkOptions.Size = new Vector2D<int>(_options.Width, _options.Height);
         silkOptions.VSync = _options.VSync;
         silkOptions.IsVisible = true;
+        // 3D rendering requires a depth buffer; request 24 bits explicitly.
+        silkOptions.PreferredDepthBufferBits = 24;
         // Presentation is explicit through IGraphicsDevice.Present(); the windowing layer must not also swap.
         silkOptions.ShouldSwapAutomatically = false;
         silkOptions.API = new GraphicsAPI(

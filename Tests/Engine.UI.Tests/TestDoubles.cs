@@ -51,6 +51,10 @@ internal sealed class FakeGraphicsDevice : IGraphicsDevice
 
     public void ResetScissor() => ScissorOperations.Add(new ScissorOperation(false, 0, 0, 0, 0));
 
+    public void EnableDepthTest(bool enabled)
+    {
+    }
+
     public void Clear(Color color)
     {
     }
@@ -109,6 +113,10 @@ internal sealed class FakeShader(ShaderDescription description) : IShader
     }
 
     public void SetUniform(string name, int value) => Uniforms.Add((name, value));
+
+    public void SetUniform(string name, float value) => Uniforms.Add((name, value));
+
+    public void SetUniform(string name, Vector3 value) => Uniforms.Add((name, value));
 
     public void SetUniform(string name, Matrix4x4 value) => Uniforms.Add((name, value));
 

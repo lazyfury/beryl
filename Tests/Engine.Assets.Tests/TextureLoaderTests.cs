@@ -190,6 +190,10 @@ public class TextureLoaderTests
         {
         }
 
+        public void EnableDepthTest(bool enabled)
+        {
+        }
+
         public IShader CreateShader(ShaderDescription description) => throw new NotSupportedException();
 
         public IBuffer CreateBuffer(BufferDescription description) => throw new NotSupportedException();
