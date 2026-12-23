@@ -343,7 +343,7 @@ internal sealed class LightingDemo : IDemo
         var maxX = float.NegativeInfinity;
         var maxY = float.NegativeInfinity;
 
-        for (var index = 0; index < sourcePoints.Count; index++)
+        for (var index = 0; index < sourcePoints.Length; index++)
         {
             minX = MathF.Min(minX, sourcePoints[index].X);
             minY = MathF.Min(minY, sourcePoints[index].Y);
@@ -353,7 +353,7 @@ internal sealed class LightingDemo : IDemo
 
         var center = new Vector2((minX + maxX) * 0.5f, (minY + maxY) * 0.5f);
         var size = new Vector2(maxX - minX, maxY - minY);
-        var points = new Vector2[sourcePoints.Count];
+        var points = new Vector2[sourcePoints.Length];
 
         for (var index = 0; index < points.Length; index++)
         {
