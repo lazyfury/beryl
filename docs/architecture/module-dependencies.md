@@ -205,6 +205,12 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
 - Asset identity is `(Type, AssetPath)`; no global UUIDs were added (editor GUIDs deferred to the
   serialization/editor phase per ADR-008).
 
+### Phase 15 note (UI images/9-slice/optimization)
+
+- No new projects, packages or reference edges: additive `Engine.UI` types/behavior only
+  (`UIImage`, `UIButton` state textures/regions, `UISystem` draw forwarding). `Engine.UI` still does
+  not reference `Engine.Scene`, `Engine.Graphics.OpenGL`, Silk.NET or `Engine.Platform`.
+
 ### Phase 13 note (3D polish + OBJ model import)
 
 - Additive contracts only in `Engine.Graphics`/`Engine.Platform`/`Engine.Assets`/`Engine.Rendering`

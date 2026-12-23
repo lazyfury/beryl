@@ -2,7 +2,7 @@
 
 A modular, desktop, 2D-first custom game engine written in C# on .NET 10, built on Silk.NET with an OpenGL 3.3 Core Profile backend.
 
-> **Status — Phase 14 implemented (owner acceptance pending).** Milestone 1 and Phases 2–12 are accepted; Phase 13 (3D polish + OBJ import) is implemented and pending acceptance; Phase 8 asset-database/UUID proposal remains deferred. Phase 14 optimizes 2D rendering: camera culling/`CulledQuadCount`, `SortingOrder`/`FlipX`/`FlipY`/`DrawSprites(Scene)`, `SpriteAtlasBuilder`/`SpriteAtlas` texture atlas packing, `TextureSwitchCount` stats and `--demo=atlas` comparison (307 tests pass, build 0 warnings, all 8 demo smokes exit 0). See [`docs/phase-14-plan.md`](docs/phase-14-plan.md), [`docs/phase-13-plan.md`](docs/phase-13-plan.md), [`docs/demos.md`](docs/demos.md).
+> **Status — Phase 15 in progress (Step 1 implemented, awaiting owner confirmation).** Milestone 1 and Phases 2–12 are accepted; Phase 13 (3D polish + OBJ import) implemented/pending acceptance; Phase 14 (2D rendering optimization) accepted. Phase 15 adds UI imagery and optimization: Step 1 adds `UIImage` and textured `UIButton` state textures/regions (310 tests pass, build 0 warnings); Steps 2–4 (9-slice, UI layout/traversal performance, demo/docs) pending confirmation. See [`docs/phase-15-plan.md`](docs/phase-15-plan.md), [`docs/phase-14-plan.md`](docs/phase-14-plan.md), [`docs/demos.md`](docs/demos.md).
 
 ## Goals
 
@@ -120,7 +120,8 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 - [`docs/phase-11-plan.md`](docs/phase-11-plan.md) — Phase 11 plan: 3D rendering foundation (accepted).
 - [`docs/phase-12-plan.md`](docs/phase-12-plan.md) — Phase 12 plan: procedural prototype/graybox asset library (implemented; owner acceptance pending).
 - [`docs/phase-13-plan.md`](docs/phase-13-plan.md) — Phase 13 plan: 3D rendering polish (MSAA/culling/alpha cutoff/tiling) and OBJ model import (implemented; owner acceptance pending).
-- [`docs/phase-14-plan.md`](docs/phase-14-plan.md) — Phase 14 plan: 2D rendering optimization (implemented; owner acceptance pending).
+- [`docs/phase-14-plan.md`](docs/phase-14-plan.md) — Phase 14 plan: 2D rendering optimization (accepted).
+- [`docs/phase-15-plan.md`](docs/phase-15-plan.md) — Phase 15 plan: UI images, textured buttons, 9-slice and UI system optimization (Step 1 implemented; awaiting confirmation).
 - [`docs/procedural-assets.md`](docs/procedural-assets.md) — procedural texture/mesh/2D helper catalog and usage.
 - [`docs/learning/phase-1-concepts.md`](docs/learning/phase-1-concepts.md) — knowledge/concepts needed for Phase 1.
 - [`AGENTS.md`](AGENTS.md) — rules for contributors and AI agents.
@@ -143,7 +144,8 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 | 11 | 3D rendering foundation: perspective camera, meshes, depth buffer, lit material, `--demo=3d` + procedural dice | Accepted (`docs/phase-11-plan.md`, ADR-016) |
 | 12 | Procedural prototype/graybox assets: generated 2D textures, 3D graybox meshes, 2D quad helpers, `--demo=graybox` | Implemented (`docs/phase-12-plan.md`, ADR-017); automated checks + visual graybox check verified, owner acceptance pending |
 | 13 | 3D rendering polish (MSAA, culling, alpha cutoff, UV tiling, `TextureLoader` wrap) + `Engine.Models` OBJ import, `--demo=model` | Implemented (`docs/phase-13-plan.md`, ADR-018); automated checks + visual model check verified, owner acceptance pending |
-| 14 | 2D rendering optimization: camera culling, sorting/flip, texture atlas, texture-switch stats and `--demo=atlas` | Implemented (`docs/phase-14-plan.md`, ADR-019); 307 tests, all 8 demo smokes exit 0, atlas visual check verified; owner acceptance pending |
-| 15+ | Remaining gaps: Tilemap, UI image/9-slice, Camera2D feel, particles, 2D post/lighting, scene serialization, audio, input/platform polish, glTF/editor | Backlog/planned |
+| 14 | 2D rendering optimization: camera culling, sorting/flip, texture atlas, texture-switch stats and `--demo=atlas` | Accepted (`docs/phase-14-plan.md`, ADR-019); 307 tests, all 8 demo smokes exit 0, atlas visual check verified |
+| 15 | UI images/textured button states (Step 1), 9-slice (Step 2), UI performance (Step 3), demo/docs (Step 4) | In progress (`docs/phase-15-plan.md`, ADR-020); Step 1 implemented, Steps 2–4 pending confirmation |
+| 16+ | Remaining gaps: Tilemap, Camera2D feel, particles, 2D post/lighting, scene serialization, audio, input/platform polish, glTF/editor | Backlog/planned |
 
 Milestone 1 is accepted only when the Sandbox builds, opens a window with an OpenGL 3.3 Core context, renders a configurable clear color through a controlled game loop, and shuts down deterministically.

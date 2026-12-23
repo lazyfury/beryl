@@ -141,6 +141,7 @@ Simulation correctness must never depend on rendering frame rate.
 | [ADR-017](decisions/ADR-017-procedural-assets.md) | Procedural prototype and graybox asset library |
 | [ADR-018](decisions/ADR-018-3d-polish-and-model-import.md) | 3D rendering polish and OBJ model import |
 | [ADR-019](decisions/ADR-019-2d-render-optimization.md) | 2D rendering optimization (incremental: culling/sorting/atlas/stats) |
+| [ADR-020](decisions/ADR-020-ui-images-and-optimization.md) | UI images, textured buttons, 9-slice and UI system optimization |
 
 New significant decisions require a new ADR under `docs/architecture/decisions/` and owner approval before implementation.
 
@@ -195,9 +196,12 @@ ADR-018): MSAA window option, face culling, alpha cutoff, UV tiling/offset, `Tex
 `Engine.Models` (`MeshAsset`/`ObjMeshLoader`), sample `Assets/Models/crate.obj` and `--demo=model` —
 289 tests, build 0 warnings, all seven demo smokes exit 0, visual model screenshot verified. Owner
 acceptance is pending. Phase 14 (**2D rendering optimization**, incremental per ADR-019) is in
-**implemented** (owner acceptance pending): camera culling/`CulledQuadCount`;
+**accepted**: camera culling/`CulledQuadCount`;
 `SortingOrder`/`FlipX`/`FlipY`/`DrawSprites(Scene)` stable sorted path; `SpriteAtlasBuilder`/
 `SpriteAtlas` deterministic shelf-packing with edge-extrusion padding; `TextureSwitchCount` stats and
 `--demo=atlas` comparison (307 tests, build 0 warnings, all 8 demo smokes exit 0, visual atlas check
 verified). The recorded 2D backlog (Tilemap, UI image/9-slice, Camera2D feel, particles, 2D
-post/lighting, scene serialization) remains planned. See `README.md` for the roadmap.
+post/lighting, scene serialization) remains planned. Phase 15 (**UI images/9-slice/optimization**,
+incremental per ADR-020) is in progress: Step 1 (`UIImage`, textured `UIButton` states) implemented
+and awaiting owner confirmation; Steps 2–4 (9-slice, UI performance/layout caching, UI demo/docs)
+remain pending. See `README.md` for the roadmap.

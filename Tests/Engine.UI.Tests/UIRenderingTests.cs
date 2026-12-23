@@ -1,4 +1,7 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
+using Engine.Graphics;
+using Engine.Input;
 using Engine.Mathematics;
 using Engine.Rendering;
 using Engine.Text;
@@ -137,5 +140,185 @@ public class UIRenderingTests
 
         Assert.Empty(device.DrawIndexCounts);
         Assert.Empty(device.ScissorOperations);
+    }
+
+    [Fact]
+    public void Draw_UIImage_UsesRectRegionTintAndFlipFlags()
+    {
+        var device = new FakeGraphicsDevice { FramebufferWidth = 800, FramebufferHeight = 600 };
+        using var renderer = new Renderer2D(device, new FakeLogger());
+        using var textRenderer = new TextRenderer(device, new FakeLogger());
+        using var ui = new UISystem(device, textRenderer, new FakeLogger());
+        var texture = device.CreateTexture(new TextureDescription
+        {
+            Width = 8,
+            Height = 8,
+            Pixels = new byte[8 * 8 * 4],
+        });
+
+        var viewport = new UIViewport();
+        ui.Viewports.Add(viewport);
+        var image = viewport.Add(new UIImage
+        {
+            Texture = texture,
+            Region = new TextureRegion(1, 2, 2, 1),
+            Color = Color.FromBytes(255, 128, 64, 255),
+            FlipX = true,
+            FlipY = true,
+        });
+        image.SetFixedRect(new Vector2(10f, 20f), new Vector2(100f, 50f));
+
+        ui.Draw(renderer, new Vector2(800f, 600f));
+
+        Assert.Equal(new Renderer2DStats(1, 1, 1), renderer.Stats);
+        var floats = MemoryMarshal.Cast<byte, float>(device.Buffers[0].Updates[^1].ToArray());
+
+        // Screen pass is +Y up: rect (10,20,100,50) maps to top-left (10, 580), bottom (530).
+        Assert.Equal(10f, floats[0], 4);
+        Assert.Equal(580f, floats[1], 4);
+        Assert.Equal(110f, floats[9], 4);
+        Assert.Equal(580f, floats[10], 4);
+        Assert.Equal(110f, floats[18], 4);
+        Assert.Equal(530f, floats[19], 4);
+        Assert.Equal(10f, floats[27], 4);
+        Assert.Equal(530f, floats[28], 4);
+
+        // Both flips: top-left gets (u1, v1), top-right (u0, v1), bottom-right (u0, v0), bottom-left (u1, v0).
+        Assert.Equal(0.375f, floats[7], 4);
+        Assert.Equal(0.375f, floats[8], 4);
+        Assert.Equal(0.125f, floats[16], 4);
+        Assert.Equal(0.375f, floats[17], 4);
+        Assert.Equal(0.125f, floats[25], 4);
+        Assert.Equal(0.25f, floats[26], 4);
+        Assert.Equal(0.375f, floats[34], 4);
+        Assert.Equal(0.25f, floats[35], 4);
+
+        Assert.Equal(1f, floats[3], 4);
+        Assert.Equal(128f / 255f, floats[4], 3);
+        Assert.Equal(64f / 255f, floats[5], 3);
+        Assert.Equal(1f, floats[6], 4);
+    }
+
+    [Fact]
+    public void Draw_UIButton_UsesTexturedStateRegionsAndTints()
+    {
+        var device = new FakeGraphicsDevice { FramebufferWidth = 800, FramebufferHeight = 600 };
+        using var renderer = new Renderer2D(device, new FakeLogger());
+        using var textRenderer = new TextRenderer(device, new FakeLogger());
+        using var ui = new UISystem(device, textRenderer, new FakeLogger());
+        var viewport = new UIViewport();
+        ui.Viewports.Add(viewport);
+
+        var pixels = new byte[8 * 8 * 4];
+        var normalTexture = device.CreateTexture(new TextureDescription { Width = 8, Height = 8, Pixels = pixels });
+        var hoverTexture = device.CreateTexture(new TextureDescription { Width = 8, Height = 8, Pixels = pixels });
+        var pressedTexture = device.CreateTexture(new TextureDescription { Width = 8, Height = 8, Pixels = pixels });
+
+        var button = viewport.Add(new UIButton
+        {
+            NormalTexture = normalTexture,
+            NormalRegion = new TextureRegion(0, 0, 2, 2),
+            NormalColor = Color.FromBytes(10, 20, 30),
+            HoverTexture = hoverTexture,
+            HoverRegion = new TextureRegion(2, 1, 2, 2),
+            HoverColor = Color.FromBytes(40, 50, 60),
+            PressedTexture = pressedTexture,
+            PressedRegion = new TextureRegion(4, 2, 2, 2),
+            PressedColor = Color.FromBytes(70, 80, 90),
+        });
+        button.SetFixedRect(new Vector2(100f, 100f), new Vector2(120f, 40f));
+
+        // Normal state.
+        ui.Draw(renderer, new Vector2(800f, 600f));
+        var floats = MemoryMarshal.Cast<byte, float>(device.Buffers[0].Updates[^1].ToArray());
+        Assert.Equal(0f, floats[7], 4);
+        Assert.Equal(0f, floats[8], 4);
+        Assert.Equal(10f / 255f, floats[3], 3);
+
+        // Hover state.
+        var input = new FakeInputState { MousePosition = new Vector2(150f, 120f) };
+        ui.Update(input, new Vector2(800f, 600f), 1f / 60f);
+        ui.Draw(renderer, new Vector2(800f, 600f));
+        floats = MemoryMarshal.Cast<byte, float>(device.Buffers[0].Updates[^1].ToArray());
+        Assert.Equal(0.25f, floats[7], 4);
+        Assert.Equal(0.125f, floats[8], 4);
+        Assert.Equal(40f / 255f, floats[3], 3);
+
+        // Pressed state.
+        input.PressedButtons.Add(MouseButton.Left);
+        input.DownButtons.Add(MouseButton.Left);
+        ui.Update(input, new Vector2(800f, 600f), 1f / 60f);
+        ui.Draw(renderer, new Vector2(800f, 600f));
+        floats = MemoryMarshal.Cast<byte, float>(device.Buffers[0].Updates[^1].ToArray());
+        Assert.Equal(0.5f, floats[7], 4);
+        Assert.Equal(0.25f, floats[8], 4);
+        Assert.Equal(70f / 255f, floats[3], 3);
+    }
+
+    [Fact]
+    public void Draw_UIButton_StateTextureNullFallsBackToNormalTextureAndRegion()
+    {
+        var device = new FakeGraphicsDevice { FramebufferWidth = 800, FramebufferHeight = 600 };
+        using var renderer = new Renderer2D(device, new FakeLogger());
+        using var textRenderer = new TextRenderer(device, new FakeLogger());
+        using var ui = new UISystem(device, textRenderer, new FakeLogger());
+        var viewport = new UIViewport();
+        ui.Viewports.Add(viewport);
+
+        var pixels = new byte[8 * 8 * 4];
+        var normalTexture = device.CreateTexture(new TextureDescription { Width = 8, Height = 8, Pixels = pixels });
+        var button = viewport.Add(new UIButton
+        {
+            NormalTexture = normalTexture,
+            NormalRegion = new TextureRegion(2, 2, 2, 2),
+            NormalColor = Color.FromBytes(10, 20, 30),
+            HoverColor = Color.FromBytes(40, 50, 60),
+            PressedColor = Color.FromBytes(70, 80, 90),
+        });
+        button.SetFixedRect(new Vector2(100f, 100f), new Vector2(120f, 40f));
+
+        var input = new FakeInputState { MousePosition = new Vector2(150f, 120f) };
+        input.PressedButtons.Add(MouseButton.Left);
+        input.DownButtons.Add(MouseButton.Left);
+        ui.Update(input, new Vector2(800f, 600f), 1f / 60f);
+        ui.Draw(renderer, new Vector2(800f, 600f));
+
+        var floats = MemoryMarshal.Cast<byte, float>(device.Buffers[0].Updates[^1].ToArray());
+        Assert.Equal(0.25f, floats[7], 4);
+        Assert.Equal(0.25f, floats[8], 4);
+        Assert.Equal(70f / 255f, floats[3], 3);
+    }
+
+    private sealed class FakeInputState : IInputState
+    {
+        public HashSet<Key> DownKeys { get; } = new();
+
+        public HashSet<Key> PressedKeys { get; } = new();
+
+        public HashSet<Key> ReleasedKeys { get; } = new();
+
+        public HashSet<MouseButton> DownButtons { get; } = new();
+
+        public HashSet<MouseButton> PressedButtons { get; } = new();
+
+        public HashSet<MouseButton> ReleasedButtons { get; } = new();
+
+        public Vector2 MousePosition { get; set; }
+
+        public Vector2 MouseDelta { get; set; }
+
+        public Vector2 ScrollDelta { get; set; }
+
+        public bool IsKeyDown(Key key) => DownKeys.Contains(key);
+
+        public bool WasKeyPressed(Key key) => PressedKeys.Contains(key);
+
+        public bool WasKeyReleased(Key key) => ReleasedKeys.Contains(key);
+
+        public bool IsMouseButtonDown(MouseButton button) => DownButtons.Contains(button);
+
+        public bool WasMouseButtonPressed(MouseButton button) => PressedButtons.Contains(button);
+
+        public bool WasMouseButtonReleased(MouseButton button) => ReleasedButtons.Contains(button);
     }
 }

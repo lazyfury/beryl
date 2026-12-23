@@ -17,6 +17,29 @@ public sealed class UIPanel : UIElement
 }
 
 /// <summary>
+/// Draws an optional texture/region filling its resolved rectangle, with tint and UV flip flags.
+/// Defaults to blocking pointer input like <see cref="UIPanel"/>; set
+/// <see cref="UIElement.BlocksPointer"/> to false for decorative images.
+/// </summary>
+public sealed class UIImage : UIElement
+{
+    /// <summary>Gets or sets the optional texture; null draws a solid color quad.</summary>
+    public ITexture? Texture { get; set; }
+
+    /// <summary>Gets or sets an optional pixel-space sub-region of <see cref="Texture"/>.</summary>
+    public TextureRegion? Region { get; set; }
+
+    /// <summary>Gets or sets the tint color multiplied with the texture. Defaults to white.</summary>
+    public Color Color { get; set; } = Color.White;
+
+    /// <summary>Gets or sets whether texture coordinates are mirrored horizontally. Defaults to false.</summary>
+    public bool FlipX { get; set; }
+
+    /// <summary>Gets or sets whether texture coordinates are mirrored vertically. Defaults to false.</summary>
+    public bool FlipY { get; set; }
+}
+
+/// <summary>
 /// Non-interactive text element. Text is laid out inside the element rectangle using the shared
 /// <see cref="Engine.Text"/> font/layout pipeline; labels do not block pointer input by default.
 /// </summary>
@@ -120,6 +143,24 @@ public sealed class UIButton : UIElement
 
     /// <summary>Gets or sets the text color.</summary>
     public Color TextColor { get; set; } = Color.White;
+
+    /// <summary>Gets or sets the optional background texture in the normal state. Null draws a solid color quad.</summary>
+    public ITexture? NormalTexture { get; set; }
+
+    /// <summary>Gets or sets the optional background texture while hovered. Falls back to <see cref="NormalTexture"/> when null.</summary>
+    public ITexture? HoverTexture { get; set; }
+
+    /// <summary>Gets or sets the optional background texture while pressed. Falls back to hover/normal texture when null.</summary>
+    public ITexture? PressedTexture { get; set; }
+
+    /// <summary>Gets or sets the optional background sub-region in the normal state.</summary>
+    public TextureRegion? NormalRegion { get; set; }
+
+    /// <summary>Gets or sets the optional background sub-region while hovered.</summary>
+    public TextureRegion? HoverRegion { get; set; }
+
+    /// <summary>Gets or sets the optional background sub-region while pressed.</summary>
+    public TextureRegion? PressedRegion { get; set; }
 
     /// <summary>Gets whether the pointer is currently over this button (topmost blocking element).</summary>
     public bool IsHovered { get; internal set; }

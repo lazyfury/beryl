@@ -1,6 +1,6 @@
 # ADR-019: 2D Rendering Optimization
 
-- **Status:** Accepted (Phase 14, implemented; all 4 steps done, owner acceptance pending)
+- **Status:** Accepted (Phase 14, implemented and owner-accepted)
 - **Date:** 2026-12-23
 - **Owner approval:** Approved (all listed directions accepted; step-by-step confirmation requested)
 

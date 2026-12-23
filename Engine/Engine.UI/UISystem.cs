@@ -348,12 +348,22 @@ public sealed class UISystem : IDisposable
                     DrawQuad(renderer, rect, panel.Texture, panel.Region, panel.Color, screenLogicalSize.Y);
                     break;
 
+                case UIImage image:
+                    DrawQuad(
+                        renderer,
+                        rect,
+                        image.Texture,
+                        image.Region,
+                        image.Color,
+                        screenLogicalSize.Y,
+                        image.FlipX,
+                        image.FlipY);
+                    break;
+
                 case UIButton button:
                 {
-                    var color = button.IsPressed
-                        ? button.PressedColor
-                        : button.IsHovered ? button.HoverColor : button.NormalColor;
-                    DrawQuad(renderer, rect, null, null, color, screenLogicalSize.Y);
+                    var background = ResolveButtonBackground(button);
+                    DrawQuad(renderer, rect, background.Texture, background.Region, background.Color, screenLogicalSize.Y);
                     DrawText(
                         renderer,
                         rect,
@@ -391,13 +401,37 @@ public sealed class UISystem : IDisposable
         }
     }
 
+    private static (ITexture? Texture, TextureRegion? Region, Color Color) ResolveButtonBackground(UIButton button)
+    {
+        if (button.IsPressed)
+        {
+            var texture = button.PressedTexture ?? button.HoverTexture ?? button.NormalTexture;
+            var region = button.PressedTexture is not null
+                ? button.PressedRegion
+                : button.HoverTexture is not null ? button.HoverRegion : button.NormalRegion;
+            return (texture, region, button.PressedColor);
+        }
+
+        if (button.IsHovered)
+        {
+            return (
+                button.HoverTexture ?? button.NormalTexture,
+                button.HoverTexture is not null ? button.HoverRegion : button.NormalRegion,
+                button.HoverColor);
+        }
+
+        return (button.NormalTexture, button.NormalRegion, button.NormalColor);
+    }
+
     private static void DrawQuad(
         Renderer2D renderer,
         UIRect rect,
         ITexture? texture,
         TextureRegion? region,
         Color color,
-        float screenHeight)
+        float screenHeight,
+        bool flipX = false,
+        bool flipY = false)
     {
         // Convert top-left +Y-down logical UI rect to the screen pass's +Y-up pixel space.
         var center = new Vector2(
@@ -409,7 +443,9 @@ public sealed class UISystem : IDisposable
             rect.Size,
             texture,
             color,
-            region);
+            region,
+            flipX,
+            flipY);
     }
 
     private void DrawText(

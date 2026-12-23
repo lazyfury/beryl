@@ -24,7 +24,8 @@ Significant architectural decisions are recorded here. Do not silently reverse a
 | [ADR-016](ADR-016-3d-rendering-foundation.md) | 3D rendering foundation: camera, meshes, depth buffer, lit material | Accepted (Phase 11, implemented) |
 | [ADR-017](ADR-017-procedural-assets.md) | Procedural prototype and graybox asset library | Accepted (Phase 12, implemented) |
 | [ADR-018](ADR-018-3d-polish-and-model-import.md) | 3D rendering polish (MSAA/culling/alpha cutoff/tiling) and OBJ model import | Accepted (Phase 13, implemented) |
-| [ADR-019](ADR-019-2d-render-optimization.md) | 2D rendering optimization: culling, sorting/flip, texture atlas, stats | Accepted (Phase 14, incremental; Step 1 implemented) |
+| [ADR-019](ADR-019-2d-render-optimization.md) | 2D rendering optimization: culling, sorting/flip, texture atlas, stats | Accepted (Phase 14, implemented and owner-accepted) |
+| [ADR-020](ADR-020-ui-images-and-optimization.md) | UI images, textured button states, 9-slice and UI system optimization | Accepted (Phase 15, incremental; Step 1 implemented) |
 
 ## Template
 

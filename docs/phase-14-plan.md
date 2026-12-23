@@ -1,6 +1,6 @@
 # Phase 14 Plan — 2D Rendering Optimization
 
-**Status: Implemented** — all 4 steps implemented; owner acceptance pending.
+**Status: Accepted** — all 4 steps implemented and owner-accepted.
 Phase 13 (3D) is paused per owner direction. Owner accepted the listed 2D directions and requested
 step-by-step confirmation. Decisions are recorded in
 [ADR-019](architecture/decisions/ADR-019-2d-render-optimization.md).
@@ -12,7 +12,7 @@ step-by-step confirmation. Decisions are recorded in
 | 1 | Camera visibility bounds + 2D offscreen culling + `CulledQuadCount` stats + tests + stress log | **Implemented** (awaiting overall Phase 14 confirmation) |
 | 2 | `SpriteRenderer.SortingOrder` (+ stable order) and `FlipX`/`FlipY` rendering controls + tests | **Implemented** |
 | 3 | `SpriteAtlasBuilder`: pack multiple `ImageData`/regions into a generated atlas texture for fewer texture switches + tests | **Implemented** |
-| 4 | Extend stats/benchmark (`TextureSwitchCount` etc.), stress/atlas demo comparison, docs and Phase 14 QA | **Implemented — awaiting owner acceptance** |
+| 4 | Extend stats/benchmark (`TextureSwitchCount` etc.), stress/atlas demo comparison, docs and Phase 14 QA | **Implemented — accepted** |
 
 ### Step 1 delivered
 

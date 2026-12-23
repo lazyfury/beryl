@@ -125,6 +125,9 @@ render identical checker/circle/arrow/gradient patterns with correct alignment a
 explains the comparison; field clear of HUD. Sandbox now passes world-pass stats (after world `End`,
 before UI) to `OnRenderComplete`.
 
-Next steps: owner acceptance of Phase 12/13/14; candidate directions: Tilemap, UI image/9-slice,
-Camera2D feel, particles, 2D post/lighting, scene serialization/prefabs, audio pooling/streaming,
-input/platform polish, glTF/advanced 3D, editor.
+Phase 15 Step 1 (UI images/textured buttons): `UIImage` and textured `UIButton` state textures/regions
+implemented in `Engine.UI` with tests; `--demo=ui` update/visual verification scheduled for Step 4.
+
+Next steps: owner confirmation for Phase 15 Step 2 (9-slice), then Step 3 UI performance and Step 4
+demo/docs; candidate directions: Tilemap, Camera2D feel, particles, 2D post/lighting, scene
+serialization/prefabs, audio pooling/streaming, input/platform polish, glTF/advanced 3D, editor.

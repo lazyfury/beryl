@@ -427,8 +427,15 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   quads=240/culled=4/drawCalls=121/textureSwitches=120), `SandboxApplication` forwards world-pass stats
   to `IDemo.OnRenderComplete` instead of UI-pass stats, stress/atlas logs include texture switches;
   1 new Rendering test (Rendering 54); Phase 14 all steps complete, awaiting owner acceptance.
-- Current test totals on macOS dev machine: 307 passed (Core 11, Mathematics 4, Scene 24, Rendering 54,
-  Assets 45, Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18, Procedural 21, Models 18),
+- Phase 15 (UI images/9-slice/optimization, incremental): **Step 1 implemented, awaiting owner confirmation** —
+  `Engine.UI.UIImage` (`Texture`/`Region`/`Color`/`FlipX`/`FlipY`), textured `UIButton` state
+  textures/regions (`Normal`/`Hover`/`Pressed`) with tint/fallback and solid-color default preserved,
+  `UISystem` draw/`DrawQuad` flip forwarding; 3 new UI tests (UI 21); ADR-020 accepted. Steps 2 (9-slice),
+  3 (UI layout/traversal performance + stats), 4 (UI demo/docs/QA) pending confirmation.
+- Phase 14 (2D rendering optimization): **accepted** — all 4 steps implemented (culling, sorting/flip,
+  texture atlas, texture-switch stats + `--demo=atlas`).
+- Current test totals on macOS dev machine: 310 passed (Core 11, Mathematics 4, Scene 24, Rendering 54,
+  Assets 45, Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 21, Procedural 21, Models 18),
   build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`,
   `atlas`; `--exit-after-frames=60`) exit code 0; visual UI/3D/graybox/model/atlas checks verified via
   macOS screenshots.
