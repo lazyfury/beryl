@@ -140,6 +140,7 @@ Simulation correctness must never depend on rendering frame rate.
 | [ADR-016](decisions/ADR-016-3d-rendering-foundation.md) | 3D rendering foundation: camera, meshes, depth buffer, lit material |
 | [ADR-017](decisions/ADR-017-procedural-assets.md) | Procedural prototype and graybox asset library |
 | [ADR-018](decisions/ADR-018-3d-polish-and-model-import.md) | 3D rendering polish and OBJ model import |
+| [ADR-019](decisions/ADR-019-2d-render-optimization.md) | 2D rendering optimization (incremental: culling/sorting/atlas/stats) |
 
 New significant decisions require a new ADR under `docs/architecture/decisions/` and owner approval before implementation.
 
@@ -193,5 +194,8 @@ Phase 13 is **implemented** (3D rendering polish + OBJ model import; see `docs/p
 ADR-018): MSAA window option, face culling, alpha cutoff, UV tiling/offset, `TextureLoader` wrap,
 `Engine.Models` (`MeshAsset`/`ObjMeshLoader`), sample `Assets/Models/crate.obj` and `--demo=model` —
 289 tests, build 0 warnings, all seven demo smokes exit 0, visual model screenshot verified. Owner
-acceptance is pending. Other candidates: scene serialization/prefabs, audio pooling/streaming,
-input/platform polish, glTF/advanced 3D. See `README.md` for the roadmap.
+acceptance is pending. Phase 14 (**2D rendering optimization**, incremental per ADR-019) is in
+progress: Step 1 (camera visible bounds, offscreen culling, `CulledQuadCount`) implemented and
+awaiting owner confirmation; Steps 2–4 (sorting/flip, texture atlas, stats/benchmark) plus the
+recorded 2D backlog (Tilemap, UI image/9-slice, Camera2D feel, particles, 2D post/lighting, scene
+serialization) remain pending. See `README.md` for the roadmap.

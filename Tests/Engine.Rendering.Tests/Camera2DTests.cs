@@ -111,4 +111,28 @@ public class Camera2DTests
         Assert.Throws<InvalidOperationException>(() =>
             new Camera2D { OrthographicSize = 0f }.ScreenToWorld(Vector2.Zero, viewport));
     }
+
+    [Fact]
+    public void GetVisibleWorldBounds_RespectsPositionAspectAndSize()
+    {
+        var camera = new Camera2D { Position = new Vector2(5f, -3f), OrthographicSize = 10f };
+        var bounds = camera.GetVisibleWorldBounds(16f / 9f);
+
+        Assert.Equal(5f - (10f * 16f / 9f), bounds.MinX, 4);
+        Assert.Equal(5f + (10f * 16f / 9f), bounds.MaxX, 4);
+        Assert.Equal(-13f, bounds.MinY, 4);
+        Assert.Equal(7f, bounds.MaxY, 4);
+        Assert.Equal(new Vector2(bounds.MaxX - bounds.MinX, 20f), bounds.Size);
+        Assert.True(bounds.Contains(new Vector2(5f, -3f)));
+        Assert.False(bounds.Contains(new Vector2(100f, 0f)));
+
+        var touching = new WorldBounds2D(bounds.MaxX, -1f, bounds.MaxX + 2f, 1f);
+        Assert.True(bounds.Intersects(touching));
+        Assert.False(bounds.Intersects(new WorldBounds2D(bounds.MaxX + 0.1f, -1f, bounds.MaxX + 2f, 1f)));
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => camera.GetVisibleWorldBounds(0f));
+        Assert.Throws<ArgumentOutOfRangeException>(() => camera.GetVisibleWorldBounds(float.NaN));
+        Assert.Throws<InvalidOperationException>(() => new Camera2D { OrthographicSize = 0f }.GetVisibleWorldBounds(1f));
+        Assert.Throws<InvalidOperationException>(() => new Camera2D { OrthographicSize = float.PositiveInfinity }.GetVisibleWorldBounds(1f));
+    }
 }

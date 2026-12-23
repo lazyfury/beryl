@@ -28,10 +28,13 @@ public sealed class Renderer2D : IDisposable
     private readonly SpriteVertex[] _vertices = new SpriteVertex[MaxQuadsPerBatch * VerticesPerQuad];
 
     private ITexture? _currentTexture;
+    private WorldBounds2D _visibleBounds;
+    private bool _cullingEnabled;
     private int _quadCount;
     private int _statsQuadCount;
     private int _statsDrawCallCount;
     private int _statsMaxQuadsInBatch;
+    private int _statsCulledQuadCount;
     private bool _isDrawing;
     private bool _skipFrame;
     private bool _disposed;
@@ -108,13 +111,26 @@ public sealed class Renderer2D : IDisposable
     public Renderer2DStats Stats { get; private set; }
 
     /// <summary>
-    /// Begins a draw pass for one frame. Must be paired with <see cref="End"/>.
+    /// Begins a draw pass for one frame with camera-based offscreen sprite culling enabled.
+    /// Must be paired with <see cref="End"/>.
     /// </summary>
-    /// <param name="camera">The camera used to compute the view-projection matrix.</param>
+    /// <param name="camera">The camera used to compute the view-projection matrix and visible bounds.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="camera"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">Thrown when a draw pass is already active.</exception>
     /// <exception cref="ObjectDisposedException">Thrown when the renderer has been disposed.</exception>
-    public void Begin(Camera2D camera)
+    public void Begin(Camera2D camera) => Begin(camera, enableCulling: true);
+
+    /// <summary>
+    /// Begins a draw pass for one frame. When <paramref name="enableCulling"/> is true, sprites whose
+    /// transformed world-space AABB does not intersect the camera's visible world bounds are skipped.
+    /// Must be paired with <see cref="End"/>.
+    /// </summary>
+    /// <param name="camera">The camera used to compute the view-projection matrix and visible bounds.</param>
+    /// <param name="enableCulling">Whether to cull sprites outside the camera view.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="camera"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when a draw pass is already active.</exception>
+    /// <exception cref="ObjectDisposedException">Thrown when the renderer has been disposed.</exception>
+    public void Begin(Camera2D camera, bool enableCulling)
     {
         ArgumentNullException.ThrowIfNull(camera);
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -127,9 +143,12 @@ public sealed class Renderer2D : IDisposable
         _isDrawing = true;
         _quadCount = 0;
         _currentTexture = null;
+        _cullingEnabled = false;
+        _visibleBounds = default;
         _statsQuadCount = 0;
         _statsDrawCallCount = 0;
         _statsMaxQuadsInBatch = 0;
+        _statsCulledQuadCount = 0;
         Stats = default;
 
         var width = _device.FramebufferWidth;
@@ -148,6 +167,12 @@ public sealed class Renderer2D : IDisposable
 
         var aspectRatio = (float)width / height;
         var viewProjection = camera.GetViewProjectionMatrix(aspectRatio);
+
+        if (enableCulling)
+        {
+            _visibleBounds = camera.GetVisibleWorldBounds(aspectRatio);
+            _cullingEnabled = true;
+        }
 
         _shader.Bind();
         _shader.SetUniform("uViewProjection", viewProjection);
@@ -185,9 +210,12 @@ public sealed class Renderer2D : IDisposable
         _isDrawing = true;
         _quadCount = 0;
         _currentTexture = null;
+        _cullingEnabled = false;
+        _visibleBounds = default;
         _statsQuadCount = 0;
         _statsDrawCallCount = 0;
         _statsMaxQuadsInBatch = 0;
+        _statsCulledQuadCount = 0;
         Stats = default;
 
         if (_device.FramebufferWidth <= 0 || _device.FramebufferHeight <= 0)
@@ -280,6 +308,28 @@ public sealed class Renderer2D : IDisposable
             v1 = (float)((long)sourceRegion.Y + sourceRegion.Height) / texture.Height;
         }
 
+        var halfWidth = size.X * 0.5f;
+        var halfHeight = size.Y * 0.5f;
+
+        var topLeft = Vector3.Transform(new Vector3(-halfWidth, halfHeight, 0f), worldTransform);
+        var topRight = Vector3.Transform(new Vector3(halfWidth, halfHeight, 0f), worldTransform);
+        var bottomRight = Vector3.Transform(new Vector3(halfWidth, -halfHeight, 0f), worldTransform);
+        var bottomLeft = Vector3.Transform(new Vector3(-halfWidth, -halfHeight, 0f), worldTransform);
+
+        if (_cullingEnabled)
+        {
+            var minX = MathF.Min(MathF.Min(topLeft.X, topRight.X), MathF.Min(bottomRight.X, bottomLeft.X));
+            var maxX = MathF.Max(MathF.Max(topLeft.X, topRight.X), MathF.Max(bottomRight.X, bottomLeft.X));
+            var minY = MathF.Min(MathF.Min(topLeft.Y, topRight.Y), MathF.Min(bottomRight.Y, bottomLeft.Y));
+            var maxY = MathF.Max(MathF.Max(topLeft.Y, topRight.Y), MathF.Max(bottomRight.Y, bottomLeft.Y));
+
+            if (!_visibleBounds.Intersects(new WorldBounds2D(minX, minY, maxX, maxY)))
+            {
+                _statsCulledQuadCount++;
+                return;
+            }
+        }
+
         if (_currentTexture is not null && !ReferenceEquals(_currentTexture, effectiveTexture) && _quadCount > 0)
         {
             Flush();
@@ -292,28 +342,13 @@ public sealed class Renderer2D : IDisposable
 
         _currentTexture = effectiveTexture;
 
-        var halfWidth = size.X * 0.5f;
-        var halfHeight = size.Y * 0.5f;
-
         var vertexStart = _quadCount * VerticesPerQuad;
 
         // Top-left origin UVs match the top-left-first pixel layout of decoded images.
-        _vertices[vertexStart + 0] = new SpriteVertex(
-            Vector3.Transform(new Vector3(-halfWidth, halfHeight, 0f), worldTransform),
-            color,
-            new Vector2(u0, v0));
-        _vertices[vertexStart + 1] = new SpriteVertex(
-            Vector3.Transform(new Vector3(halfWidth, halfHeight, 0f), worldTransform),
-            color,
-            new Vector2(u1, v0));
-        _vertices[vertexStart + 2] = new SpriteVertex(
-            Vector3.Transform(new Vector3(halfWidth, -halfHeight, 0f), worldTransform),
-            color,
-            new Vector2(u1, v1));
-        _vertices[vertexStart + 3] = new SpriteVertex(
-            Vector3.Transform(new Vector3(-halfWidth, -halfHeight, 0f), worldTransform),
-            color,
-            new Vector2(u0, v1));
+        _vertices[vertexStart + 0] = new SpriteVertex(topLeft, color, new Vector2(u0, v0));
+        _vertices[vertexStart + 1] = new SpriteVertex(topRight, color, new Vector2(u1, v0));
+        _vertices[vertexStart + 2] = new SpriteVertex(bottomRight, color, new Vector2(u1, v1));
+        _vertices[vertexStart + 3] = new SpriteVertex(bottomLeft, color, new Vector2(u0, v1));
 
         _quadCount++;
         _statsQuadCount++;
@@ -336,11 +371,17 @@ public sealed class Renderer2D : IDisposable
             Flush();
         }
 
-        Stats = new Renderer2DStats(_statsQuadCount, _statsDrawCallCount, _statsMaxQuadsInBatch);
+        Stats = new Renderer2DStats(
+            _statsQuadCount,
+            _statsDrawCallCount,
+            _statsMaxQuadsInBatch,
+            _statsCulledQuadCount);
 
         _isDrawing = false;
         _skipFrame = false;
         _currentTexture = null;
+        _cullingEnabled = false;
+        _visibleBounds = default;
         _quadCount = 0;
     }
 

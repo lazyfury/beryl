@@ -105,5 +105,9 @@ alpha-cutout marker plane (`AlphaCutoff=0.5`, `CullMode=None`) whose transparent
 discarded, and a UI HUD; window requests `msaa=4x`. Visual screenshot confirmed tiled ground, textured
 crate, cutout disc without quad transparency artifacts, smooth edges and HUD.
 
-Next steps: owner acceptance of Phase 12/13; candidate directions: scene serialization/prefabs, audio
-pooling/streaming, input/platform polish, glTF/advanced 3D, editor prerequisites.
+Phase 14 Step 1 (2D culling): stress demo periodic log now includes `render: ... culled=N ...`;
+`Renderer2D.Begin(camera)` culls offscreen sprites by world AABB by default.
+
+Next steps: owner confirmation for Phase 14 Step 2 (sorting/flip), then atlas packing and benchmark/docs;
+candidate directions: Tilemap, UI image/9-slice, Camera2D feel, particles, 2D post/lighting, scene
+serialization/prefabs, audio pooling/streaming, input/platform polish, glTF/advanced 3D, editor.

@@ -25,6 +25,34 @@ public sealed class Camera2D
     public Matrix4x4 GetViewMatrix() =>
         Matrix4x4.CreateTranslation(-Position.X, -Position.Y, -CameraDistance);
 
+    /// <summary>
+    /// Gets the world-space rectangle visible through this camera for the given viewport aspect ratio.
+    /// </summary>
+    /// <param name="aspectRatio">Viewport width divided by height; must be finite and positive.</param>
+    /// <returns>The visible world bounds centered on <see cref="Position"/>.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <see cref="OrthographicSize"/> is not finite/positive.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="aspectRatio"/> is not finite/positive.</exception>
+    public WorldBounds2D GetVisibleWorldBounds(float aspectRatio)
+    {
+        if (OrthographicSize <= 0f || !float.IsFinite(OrthographicSize))
+        {
+            throw new InvalidOperationException("OrthographicSize must be finite and greater than zero.");
+        }
+
+        if (aspectRatio <= 0f || !float.IsFinite(aspectRatio))
+        {
+            throw new ArgumentOutOfRangeException(nameof(aspectRatio), aspectRatio, "Aspect ratio must be finite and greater than zero.");
+        }
+
+        var halfWidth = OrthographicSize * aspectRatio;
+        var halfHeight = OrthographicSize;
+        return new WorldBounds2D(
+            Position.X - halfWidth,
+            Position.Y - halfHeight,
+            Position.X + halfWidth,
+            Position.Y + halfHeight);
+    }
+
     /// <summary>Creates the right-handed orthographic projection matrix.</summary>
     /// <param name="aspectRatio">Viewport width divided by height; must be positive.</param>
     /// <exception cref="InvalidOperationException">Thrown when <see cref="OrthographicSize"/> is not positive.</exception>

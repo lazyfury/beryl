@@ -406,7 +406,13 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `TextureOffset`, `CullMode`), `Renderer3D` shader/overload/culling state; new `Engine.Models`
   (`MeshAsset`, `ObjMeshLoader` OBJ geometry parser, `Assets/Models/crate.obj`), Sandbox
   `--demo=model`; 18 new Models tests + 2 new Rendering tests; ADR-018 accepted.
-- Current test totals on macOS dev machine: 289 passed (Core 11, Mathematics 4, Scene 24, Rendering 42,
+- Phase 14 (2D rendering optimization, incremental): **Step 1 implemented, awaiting owner confirmation** —
+  `WorldBounds2D`, `Camera2D.GetVisibleWorldBounds(aspect)`, `Renderer2D.Begin(camera, enableCulling)`
+  (existing `Begin(camera)` culls by default; `BeginScreen` never culls), world-AABB skip before
+  batch/flush, `Renderer2DStats.CulledQuadCount`, stress log `culled`; 6 new Rendering tests (Rendering
+  48); ADR-019 accepted. Steps 2 (sorting/flip), 3 (texture atlas), 4 (stats/benchmark/docs) pending
+  owner confirmation. Future 2D backlog recorded in `docs/phase-14-plan.md`.
+- Current test totals on macOS dev machine: 295 passed (Core 11, Mathematics 4, Scene 24, Rendering 48,
   Assets 39, Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18, Procedural 21, Models 18),
   build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`;
   `--exit-after-frames=60`) exit code 0; visual UI/3D/graybox/model checks verified via macOS screenshots.

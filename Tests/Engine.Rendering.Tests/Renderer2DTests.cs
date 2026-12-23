@@ -389,6 +389,84 @@ public class Renderer2DTests
     }
 
     [Fact]
+    public void Culling_SkipsOffscreenSprites_AndCountsThemInStats()
+    {
+        var (renderer, device) = CreateRenderer();
+        var texture = device.CreateTexture(CreateTextureDescription());
+
+        renderer.Begin(DefaultCamera); // visible world x in +-17.78, y in +-10
+        renderer.DrawSprite(Matrix4x4.Identity, new Vector2(2f, 2f), texture, Color.White);
+        renderer.DrawSprite(Matrix4x4.CreateTranslation(100f, 0f, 0f), new Vector2(2f, 2f), texture, Color.White);
+        renderer.DrawSprite(Matrix4x4.CreateTranslation(0f, 50f, 0f), new Vector2(2f, 2f), texture, Color.White);
+        renderer.DrawSprite(Matrix4x4.CreateTranslation(16.5f, 0f, 0f), new Vector2(2f, 2f), texture, Color.White);
+        renderer.End();
+
+        Assert.Equal(new[] { 12 }, device.DrawIndexCounts);
+        Assert.Equal(new Renderer2DStats(2, 1, 2, 2), renderer.Stats);
+    }
+
+    [Fact]
+    public void Culling_AllOffscreen_ProducesNoDrawCallsOrVertexUploads()
+    {
+        var (renderer, device) = CreateRenderer();
+
+        renderer.Begin(DefaultCamera);
+        renderer.DrawSprite(Matrix4x4.CreateTranslation(100f, 100f, 0f), Vector2.One, null, Color.White);
+        renderer.DrawSprite(Matrix4x4.CreateTranslation(-100f, -100f, 0f), Vector2.One, null, Color.White);
+        renderer.End();
+
+        Assert.Empty(device.DrawIndexCounts);
+        Assert.Equal(new Renderer2DStats(0, 0, 0, 2), renderer.Stats);
+        Assert.Empty(device.Buffers[0].Updates);
+    }
+
+    [Fact]
+    public void Culling_Disabled_DrawsOffscreenSprites()
+    {
+        var (renderer, device) = CreateRenderer();
+
+        renderer.Begin(DefaultCamera, enableCulling: false);
+        renderer.DrawSprite(Matrix4x4.CreateTranslation(100f, 100f, 0f), Vector2.One, null, Color.White);
+        renderer.End();
+
+        Assert.Equal(new[] { 6 }, device.DrawIndexCounts);
+        Assert.Equal(new Renderer2DStats(1, 1, 1, 0), renderer.Stats);
+    }
+
+    [Fact]
+    public void Culling_UsesTransformedWorldAabbForRotatedSprites()
+    {
+        var (renderer, device) = CreateRenderer();
+        var rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI * 0.25f);
+
+        renderer.Begin(DefaultCamera); // half width ~17.7778
+        // Center 19 with size 2: unrotated minX = 18 (culled); rotated 45deg AABB minX ~= 17.586 (visible).
+        renderer.DrawSprite(Matrix4x4.CreateTranslation(19f, 0f, 0f), new Vector2(2f, 2f), null, Color.White);
+        renderer.DrawSprite(
+            Matrix4x4.CreateFromQuaternion(rotation) * Matrix4x4.CreateTranslation(19f, 0f, 0f),
+            new Vector2(2f, 2f),
+            null,
+            Color.White);
+        renderer.End();
+
+        Assert.Equal(new[] { 6 }, device.DrawIndexCounts);
+        Assert.Equal(new Renderer2DStats(1, 1, 1, 1), renderer.Stats);
+    }
+
+    [Fact]
+    public void BeginScreen_DoesNotCullInScreenSpace()
+    {
+        var (renderer, device) = CreateRenderer();
+
+        renderer.BeginScreen(1280f, 720f);
+        renderer.DrawSprite(Matrix4x4.CreateTranslation(-500f, 500f, 0f), Vector2.One, null, Color.White);
+        renderer.End();
+
+        Assert.Equal(new[] { 6 }, device.DrawIndexCounts);
+        Assert.Equal(new Renderer2DStats(1, 1, 1, 0), renderer.Stats);
+    }
+
+    [Fact]
     public void CreateRenderer_RequiresInitializedDevice()
     {
         var device = new FakeGraphicsDevice { IsInitialized = false };

@@ -2,7 +2,7 @@
 
 A modular, desktop, 2D-first custom game engine written in C# on .NET 10, built on Silk.NET with an OpenGL 3.3 Core Profile backend.
 
-> **Status — Phase 13 implemented (owner acceptance pending).** Milestone 1 and Phases 2–12 are accepted; Phase 8 asset-database/UUID proposal remains deferred. Phase 13 adds 3D rendering polish (MSAA window option, face culling, alpha cutoff, UV tiling/offset, Repeat-aware `TextureLoader`) and `Engine.Models` OBJ import (`MeshAsset`, `ObjMeshLoader`, `--demo=model`): build 0 warnings, 289 unit tests pass, all seven Sandbox demo smoke runs exit 0, model visual check verified. See [`docs/phase-13-plan.md`](docs/phase-13-plan.md), [`docs/phase-12-plan.md`](docs/phase-12-plan.md), [`docs/demos.md`](docs/demos.md).
+> **Status — Phase 14 in progress (Step 1 implemented, awaiting owner confirmation).** Milestone 1 and Phases 2–12 are accepted; Phase 13 (3D polish + OBJ import) is implemented and pending acceptance; Phase 8 asset-database/UUID proposal remains deferred. Phase 14 optimizes 2D rendering step by step: Step 1 adds camera visible bounds, 2D offscreen culling and `CulledQuadCount` (295 tests pass, build 0 warnings); Steps 2–4 (sorting/flip, texture atlas, stats/benchmark) are pending confirmation. See [`docs/phase-14-plan.md`](docs/phase-14-plan.md), [`docs/phase-13-plan.md`](docs/phase-13-plan.md), [`docs/demos.md`](docs/demos.md).
 
 ## Goals
 
@@ -120,6 +120,7 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 - [`docs/phase-11-plan.md`](docs/phase-11-plan.md) — Phase 11 plan: 3D rendering foundation (accepted).
 - [`docs/phase-12-plan.md`](docs/phase-12-plan.md) — Phase 12 plan: procedural prototype/graybox asset library (implemented; owner acceptance pending).
 - [`docs/phase-13-plan.md`](docs/phase-13-plan.md) — Phase 13 plan: 3D rendering polish (MSAA/culling/alpha cutoff/tiling) and OBJ model import (implemented; owner acceptance pending).
+- [`docs/phase-14-plan.md`](docs/phase-14-plan.md) — Phase 14 plan: 2D rendering optimization, incremental steps (Step 1 implemented; awaiting confirmation).
 - [`docs/procedural-assets.md`](docs/procedural-assets.md) — procedural texture/mesh/2D helper catalog and usage.
 - [`docs/learning/phase-1-concepts.md`](docs/learning/phase-1-concepts.md) — knowledge/concepts needed for Phase 1.
 - [`AGENTS.md`](AGENTS.md) — rules for contributors and AI agents.
@@ -142,6 +143,7 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 | 11 | 3D rendering foundation: perspective camera, meshes, depth buffer, lit material, `--demo=3d` + procedural dice | Accepted (`docs/phase-11-plan.md`, ADR-016) |
 | 12 | Procedural prototype/graybox assets: generated 2D textures, 3D graybox meshes, 2D quad helpers, `--demo=graybox` | Implemented (`docs/phase-12-plan.md`, ADR-017); automated checks + visual graybox check verified, owner acceptance pending |
 | 13 | 3D rendering polish (MSAA, culling, alpha cutoff, UV tiling, `TextureLoader` wrap) + `Engine.Models` OBJ import, `--demo=model` | Implemented (`docs/phase-13-plan.md`, ADR-018); automated checks + visual model check verified, owner acceptance pending |
-| 14+ | Remaining gaps: scene serialization, audio pooling, input/platform polish, glTF/advanced 3D, editor | Planned |
+| 14 | 2D rendering optimization: camera culling (Step 1), sorting/flip (Step 2), texture atlas (Step 3), stats/benchmark (Step 4) | In progress (`docs/phase-14-plan.md`, ADR-019); Step 1 implemented, Steps 2–4 pending confirmation |
+| 15+ | Remaining gaps: Tilemap, UI image/9-slice, Camera2D feel, particles, 2D post/lighting, scene serialization, audio, input/platform polish, glTF/editor | Backlog/planned |
 
 Milestone 1 is accepted only when the Sandbox builds, opens a window with an OpenGL 3.3 Core context, renders a configurable clear color through a controlled game loop, and shuts down deterministically.
