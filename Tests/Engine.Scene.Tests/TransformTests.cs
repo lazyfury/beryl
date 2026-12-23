@@ -61,6 +61,58 @@ public class TransformTests
     }
 
     [Fact]
+    public void WorldMatrix_CacheRefreshesAfterLocalParentAndHierarchyChanges()
+    {
+        var scene = new Scene();
+        var parent = scene.CreateEntity("Parent").Transform;
+        var child = scene.CreateEntity("Child").Transform;
+        var grandchild = scene.CreateEntity("Grandchild").Transform;
+        child.SetParent(parent);
+        grandchild.SetParent(child);
+        parent.LocalPosition = new System.Numerics.Vector3(10f, 0f, 0f);
+        child.LocalPosition = new System.Numerics.Vector3(1f, 0f, 0f);
+        grandchild.LocalPosition = new System.Numerics.Vector3(0f, 1f, 0f);
+
+        var initial = grandchild.WorldMatrix;
+        AssertNearlyEqual(new System.Numerics.Vector3(11f, 1f, 0f), System.Numerics.Vector3.Transform(System.Numerics.Vector3.Zero, initial));
+
+        // Reading repeatedly returns the same cached world matrix.
+        Assert.Equal(initial, grandchild.WorldMatrix);
+
+        // Local change refreshes this transform and descendants.
+        grandchild.LocalPosition = new System.Numerics.Vector3(2f, 3f, 0f);
+        AssertNearlyEqual(
+            new System.Numerics.Vector3(13f, 3f, 0f),
+            System.Numerics.Vector3.Transform(System.Numerics.Vector3.Zero, grandchild.WorldMatrix));
+
+        // Ancestor change invalidates cached child matrices.
+        parent.LocalPosition = new System.Numerics.Vector3(20f, 0f, 0f);
+        AssertNearlyEqual(
+            new System.Numerics.Vector3(23f, 3f, 0f),
+            System.Numerics.Vector3.Transform(System.Numerics.Vector3.Zero, grandchild.WorldMatrix));
+
+        // Rotation and scale changes are reflected in cached matrices.
+        parent.LocalRotation = System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitZ, MathF.PI / 2f);
+        parent.LocalScale = new System.Numerics.Vector3(2f, 2f, 2f);
+        AssertNearlyEqual(
+            new System.Numerics.Vector3(14f, 6f, 0f),
+            System.Numerics.Vector3.Transform(System.Numerics.Vector3.Zero, grandchild.WorldMatrix));
+
+        // Reparenting invalidates the moved subtree.
+        var other = scene.CreateEntity("Other").Transform;
+        grandchild.SetParent(other);
+        AssertNearlyEqual(
+            new System.Numerics.Vector3(2f, 3f, 0f),
+            System.Numerics.Vector3.Transform(System.Numerics.Vector3.Zero, grandchild.WorldMatrix));
+
+        // Reassigning the same local value is harmless and keeps the world transform.
+        grandchild.LocalPosition = new System.Numerics.Vector3(2f, 3f, 0f);
+        AssertNearlyEqual(
+            new System.Numerics.Vector3(2f, 3f, 0f),
+            System.Numerics.Vector3.Transform(System.Numerics.Vector3.Zero, grandchild.WorldMatrix));
+    }
+
+    [Fact]
     public void SetParent_UpdatesHierarchyLinks()
     {
         var scene = new Scene();

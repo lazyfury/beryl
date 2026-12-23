@@ -16,6 +16,10 @@ public sealed class Transform : Component
     private Vector3 _localPosition = Vector3.Zero;
     private Quaternion _localRotation = Quaternion.Identity;
     private Vector3 _localScale = Vector3.One;
+    private Matrix4x4 _localMatrix;
+    private Matrix4x4 _worldMatrix;
+    private bool _localMatrixDirty = true;
+    private bool _worldMatrixDirty = true;
 
     /// <summary>Creates a root transform with identity local transform and no children.</summary>
     public Transform()
@@ -39,36 +43,88 @@ public sealed class Transform : Component
     public Vector3 LocalPosition
     {
         get => _localPosition;
-        set => _localPosition = value;
+        set
+        {
+            if (_localPosition == value)
+            {
+                return;
+            }
+
+            _localPosition = value;
+            InvalidateLocalMatrix();
+        }
     }
 
     /// <summary>Gets or sets the rotation relative to the parent.</summary>
     public Quaternion LocalRotation
     {
         get => _localRotation;
-        set => _localRotation = value;
+        set
+        {
+            if (_localRotation == value)
+            {
+                return;
+            }
+
+            _localRotation = value;
+            InvalidateLocalMatrix();
+        }
     }
 
     /// <summary>Gets or sets the scale relative to the parent.</summary>
     public Vector3 LocalScale
     {
         get => _localScale;
-        set => _localScale = value;
+        set
+        {
+            if (_localScale == value)
+            {
+                return;
+            }
+
+            _localScale = value;
+            InvalidateLocalMatrix();
+        }
     }
 
     /// <summary>
     /// Gets the local matrix composed as scale * rotation * translation for row vectors
-    /// (<c>Vector3.Transform(v, matrix)</c>).
+    /// (<c>Vector3.Transform(v, matrix)</c>). Cached until local transform values change.
     /// </summary>
-    public Matrix4x4 LocalMatrix =>
-        Matrix4x4.CreateScale(_localScale) *
-        Matrix4x4.CreateFromQuaternion(_localRotation) *
-        Matrix4x4.CreateTranslation(_localPosition);
+    public Matrix4x4 LocalMatrix
+    {
+        get
+        {
+            if (_localMatrixDirty)
+            {
+                _localMatrix =
+                    Matrix4x4.CreateScale(_localScale) *
+                    Matrix4x4.CreateFromQuaternion(_localRotation) *
+                    Matrix4x4.CreateTranslation(_localPosition);
+                _localMatrixDirty = false;
+            }
+
+            return _localMatrix;
+        }
+    }
 
     /// <summary>
-    /// Gets the world matrix: <c>LocalMatrix * Parent.WorldMatrix</c> for row vectors.
+    /// Gets the world matrix: <c>LocalMatrix * Parent.WorldMatrix</c> for row vectors. Cached until
+    /// this transform or an ancestor changes local values or hierarchy links.
     /// </summary>
-    public Matrix4x4 WorldMatrix => _parent is null ? LocalMatrix : LocalMatrix * _parent.WorldMatrix;
+    public Matrix4x4 WorldMatrix
+    {
+        get
+        {
+            if (_worldMatrixDirty)
+            {
+                _worldMatrix = _parent is null ? LocalMatrix : LocalMatrix * _parent.WorldMatrix;
+                _worldMatrixDirty = false;
+            }
+
+            return _worldMatrix;
+        }
+    }
 
     /// <summary>
     /// Parents this transform under <paramref name="parent"/>, or detaches it when
@@ -118,6 +174,23 @@ public sealed class Transform : Component
 
         _parent?._children.Remove(this);
         _parent = parent;
+        InvalidateWorldMatrixSubtree();
+    }
+
+    private void InvalidateLocalMatrix()
+    {
+        _localMatrixDirty = true;
+        InvalidateWorldMatrixSubtree();
+    }
+
+    private void InvalidateWorldMatrixSubtree()
+    {
+        _worldMatrixDirty = true;
+
+        for (var index = 0; index < _children.Count; index++)
+        {
+            _children[index].InvalidateWorldMatrixSubtree();
+        }
     }
 
     private bool IsDescendantOf(Transform ancestor)
