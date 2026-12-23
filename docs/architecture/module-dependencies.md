@@ -192,6 +192,13 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
 - Asset identity is `(Type, AssetPath)`; no global UUIDs were added (editor GUIDs deferred to the
   serialization/editor phase per ADR-008).
 
+### Phase 12 proposal (procedural prototype/graybox assets)
+
+- Proposed new `Engine.Procedural` module at `Engine/Engine.Procedural` with edges to `Engine.Assets`,
+  `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene`; `Sandbox.Game →
+  Engine.Procedural`; new `Tests/Engine.Procedural.Tests`. No new packages/backends/file pipeline;
+  optional offline exporter deferred (ADR-017 / `docs/phase-12-plan.md`, owner approval pending).
+
 ### Phase 11 note (3D rendering foundation)
 
 - No new projects, packages or reference edges: additive `Engine.Graphics` members

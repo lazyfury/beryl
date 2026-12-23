@@ -72,6 +72,7 @@ Dependency direction is always downward (or sideways within the same layer when 
 | `Engine.Audio` / `Engine.Audio.OpenAL` | Audio clips, WAV loader, device/source contracts, OpenAL backend wrapper. | Implemented (Phase 7) |
 | `Engine.Text` | Font assets, text layout, glyph atlas/rendering, world-space `TextLabel`. | Implemented (Phase 10) |
 | `Engine.UI` | Retained UI tree, screen-relative viewports, panels/labels/buttons, input. | Implemented (Phase 10) |
+| `Engine.Procedural` | Deterministic procedural textures, prototype/graybox meshes, 2D quad helpers. | Proposed (Phase 12) |
 | `Editor/Engine.Editor` | Scene editor. | Future |
 
 ## 4. Key Boundaries
@@ -136,6 +137,7 @@ Simulation correctness must never depend on rendering frame rate.
 | [ADR-014](decisions/ADR-014-text-rendering.md) | Text rendering pipeline and world-space labels |
 | [ADR-015](decisions/ADR-015-ui-system.md) | UI system: retained tree, screen-relative viewports, input and clipping |
 | [ADR-016](decisions/ADR-016-3d-rendering-foundation.md) | 3D rendering foundation: camera, meshes, depth buffer, lit material |
+| [ADR-017](decisions/ADR-017-procedural-assets.md) | Procedural prototype and graybox asset library (proposed) |
 
 New significant decisions require a new ADR under `docs/architecture/decisions/` and owner approval before implementation.
 
@@ -180,5 +182,9 @@ verified and owner-accepted. Phase 11 is **accepted** (3D rendering foundation; 
 `docs/phase-11-plan.md` and ADR-016): `Camera3D`, `Mesh`/`MeshVertex` (cube/plane/dice procedural
 primitives), `MeshRenderer`, `Renderer3D`/`Renderer3DStats` with a default lit shader, depth
 test/clear and shader float/Vector3 uniforms, `--demo=3d` (plane + spinning procedural dice + cubes +
-UI HUD) — 248 tests, build 0 warnings, all five demo smokes exit 0, visual 3D/dice screenshot verified. Other candidates: scene serialization/prefabs, audio pooling/
-streaming, input/platform polish, model import/advanced 3D. See `README.md` for the roadmap.
+UI HUD) — 248 tests, build 0 warnings, all five demo smokes exit 0, visual 3D/dice screenshot verified.
+Phase 12 (procedural prototype/graybox asset library: new `Engine.Procedural` module with deterministic
+2D textures, 3D graybox meshes, palette + 2D quad helpers, `--demo=graybox`, no new packages/file
+pipeline) is **proposed** in `docs/phase-12-plan.md` and ADR-017, pending owner approval. Other
+candidates: scene serialization/prefabs, audio pooling/streaming, input/platform polish, model
+import/advanced 3D. See `README.md` for the roadmap.

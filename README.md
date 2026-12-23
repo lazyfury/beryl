@@ -117,7 +117,8 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 - [`docs/demos.md`](docs/demos.md) — Sandbox capability demos (`--demo=showcase|physics|stress`) and capability evaluation results/gaps.
 - [`docs/phase-9-plan.md`](docs/phase-9-plan.md) — Phase 9 plan: demo feedback iteration (contact events, screen-space helpers, render stats) (accepted).
 - [`docs/phase-10-plan.md`](docs/phase-10-plan.md) — Phase 10 plan: text rendering, world-space labels, and UI system with screen-relative viewports (accepted).
-- [`docs/phase-11-plan.md`](docs/phase-11-plan.md) — Phase 11 plan: 3D rendering foundation (implemented; owner acceptance pending).
+- [`docs/phase-11-plan.md`](docs/phase-11-plan.md) — Phase 11 plan: 3D rendering foundation (accepted).
+- [`docs/phase-12-plan.md`](docs/phase-12-plan.md) — Phase 12 plan: procedural prototype/graybox asset library (proposed).
 - [`docs/learning/phase-1-concepts.md`](docs/learning/phase-1-concepts.md) — knowledge/concepts needed for Phase 1.
 - [`AGENTS.md`](AGENTS.md) — rules for contributors and AI agents.
 
@@ -137,6 +138,7 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 | 9 | Demo feedback iteration: physics contact events, camera screen-space helpers, renderer stats | Accepted (`docs/phase-9-plan.md`, ADR-013) |
 | 10 | Text/font pipeline + world-space labels (`Engine.Text`) and UI system with screen-relative viewports (`Engine.UI`) | Accepted (`docs/phase-10-plan.md`, ADR-014/ADR-015) |
 | 11 | 3D rendering foundation: perspective camera, meshes, depth buffer, lit material, `--demo=3d` + procedural dice | Accepted (`docs/phase-11-plan.md`, ADR-016) |
-| 12+ | Remaining gaps: scene serialization, audio pooling, input/platform polish, model import/advanced 3D | Planned |
+| 12 | Procedural prototype/graybox assets: generated 2D textures, 3D graybox meshes, 2D quad helpers, `--demo=graybox` | Plan proposed (`docs/phase-12-plan.md`, ADR-017); approval pending |
+| 13+ | Remaining gaps: scene serialization, audio pooling, input/platform polish, model import/advanced 3D | Planned |
 
 Milestone 1 is accepted only when the Sandbox builds, opens a window with an OpenGL 3.3 Core context, renders a configurable clear color through a controlled game loop, and shuts down deterministically.

@@ -427,9 +427,13 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   (`BeginScreen`, scissor, `ITexture.UpdateRegion`).
 - Phase 11 (3D rendering foundation): **accepted** — see `docs/phase-11-plan.md` and ADR-016; no new
   projects/packages/edges; includes procedural `Mesh.CreateDice` and `--demo=3d` dice demo.
-- Phase 8 asset-database/UUID proposal remains deferred (`docs/phase-8-plan.md`, ADR-012). Next
-  direction to be chosen from remaining gaps (scene serialization, audio pooling/streaming, input/
-  platform polish, model import/advanced 3D).
+- Phase 12 (procedural prototype/graybox asset library): **proposed** in `docs/phase-12-plan.md` and
+  ADR-017 — new `Engine.Procedural` module (CPU/GPU generated 2D textures/patterns, 3D graybox meshes
+  ramp/stairs/pillar/wall/doorway/sphere/cylinder, palette + 2D quad helpers), `Sandbox --demo=graybox`,
+  new `Tests/Engine.Procedural.Tests`; runtime-only generation, no new packages/file formats; edges
+  `Engine.Procedural → Assets, Graphics, Mathematics, Rendering, Scene` and `Sandbox.Game →
+  Engine.Procedural`; pending owner approval.
+- Phase 8 asset-database/UUID proposal remains deferred (`docs/phase-8-plan.md`, ADR-012).
 
 ---
 
