@@ -21,6 +21,7 @@ Significant architectural decisions are recorded here. Do not silently reverse a
 | [ADR-013](ADR-013-demo-feedback-iteration.md) | Demo feedback: physics contact events, camera screen-space helpers, renderer stats | Accepted (Phase 9, implemented) |
 | [ADR-014](ADR-014-text-rendering.md) | Text rendering pipeline and world-space labels | Accepted (Phase 10, implemented) |
 | [ADR-015](ADR-015-ui-system.md) | UI system: retained tree, screen-relative viewports, input and clipping | Accepted (Phase 10, implemented) |
+| [ADR-016](ADR-016-3d-rendering-foundation.md) | 3D rendering foundation: camera, meshes, depth buffer, lit material | Proposed (Phase 11, owner approval pending) |
 
 ## Template
 

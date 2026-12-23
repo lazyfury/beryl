@@ -380,7 +380,7 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   Audio.OpenAL references it; no Silk types in public APIs); `Engine.Audio → Engine.Assets`;
   `Sandbox.Game` loads `Assets/Audio/sandbox-tone.wav` via `AssetManager` and plays on Space with
   silent fallback if OpenAL is unavailable; 20 audio tests; ADR-011 accepted.
-- Phase 10 (text + UI): **implemented, owner acceptance pending** — new `Engine.Text` (`FontFace`,
+- Phase 10 (text + UI): **accepted** — new `Engine.Text` (`FontFace`,
   `TrueTypeFontLoader`, `TextLayoutEngine`/options/result, `TextRenderer` dynamic glyph atlas,
   `TextLabel` world-space component) and `Engine.UI` (`UIRect`, `UIElement`, `UIViewport` with
   screen-relative anchors, `UIPanel`/`UILabel`/`UIButton`, `UISystem` input hit-testing + clipped screen
@@ -416,12 +416,14 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `Renderer2D.Stats` (`Renderer2DStats`: quads/draw calls/largest batch); demos updated (physics click
   spawn via viewport size provider + contact-driven tone cooldown, stress render-stat logs); 10 new
   tests (197 total: Rendering 26, Physics 28); ADR-013 accepted.
-- Phase 10 (text + UI): **implemented, owner acceptance pending** — see `docs/phase-10-plan.md`,
-  ADR-014/015; includes OFL font asset `Assets/Fonts/Lato-Regular.ttf` + `OFL.txt`, `--demo=ui`, and
-  additive graphics/rendering APIs (`BeginScreen`, scissor, `ITexture.UpdateRegion`).
-- Phase 8 asset-database/UUID proposal remains deferred (`docs/phase-8-plan.md`, ADR-012). Next
-  direction after Phase 10 acceptance to be chosen from remaining demo gaps (scene serialization,
-  audio pooling/streaming, input/platform polish, 3D rendering).
+- Phase 10 (text + UI): **accepted** — see `docs/phase-10-plan.md`, ADR-014/015; includes OFL font
+  asset `Assets/Fonts/Lato-Regular.ttf` + `OFL.txt`, `--demo=ui`, and additive graphics/rendering APIs
+  (`BeginScreen`, scissor, `ITexture.UpdateRegion`).
+- Phase 11 (3D rendering foundation): **proposed** in `docs/phase-11-plan.md` and ADR-016 —
+  `Camera3D`, `Mesh`/`MeshVertex`, `MeshRenderer`, `Renderer3D`/stats, default lit GLSL shader,
+  additive `IGraphicsDevice.EnableDepthTest` + depth clear/window depth bits + `IShader` float/Vector3
+  uniforms, `IDemo.OnRender3D` + `--demo=3d`; no new projects/packages/edges. Pending owner approval.
+- Phase 8 asset-database/UUID proposal remains deferred (`docs/phase-8-plan.md`, ADR-012).
 
 ---
 

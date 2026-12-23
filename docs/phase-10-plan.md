@@ -1,7 +1,7 @@
 # Phase 10 Plan — Text Rendering and UI System (Large Milestone)
 
-**Status: Implemented** — automated tests, all demo smoke runs and visual UI/world-label check verified;
-owner acceptance pending.
+**Status: Accepted** — automated tests, all demo smoke runs and visual UI/world-label check verified;
+owner confirmed acceptance.
 
 Phase 10 addresses the remaining high-priority demo gap (no text/HUD) and introduces a screen-space UI
 layer alongside world-space 2D text labels. It is split into two milestones that share one text
@@ -171,7 +171,7 @@ See [ADR-014](architecture/decisions/ADR-014-text-rendering.md) and
 | 5 | Scissor + UI rendering | `IGraphicsDevice.SetScissor/ResetScissor` + OpenGL backend; `UISystem`/screen pass; clipping; render tests | Done |
 | 6 | UI input + buttons | Hit-testing/pointer routing, `UIButton` states/`Clicked`, `PointerOverUI`, fake input tests | Done |
 | 7 | Sandbox `ui` demo | Anchored viewports, panels/labels/buttons, world-space labels, resize/HiDPI check; existing demos/smoke intact | Done |
-| 8 | QA/docs | Build 0 warnings, full tests, dependency/API audit, smoke + visual screenshots, package/font license notes, docs status | Done |
+| 8 | QA/docs | Build 0 warnings, full tests, dependency/API audit, smoke + visual screenshots, package/font license notes, docs status | Done (owner accepted) |
 
 ## 4. Acceptance Criteria
 
@@ -263,9 +263,8 @@ Automated (macOS, .NET SDK 10.0.405):
 - Known nuance: `ITexture.UpdateRegion` was added (not explicitly listed in the original plan) to
   support incremental glyph-atlas uploads; recorded in ADR-014/015 and dependency notes.
 
-Manual checks pending: click buttons (`Increment Counter`, `Play Tone`, `Toggle World Label`), drag
-resize the window to confirm anchored viewports follow, and camera pan/zoom over world labels
-(automation permission still blocks synthetic input). Windows/Linux runtime remains unverified.
+Manual checks: owner confirmed acceptance of the `--demo=ui` text/UI/world-label behavior. Windows/Linux
+runtime remains unverified.
 
 ## 8. Risks and Notes
 

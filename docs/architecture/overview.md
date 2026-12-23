@@ -135,6 +135,7 @@ Simulation correctness must never depend on rendering frame rate.
 | [ADR-013](decisions/ADR-013-demo-feedback-iteration.md) | Demo feedback: physics contact events, camera screen-space helpers, renderer stats |
 | [ADR-014](decisions/ADR-014-text-rendering.md) | Text rendering pipeline and world-space labels |
 | [ADR-015](decisions/ADR-015-ui-system.md) | UI system: retained tree, screen-relative viewports, input and clipping |
+| [ADR-016](decisions/ADR-016-3d-rendering-foundation.md) | 3D rendering foundation: camera, meshes, depth buffer, lit material (proposed) |
 
 New significant decisions require a new ADR under `docs/architecture/decisions/` and owner approval before implementation.
 
@@ -171,11 +172,12 @@ Phase 8 asset-database/UUID proposal is **deferred**. Three Sandbox capability d
 addressed the highest-friction gaps: `PhysicsSystem.ContactBegun`/`ContactEnded` (+`PhysicsContact`),
 `Camera2D.ScreenToWorld`/`WorldToScreen`, and `Renderer2D.Stats` (`Renderer2DStats`); demos now support
 cursor click-spawning, contact-driven impact tones and render-stat logging. 197 tests pass, build 0
-warnings, all demo smoke runs exit 0. Phase 10 is **implemented** (text/font pipeline + world-space
+warnings, all demo smoke runs exit 0. Phase 10 is **accepted** (text/font pipeline + world-space
 `TextLabel` in `Engine.Text`; retained UI tree with screen-relative anchored `UIViewport`s, panels/
 labels/buttons, scissor clipping and pointer input in `Engine.UI`; see `docs/phase-10-plan.md` and
-ADR-014/015): `StbTrueTypeSharp 1.26.13`, OFL Lato font asset, `Assets/Fonts`, `UIViewport` anchoring,
-`Renderer2D.BeginScreen`, `IGraphicsDevice.SetScissor/ResetScissor`, `ITexture.UpdateRegion`, new
-`--demo=ui`; 236 tests pass, build 0 warnings, all four demo smoke runs exit 0, visual UI check
-verified. Owner acceptance is pending. Other candidates: scene serialization/prefabs, audio pooling/
-streaming, input/platform polish, 3D rendering. See `README.md` for the roadmap.
+ADR-014/015): 236 tests pass, build 0 warnings, all four demo smoke runs exit 0, visual UI check
+verified and owner-accepted. Phase 11 (3D rendering foundation: `Camera3D`, `Mesh`/`MeshVertex`,
+`MeshRenderer`, `Renderer3D`, depth test/clear, shader float/Vector3 uniforms, `--demo=3d`) is
+**proposed** in `docs/phase-11-plan.md` and ADR-016, pending owner approval. Other candidates: scene
+serialization/prefabs, audio pooling/streaming, input/platform polish, model import/advanced 3D. See
+`README.md` for the roadmap.
