@@ -60,6 +60,8 @@ public sealed class UILabel : UIElement
     /// <summary>Gets or sets the label text.</summary>
     public string Text { get; set; } = string.Empty;
 
+    internal TextLayoutCache TextCache { get; } = new();
+
     /// <summary>Gets or sets the logical-pixel font size (finite, greater than zero). Defaults to 16.</summary>
     public float FontSize
     {
@@ -116,6 +118,8 @@ public sealed class UIButton : UIElement
 
     /// <summary>Gets or sets the font face; null draws no text.</summary>
     public Engine.Text.FontFace? Font { get; set; }
+
+    internal TextLayoutCache TextCache { get; } = new();
 
     /// <summary>Gets or sets the logical-pixel font size (finite, greater than zero). Defaults to 16.</summary>
     public float FontSize

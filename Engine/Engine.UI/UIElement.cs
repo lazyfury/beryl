@@ -25,7 +25,14 @@ public class UIElement
         set
         {
             UILayoutValidation.Anchor(value, nameof(value));
+
+            if (_anchorMin == value)
+            {
+                return;
+            }
+
             _anchorMin = value;
+            InvalidateLayout();
         }
     }
 
@@ -36,7 +43,14 @@ public class UIElement
         set
         {
             UILayoutValidation.Anchor(value, nameof(value));
+
+            if (_anchorMax == value)
+            {
+                return;
+            }
+
             _anchorMax = value;
+            InvalidateLayout();
         }
     }
 
@@ -47,7 +61,14 @@ public class UIElement
         set
         {
             UILayoutValidation.Finite(value, nameof(value));
+
+            if (_offsetMin == value)
+            {
+                return;
+            }
+
             _offsetMin = value;
+            InvalidateLayout();
         }
     }
 
@@ -58,7 +79,14 @@ public class UIElement
         set
         {
             UILayoutValidation.Finite(value, nameof(value));
+
+            if (_offsetMax == value)
+            {
+                return;
+            }
+
             _offsetMax = value;
+            InvalidateLayout();
         }
     }
 
@@ -83,6 +111,34 @@ public class UIElement
     /// <summary>Gets the resolved screen-space rectangle after layout (valid after a layout resolve).</summary>
     public UIRect ResolvedRect { get; internal set; }
 
+    /// <summary>Gets the owning viewport when this element is attached directly to one.</summary>
+    internal UIViewport? OwnerViewport { get; private set; }
+
+    internal void AttachViewport(UIViewport viewport)
+    {
+        OwnerViewport = viewport;
+    }
+
+    internal void DetachViewport(UIViewport viewport)
+    {
+        if (ReferenceEquals(OwnerViewport, viewport))
+        {
+            OwnerViewport = null;
+        }
+    }
+
+    private void InvalidateLayout()
+    {
+        var root = this;
+
+        while (root.Parent is not null)
+        {
+            root = root.Parent;
+        }
+
+        root.OwnerViewport?.InvalidateLayout();
+    }
+
     /// <summary>Adds a child element.</summary>
     /// <typeparam name="T">Element type.</typeparam>
     /// <param name="child">Element to add; must not already have a parent.</param>
@@ -99,13 +155,27 @@ public class UIElement
             throw new InvalidOperationException("A UI element cannot be its own child.");
         }
 
+        for (var ancestor = this; ancestor is not null; ancestor = ancestor.Parent)
+        {
+            if (ReferenceEquals(ancestor, child))
+            {
+                throw new InvalidOperationException("Adding this child would create a cycle in the UI element tree.");
+            }
+        }
+
         if (child.Parent is not null)
         {
             throw new InvalidOperationException("The UI element is already attached to a parent.");
         }
 
+        if (child.OwnerViewport is not null)
+        {
+            throw new InvalidOperationException("The UI element is already attached to a viewport.");
+        }
+
         child.Parent = this;
         _children.Add(child);
+        InvalidateLayout();
         return child;
     }
 
@@ -119,6 +189,7 @@ public class UIElement
         if (_children.Remove(child))
         {
             child.Parent = null;
+            InvalidateLayout();
             return true;
         }
 

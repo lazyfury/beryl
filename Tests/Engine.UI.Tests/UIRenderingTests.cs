@@ -468,6 +468,28 @@ public class UIRenderingTests
         Assert.False(renderer.IsDrawing);
 
         viewport.Remove(badRegion);
+        var overflow = viewport.Add(new UINineSliceImage
+        {
+            Texture = texture,
+            BorderLeft = int.MaxValue,
+            BorderRight = int.MaxValue,
+        });
+        overflow.SetFixedRect(Vector2.Zero, new Vector2(100f, 100f));
+        Assert.Throws<InvalidOperationException>(() => ui.Draw(renderer, new Vector2(800f, 600f)));
+        Assert.False(renderer.IsDrawing);
+
+        viewport.Remove(overflow);
+        var verticalOverflow = viewport.Add(new UINineSliceImage
+        {
+            Texture = texture,
+            BorderTop = int.MaxValue,
+            BorderBottom = int.MaxValue,
+        });
+        verticalOverflow.SetFixedRect(Vector2.Zero, new Vector2(100f, 100f));
+        Assert.Throws<InvalidOperationException>(() => ui.Draw(renderer, new Vector2(800f, 600f)));
+        Assert.False(renderer.IsDrawing);
+
+        viewport.Remove(verticalOverflow);
         var solid = viewport.Add(new UINineSliceImage
         {
             Color = Color.FromBytes(12, 34, 56, 255),

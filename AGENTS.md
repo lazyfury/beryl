@@ -431,17 +431,26 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `Engine.UI.UIImage` (`Texture`/`Region`/`Color`/`FlipX`/`FlipY`), textured `UIButton` state
   textures/regions (`Normal`/`Hover`/`Pressed`) with tint/fallback and solid-color default preserved,
   `UISystem` draw/`DrawQuad` flip forwarding; `--demo=ui` bottom-left panel showcases image regions,
-  FlipX and textured button frames (visual screenshot verified); 3 new UI tests (UI 21); ADR-020 accepted. Steps 2 (9-slice),
-  3 (UI layout/traversal performance + stats), 4 (UI demo/docs/QA) pending confirmation.
+  FlipX and textured button frames (visual screenshot verified); 3 new UI tests (UI 21); ADR-020 accepted. Step 4
+  (UI demo/docs/QA) pending confirmation.
 - Phase 14 (2D rendering optimization): **accepted** — all 4 steps implemented (culling, sorting/flip,
   texture atlas, texture-switch stats + `--demo=atlas`).
 - Phase 15 Step 2 (UI 9-slice): **implemented, awaiting owner confirmation** — `UINineSliceImage`
   (border insets, up to 9 quads, destination border scaling for small rects, region/tint, validation,
   solid fallback), `UISystem` draw pass `try/finally` ensuring `Renderer2D.End`, `--demo=ui` generated
-  9-slice frame showcase; 3 new UI tests (UI 24); Step 3 (UI layout/traversal performance + stats) and
-  Step 4 (demo/docs/QA) pending confirmation.
-- Current test totals on macOS dev machine: 313 passed (Core 11, Mathematics 4, Scene 24, Rendering 54,
-  Assets 45, Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 24, Procedural 21, Models 18),
+  9-slice frame showcase; 3 new UI tests; review fixes added ancestor-cycle detection, viewport root
+  ownership (reject duplicate/owned adds, detach on remove), and `long` border-overflow checks in
+  9-slice draw; 2 more layout tests (UI 26); Step 4 (demo/docs/QA) pending confirmation.
+- Phase 15 Step 3 (UI performance): **implemented, awaiting owner confirmation** — `UIViewport`
+  layout dirty cache + screen-size cache (`ResolveLayoutIfNeeded`; invalidation from viewport/element
+  anchor+offset setters and add/remove via parent-chain root `OwnerViewport`), single resolve across
+  `Update`/`Draw`; reusable stable-sorted viewport list and single-pass button collection, indexed
+  draw traversal, `stackalloc` 9-slice spans, internal per-widget `TextLayoutCache`; new public
+  `UIStats` (`UISystem.Stats`: viewport/visible/button counts, layout resolves, draw passes, drawn
+  elements, nine-slice quads, text layout builds/hits); scissor reset only when active; 9 new UI tests
+  (UI 35); no dependency/package changes.
+- Current test totals on macOS dev machine: 324 passed (Core 11, Mathematics 4, Scene 24, Rendering 54,
+  Assets 45, Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 35, Procedural 21, Models 18),
   build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`,
   `atlas`; `--exit-after-frames=60`) exit code 0; visual UI/3D/graybox/model/atlas checks verified via
   macOS screenshots.

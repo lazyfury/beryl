@@ -1,6 +1,6 @@
 # ADR-020: UI Images, 9-Slice and UI System Optimization
 
-- **Status:** Accepted (Phase 15, incremental; Steps 1–2 implemented, Steps 3–4 pending owner confirmation)
+- **Status:** Accepted (Phase 15, incremental; Steps 1–3 implemented, Step 4 pending owner confirmation)
 - **Date:** 2026-12-23
 - **Owner approval:** Approved (UI direction; step-by-step confirmation expected)
 
@@ -67,8 +67,10 @@ Implement Phase 15 in ordered steps with owner confirmation between steps:
    fallback when `Texture` is null, validation errors for negative/overflowing borders and out-of-bounds
    regions; `UISystem` draw pass now ensures `Renderer2D.End` in a `finally` block on draw errors; UI
    demo shows a generated 9-slice frame.
-3. **Step 3 (pending):** UI system performance: dirty-layout caching/single resolve per frame,
-   allocation-free ordered viewport/button traversal, UI stats/diagnostics + tests.
+3. **Step 3 (implemented):** UI system performance: per-viewport dirty-layout caching with parent-chain
+   invalidation and single resolve per Update/Draw cycle, reusable stable-ordered viewport list and
+   single-pass button collection, indexed/stackalloc draw traversal, internal per-widget text layout
+   cache, `UIStats` diagnostics (`UISystem.Stats`), scissor reset only when active; 9 new UI tests.
 4. **Step 4 (pending):** update `--demo=ui` to demonstrate UI images/textured button/9-slice; visual
    screenshot + smoke runs + docs/QA.
 
@@ -82,5 +84,6 @@ tooltips, world-space UI anchors (requires Engine.Scene/UI boundary discussion).
 - Minus/limits: `UIImage` stretches to its rect (no aspect fit modes yet); `UINineSliceImage` stretches
   edges/center (no tiled fill mode), has no flip flags, and borders are source-pixel insets without
   per-element scale multiplier; texture fields are not ownership-managed (caller disposes textures);
-  per-state flip flags not exposed on buttons; UI still resolves layout twice and allocates ordered
-  lists until Step 3.
+  per-state flip flags not exposed on buttons; layout resolution is cached per viewport (invalidation
+  walks the element parent chain), text layouts are cached per label/button, and viewport passes remain
+  separate screen passes (merging into one pass deferred).

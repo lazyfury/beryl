@@ -135,4 +135,79 @@ public class UILayoutTests
         Assert.True(element.RemoveChild(child));
         Assert.Null(child.Parent);
     }
+
+    [Fact]
+    public void Element_AddChild_RejectsAncestorCycles()
+    {
+        var root = new UIPanel { Name = "Root" };
+        var child = root.AddChild(new UIPanel { Name = "Child" });
+        var grandchild = child.AddChild(new UIPanel { Name = "Grandchild" });
+
+        Assert.Throws<InvalidOperationException>(() => child.AddChild(root));
+        Assert.Throws<InvalidOperationException>(() => grandchild.AddChild(root));
+        Assert.Null(root.Parent);
+        Assert.Same(root, child.Parent);
+        Assert.Same(child, grandchild.Parent);
+    }
+
+    [Fact]
+    public void Viewport_Add_RejectsDuplicateAndAlreadyOwnedElements_AndAllowsReattachAfterRemove()
+    {
+        var first = new UIViewport { Name = "First" };
+        var second = new UIViewport { Name = "Second" };
+        var root = new UIPanel { Name = "Root" };
+
+        Assert.Same(root, first.Add(root));
+        Assert.Throws<InvalidOperationException>(() => first.Add(root));
+        Assert.Throws<InvalidOperationException>(() => second.Add(root));
+
+        // A root attached to a viewport cannot be added as a child elsewhere.
+        var other = new UIPanel { Name = "Other" };
+        Assert.Throws<InvalidOperationException>(() => other.AddChild(root));
+
+        // A child with a parent cannot be added directly to a viewport.
+        var child = root.AddChild(new UIPanel { Name = "Child" });
+        Assert.Throws<InvalidOperationException>(() => second.Add(child));
+
+        Assert.True(first.Remove(root));
+        Assert.False(first.Remove(root));
+        Assert.Same(root, second.Add(root));
+
+        // Removing a child detaches it from its parent, so it can become a root element.
+        Assert.True(root.RemoveChild(child));
+        Assert.Same(child, first.Add(child));
+        Assert.Throws<InvalidOperationException>(() => second.Add(child));
+    }
+
+    [Fact]
+    public void Viewport_ResolveLayout_RecalculatesAfterLayoutChanges()
+    {
+        var viewport = new UIViewport
+        {
+            AnchorMin = Vector2.Zero,
+            AnchorMax = Vector2.Zero,
+            OffsetMin = Vector2.Zero,
+            OffsetMax = new Vector2(100f, 100f),
+        };
+        var panel = viewport.Add(new UIPanel());
+        panel.SetAnchoredRect(Vector2.Zero, Vector2.One, Vector2.Zero, Vector2.Zero);
+
+        viewport.ResolveLayout(new Vector2(800f, 600f));
+        Assert.Equal(new UIRect(0f, 0f, 100f, 100f), panel.ResolvedRect);
+
+        // Cached call keeps the same resolved rect.
+        viewport.ResolveLayout(new Vector2(800f, 600f));
+        Assert.Equal(new UIRect(0f, 0f, 100f, 100f), panel.ResolvedRect);
+
+        // Child offset change invalidates the viewport.
+        panel.OffsetMax = new Vector2(-20f, -20f);
+        viewport.ResolveLayout(new Vector2(800f, 600f));
+        Assert.Equal(new UIRect(0f, 0f, 80f, 80f), panel.ResolvedRect);
+
+        // Viewport anchor change invalidates the viewport.
+        viewport.AnchorMax = new Vector2(0.5f, 0.5f);
+        viewport.ResolveLayout(new Vector2(800f, 600f));
+        Assert.Equal(new UIRect(0f, 0f, 500f, 400f), viewport.Rect);
+        Assert.Equal(new UIRect(0f, 0f, 480f, 380f), panel.ResolvedRect);
+    }
 }

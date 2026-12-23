@@ -16,6 +16,8 @@ public sealed class UIViewport
     private Vector2 _offsetMin = Vector2.Zero;
     private Vector2 _offsetMax = Vector2.Zero;
     private readonly List<UIElement> _elements = new();
+    private Vector2 _resolvedScreenSize;
+    private bool _layoutDirty = true;
 
     /// <summary>Gets or sets an optional diagnostic name.</summary>
     public string Name { get; set; } = string.Empty;
@@ -27,7 +29,14 @@ public sealed class UIViewport
         set
         {
             UILayoutValidation.Anchor(value, nameof(value));
+
+            if (_anchorMin == value)
+            {
+                return;
+            }
+
             _anchorMin = value;
+            _layoutDirty = true;
         }
     }
 
@@ -38,7 +47,14 @@ public sealed class UIViewport
         set
         {
             UILayoutValidation.Anchor(value, nameof(value));
+
+            if (_anchorMax == value)
+            {
+                return;
+            }
+
             _anchorMax = value;
+            _layoutDirty = true;
         }
     }
 
@@ -49,7 +65,14 @@ public sealed class UIViewport
         set
         {
             UILayoutValidation.Finite(value, nameof(value));
+
+            if (_offsetMin == value)
+            {
+                return;
+            }
+
             _offsetMin = value;
+            _layoutDirty = true;
         }
     }
 
@@ -60,7 +83,14 @@ public sealed class UIViewport
         set
         {
             UILayoutValidation.Finite(value, nameof(value));
+
+            if (_offsetMax == value)
+            {
+                return;
+            }
+
             _offsetMax = value;
+            _layoutDirty = true;
         }
     }
 
@@ -93,7 +123,14 @@ public sealed class UIViewport
             throw new InvalidOperationException("The UI element already has a parent.");
         }
 
+        if (element.OwnerViewport is not null)
+        {
+            throw new InvalidOperationException("The UI element is already attached to a viewport.");
+        }
+
+        element.AttachViewport(this);
         _elements.Add(element);
+        _layoutDirty = true;
         return element;
     }
 
@@ -101,7 +138,15 @@ public sealed class UIViewport
     public bool Remove(UIElement element)
     {
         ArgumentNullException.ThrowIfNull(element);
-        return _elements.Remove(element);
+
+        if (_elements.Remove(element))
+        {
+            element.DetachViewport(this);
+            _layoutDirty = true;
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>Resolves the viewport screen rectangle for <paramref name="screenLogicalSize"/>.</summary>
@@ -129,16 +174,39 @@ public sealed class UIViewport
 
     /// <summary>
     /// Resolves the viewport rectangle and recursively resolves all element rectangles for
-    /// <paramref name="screenLogicalSize"/>.
+    /// <paramref name="screenLogicalSize"/>. Skips work when the layout is clean and the screen size
+    /// is unchanged; layout changes mark the viewport dirty through anchors, offsets, element
+    /// add/remove, or child add/remove on attached elements.
     /// </summary>
     /// <param name="screenLogicalSize">Logical client size in pixels (positive, finite).</param>
     public void ResolveLayout(Vector2 screenLogicalSize)
     {
+        ResolveLayoutIfNeeded(screenLogicalSize);
+    }
+
+    internal void InvalidateLayout()
+    {
+        _layoutDirty = true;
+    }
+
+    internal bool ResolveLayoutIfNeeded(Vector2 screenLogicalSize)
+    {
+        UILayoutValidation.ScreenSize(screenLogicalSize, nameof(screenLogicalSize));
+
+        if (!_layoutDirty && _resolvedScreenSize == screenLogicalSize)
+        {
+            return false;
+        }
+
         Rect = ResolveRect(screenLogicalSize);
 
         foreach (var element in _elements)
         {
             element.ResolveLayout(Rect);
         }
+
+        _resolvedScreenSize = screenLogicalSize;
+        _layoutDirty = false;
+        return true;
     }
 }

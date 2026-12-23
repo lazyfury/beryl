@@ -20,8 +20,18 @@ public sealed class UISystem : IDisposable
     private readonly TextRenderer _textRenderer;
     private readonly ILogger _logger;
     private readonly List<UIViewport> _viewports = new();
+    private readonly List<UIViewport> _orderedViewports = new();
+    private readonly List<UIButton> _buttons = new();
     private UIButton? _pressedButton;
     private bool _disposed;
+    private bool _updatedThisFrame;
+    private int _layoutResolveCount;
+    private int _visibleViewportCount;
+    private int _drawPassCount;
+    private int _drawnElementCount;
+    private int _nineSliceQuadCount;
+    private int _textLayoutBuildCount;
+    private int _textLayoutCacheHitCount;
 
     /// <summary>Creates a UI system bound to an initialized device and shared text renderer.</summary>
     /// <param name="device">Initialized graphics device (used for framebuffer scale and scissor).</param>
@@ -52,6 +62,21 @@ public sealed class UISystem : IDisposable
     public bool PointerOverUI { get; private set; }
 
     /// <summary>
+    /// Gets diagnostics for the most recent update/draw cycle: viewport/element counts, layout
+    /// resolves (0 on cache hits), draw passes, nine-slice quads and text layout cache builds/hits.
+    /// </summary>
+    public UIStats Stats => new(
+        _viewports.Count,
+        _visibleViewportCount,
+        _buttons.Count,
+        _layoutResolveCount,
+        _drawPassCount,
+        _drawnElementCount,
+        _nineSliceQuadCount,
+        _textLayoutBuildCount,
+        _textLayoutCacheHitCount);
+
+    /// <summary>
     /// Resolves viewport/element layout and routes pointer input (hover/press/click) for the current
     /// frame. Call once per frame during variable update before drawing.
     /// </summary>
@@ -72,16 +97,19 @@ public sealed class UISystem : IDisposable
             throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "Delta must be finite and non-negative.");
         }
 
-        ResolveLayout(screenLogicalSize);
+        ResetCounters();
+        _updatedThisFrame = true;
 
-        var ordered = GetOrderedViewports();
+        ResolveLayout(screenLogicalSize);
+        UpdateVisibleViewportCount();
+        UpdateOrderedViewports();
+        CollectButtons();
+
         var pointer = input.MousePosition;
-        var topElement = FindTopElement(ordered, pointer);
+        var topElement = FindTopElement(_orderedViewports, pointer);
         var topButton = topElement as UIButton;
 
         PointerOverUI = topElement is not null;
-
-        UpdateButtons(ordered, topButton);
 
         if (input.WasMouseButtonPressed(MouseButton.Left))
         {
@@ -90,10 +118,12 @@ public sealed class UISystem : IDisposable
 
         var leftDown = input.IsMouseButtonDown(MouseButton.Left);
 
-        foreach (var button in EnumerateButtons(ordered))
+        for (var index = 0; index < _buttons.Count; index++)
         {
-            button.IsHovered = ReferenceEquals(button, topButton);
-            button.IsPressed = ReferenceEquals(button, _pressedButton) && leftDown && ReferenceEquals(button, topButton);
+            var button = _buttons[index];
+            var hovered = ReferenceEquals(button, topButton);
+            button.IsHovered = hovered;
+            button.IsPressed = ReferenceEquals(button, _pressedButton) && leftDown && hovered;
         }
 
         if (input.WasMouseButtonReleased(MouseButton.Left))
@@ -132,6 +162,21 @@ public sealed class UISystem : IDisposable
         ArgumentNullException.ThrowIfNull(renderer);
         UILayoutValidation.ScreenSize(screenLogicalSize, nameof(screenLogicalSize));
 
+        var updatedThisFrame = _updatedThisFrame;
+        _updatedThisFrame = false;
+
+        if (!updatedThisFrame)
+        {
+            _layoutResolveCount = 0;
+            UpdateVisibleViewportCount();
+        }
+
+        _drawPassCount = 0;
+        _drawnElementCount = 0;
+        _nineSliceQuadCount = 0;
+        _textLayoutBuildCount = 0;
+        _textLayoutCacheHitCount = 0;
+
         ResolveLayout(screenLogicalSize);
 
         if (_device.FramebufferWidth <= 0 || _device.FramebufferHeight <= 0)
@@ -139,14 +184,19 @@ public sealed class UISystem : IDisposable
             return;
         }
 
+        UpdateOrderedViewports();
+
         var scaleX = _device.FramebufferWidth / screenLogicalSize.X;
         var scaleY = _device.FramebufferHeight / screenLogicalSize.Y;
         var dpiScale = MathF.Max(scaleY, 0.0001f);
+        var scissorActive = false;
 
         try
         {
-            foreach (var viewport in GetOrderedViewports())
+            for (var viewportIndex = 0; viewportIndex < _orderedViewports.Count; viewportIndex++)
             {
+                var viewport = _orderedViewports[viewportIndex];
+
                 if (!viewport.Visible)
                 {
                     continue;
@@ -176,13 +226,16 @@ public sealed class UISystem : IDisposable
                     }
 
                     _device.SetScissor(scissorX, scissorY, scissorWidth, scissorHeight);
+                    scissorActive = true;
                 }
-                else
+                else if (scissorActive)
                 {
                     _device.ResetScissor();
+                    scissorActive = false;
                 }
 
                 renderer.BeginScreen(screenLogicalSize.X, screenLogicalSize.Y);
+                _drawPassCount++;
 
                 try
                 {
@@ -193,15 +246,19 @@ public sealed class UISystem : IDisposable
                     renderer.End();
                 }
 
-                if (viewport.ClipContent)
+                if (scissorActive)
                 {
                     _device.ResetScissor();
+                    scissorActive = false;
                 }
             }
         }
         finally
         {
-            _device.ResetScissor();
+            if (scissorActive)
+            {
+                _device.ResetScissor();
+            }
         }
     }
 
@@ -218,17 +275,102 @@ public sealed class UISystem : IDisposable
         _logger.LogDebug("UISystem disposed.");
     }
 
+    private void ResetCounters()
+    {
+        _layoutResolveCount = 0;
+        _visibleViewportCount = 0;
+        _drawPassCount = 0;
+        _drawnElementCount = 0;
+        _nineSliceQuadCount = 0;
+        _textLayoutBuildCount = 0;
+        _textLayoutCacheHitCount = 0;
+    }
+
     private void ResolveLayout(Vector2 screenLogicalSize)
     {
-        foreach (var viewport in _viewports)
+        for (var index = 0; index < _viewports.Count; index++)
         {
-            viewport.ResolveLayout(screenLogicalSize);
+            if (_viewports[index].ResolveLayoutIfNeeded(screenLogicalSize))
+            {
+                _layoutResolveCount++;
+            }
         }
     }
 
-    private List<UIViewport> GetOrderedViewports()
+    private void UpdateVisibleViewportCount()
     {
-        return _viewports.OrderBy(viewport => viewport.SortOrder).ToList();
+        var count = 0;
+
+        for (var index = 0; index < _viewports.Count; index++)
+        {
+            if (_viewports[index].Visible)
+            {
+                count++;
+            }
+        }
+
+        _visibleViewportCount = count;
+    }
+
+    private void UpdateOrderedViewports()
+    {
+        _orderedViewports.Clear();
+
+        for (var index = 0; index < _viewports.Count; index++)
+        {
+            _orderedViewports.Add(_viewports[index]);
+        }
+
+        // Stable insertion sort by SortOrder: equal orders keep registration order.
+        for (var index = 1; index < _orderedViewports.Count; index++)
+        {
+            var current = _orderedViewports[index];
+            var currentOrder = current.SortOrder;
+            var insertIndex = index - 1;
+
+            while (insertIndex >= 0 && _orderedViewports[insertIndex].SortOrder > currentOrder)
+            {
+                _orderedViewports[insertIndex + 1] = _orderedViewports[insertIndex];
+                insertIndex--;
+            }
+
+            _orderedViewports[insertIndex + 1] = current;
+        }
+    }
+
+    private void CollectButtons()
+    {
+        _buttons.Clear();
+
+        for (var viewportIndex = 0; viewportIndex < _orderedViewports.Count; viewportIndex++)
+        {
+            var elements = _orderedViewports[viewportIndex].Elements;
+
+            for (var elementIndex = 0; elementIndex < elements.Count; elementIndex++)
+            {
+                CollectButtons(elements[elementIndex], _buttons);
+            }
+        }
+    }
+
+    private static void CollectButtons(UIElement element, List<UIButton> buttons)
+    {
+        if (!element.Visible)
+        {
+            return;
+        }
+
+        if (element is UIButton button)
+        {
+            buttons.Add(button);
+        }
+
+        var children = element.Children;
+
+        for (var index = 0; index < children.Count; index++)
+        {
+            CollectButtons(children[index], buttons);
+        }
     }
 
     private static UIElement? FindTopElement(IReadOnlyList<UIViewport> ordered, Vector2 pointer)
@@ -285,57 +427,16 @@ public sealed class UISystem : IDisposable
         return null;
     }
 
-    private static void UpdateButtons(IReadOnlyList<UIViewport> ordered, UIButton? topButton)
-    {
-        foreach (var button in EnumerateButtons(ordered))
-        {
-            button.IsHovered = ReferenceEquals(button, topButton);
-        }
-    }
-
-    private static IEnumerable<UIButton> EnumerateButtons(IReadOnlyList<UIViewport> ordered)
-    {
-        foreach (var viewport in ordered)
-        {
-            foreach (var element in viewport.Elements)
-            {
-                foreach (var button in EnumerateButtons(element))
-                {
-                    yield return button;
-                }
-            }
-        }
-    }
-
-    private static IEnumerable<UIButton> EnumerateButtons(UIElement element)
-    {
-        if (!element.Visible)
-        {
-            yield break;
-        }
-
-        if (element is UIButton button)
-        {
-            yield return button;
-        }
-
-        foreach (var child in element.Children)
-        {
-            foreach (var nested in EnumerateButtons(child))
-            {
-                yield return nested;
-            }
-        }
-    }
-
     private void DrawElements(
         Renderer2D renderer,
         IReadOnlyList<UIElement> elements,
         Vector2 screenLogicalSize,
         float dpiScale)
     {
-        foreach (var element in elements)
+        for (var index = 0; index < elements.Count; index++)
         {
+            var element = elements[index];
+
             if (!element.Visible)
             {
                 continue;
@@ -353,6 +454,7 @@ public sealed class UISystem : IDisposable
             {
                 case UIPanel panel:
                     DrawQuad(renderer, rect, panel.Texture, panel.Region, panel.Color, screenLogicalSize.Y);
+                    _drawnElementCount++;
                     break;
 
                 case UIImage image:
@@ -365,10 +467,12 @@ public sealed class UISystem : IDisposable
                         screenLogicalSize.Y,
                         image.FlipX,
                         image.FlipY);
+                    _drawnElementCount++;
                     break;
 
                 case UINineSliceImage nineSlice:
                     DrawNineSlice(renderer, rect, nineSlice, screenLogicalSize.Y);
+                    _drawnElementCount++;
                     break;
 
                 case UIButton button:
@@ -378,6 +482,7 @@ public sealed class UISystem : IDisposable
                     DrawText(
                         renderer,
                         rect,
+                        button.TextCache,
                         button.Font,
                         button.Text,
                         button.FontSize,
@@ -388,6 +493,7 @@ public sealed class UISystem : IDisposable
                         lineSpacing: 1f,
                         dpiScale,
                         screenLogicalSize.Y);
+                    _drawnElementCount++;
                     break;
                 }
 
@@ -395,6 +501,7 @@ public sealed class UISystem : IDisposable
                     DrawText(
                         renderer,
                         rect,
+                        label.TextCache,
                         label.Font,
                         label.Text,
                         label.FontSize,
@@ -405,6 +512,7 @@ public sealed class UISystem : IDisposable
                         label.LineSpacing,
                         dpiScale,
                         screenLogicalSize.Y);
+                    _drawnElementCount++;
                     break;
             }
 
@@ -412,7 +520,7 @@ public sealed class UISystem : IDisposable
         }
     }
 
-    private static void DrawNineSlice(
+    private void DrawNineSlice(
         Renderer2D renderer,
         UIRect rect,
         UINineSliceImage slice,
@@ -422,6 +530,7 @@ public sealed class UISystem : IDisposable
         if (texture is null)
         {
             DrawQuad(renderer, rect, null, null, slice.Color, screenHeight);
+            _nineSliceQuadCount++;
             return;
         }
 
@@ -449,13 +558,13 @@ public sealed class UISystem : IDisposable
         var right = slice.BorderRight;
         var bottom = slice.BorderBottom;
 
-        if (left + right > sourceWidth)
+        if ((long)left + right > sourceWidth)
         {
             throw new InvalidOperationException(
                 $"UI nine-slice '{slice.Name}' horizontal borders ({left}+{right}) exceed source width {sourceWidth}.");
         }
 
-        if (top + bottom > sourceHeight)
+        if ((long)top + bottom > sourceHeight)
         {
             throw new InvalidOperationException(
                 $"UI nine-slice '{slice.Name}' vertical borders ({top}+{bottom}) exceed source height {sourceHeight}.");
@@ -480,56 +589,52 @@ public sealed class UISystem : IDisposable
             destBottom *= scale;
         }
 
-        var destColumns = new[]
-        {
-            (X: rect.X, Width: destLeft),
-            (X: rect.X + destLeft, Width: rect.Width - destLeft - destRight),
-            (X: rect.Right - destRight, Width: destRight),
-        };
-        var destRows = new[]
-        {
-            (Y: rect.Y, Height: destTop),
-            (Y: rect.Y + destTop, Height: rect.Height - destTop - destBottom),
-            (Y: rect.Bottom - destBottom, Height: destBottom),
-        };
-        var sourceColumns = new[]
-        {
-            (X: sourceX, Width: left),
-            (X: sourceX + left, Width: sourceWidth - left - right),
-            (X: sourceX + sourceWidth - right, Width: right),
-        };
-        var sourceRows = new[]
-        {
-            (Y: sourceY, Height: top),
-            (Y: sourceY + top, Height: sourceHeight - top - bottom),
-            (Y: sourceY + sourceHeight - bottom, Height: bottom),
-        };
+        Span<(float Position, float Size)> destColumns = stackalloc (float, float)[3];
+        destColumns[0] = (rect.X, destLeft);
+        destColumns[1] = (rect.X + destLeft, rect.Width - destLeft - destRight);
+        destColumns[2] = (rect.Right - destRight, destRight);
+
+        Span<(float Position, float Size)> destRows = stackalloc (float, float)[3];
+        destRows[0] = (rect.Y, destTop);
+        destRows[1] = (rect.Y + destTop, rect.Height - destTop - destBottom);
+        destRows[2] = (rect.Bottom - destBottom, destBottom);
+
+        Span<(int Position, int Size)> sourceColumns = stackalloc (int, int)[3];
+        sourceColumns[0] = (sourceX, left);
+        sourceColumns[1] = (sourceX + left, sourceWidth - left - right);
+        sourceColumns[2] = (sourceX + sourceWidth - right, right);
+
+        Span<(int Position, int Size)> sourceRows = stackalloc (int, int)[3];
+        sourceRows[0] = (sourceY, top);
+        sourceRows[1] = (sourceY + top, sourceHeight - top - bottom);
+        sourceRows[2] = (sourceY + sourceHeight - bottom, bottom);
 
         for (var row = 0; row < 3; row++)
         {
-            if (sourceRows[row].Height <= 0 || destRows[row].Height <= 0f)
+            if (sourceRows[row].Size <= 0 || destRows[row].Size <= 0f)
             {
                 continue;
             }
 
             for (var column = 0; column < 3; column++)
             {
-                if (sourceColumns[column].Width <= 0 || destColumns[column].Width <= 0f)
+                if (sourceColumns[column].Size <= 0 || destColumns[column].Size <= 0f)
                 {
                     continue;
                 }
 
                 var pieceRect = new UIRect(
-                    destColumns[column].X,
-                    destRows[row].Y,
-                    destColumns[column].Width,
-                    destRows[row].Height);
+                    destColumns[column].Position,
+                    destRows[row].Position,
+                    destColumns[column].Size,
+                    destRows[row].Size);
                 var pieceRegion = new TextureRegion(
-                    sourceColumns[column].X,
-                    sourceRows[row].Y,
-                    sourceColumns[column].Width,
-                    sourceRows[row].Height);
+                    sourceColumns[column].Position,
+                    sourceRows[row].Position,
+                    sourceColumns[column].Size,
+                    sourceRows[row].Size);
                 DrawQuad(renderer, pieceRect, texture, pieceRegion, slice.Color, screenHeight);
+                _nineSliceQuadCount++;
             }
         }
     }
@@ -584,6 +689,7 @@ public sealed class UISystem : IDisposable
     private void DrawText(
         Renderer2D renderer,
         UIRect rect,
+        TextLayoutCache cache,
         FontFace? font,
         string text,
         float fontSize,
@@ -600,18 +706,27 @@ public sealed class UISystem : IDisposable
             return;
         }
 
-        var options = new TextLayoutOptions
-        {
-            FontSize = fontSize,
-            RasterScale = dpiScale,
-            HorizontalAlignment = horizontalAlignment,
-            VerticalAlignment = verticalAlignment,
-            WordWrap = wordWrap,
-            WrapWidth = wordWrap ? rect.Width : 0f,
-            LineSpacing = lineSpacing,
-        };
+        var layout = cache.GetLayout(
+            font,
+            text,
+            fontSize,
+            dpiScale,
+            horizontalAlignment,
+            verticalAlignment,
+            wordWrap,
+            lineSpacing,
+            rect.Size,
+            out var cacheHit);
 
-        var layout = TextLayoutEngine.Layout(font, text, options, rect.Size);
+        if (cacheHit)
+        {
+            _textLayoutCacheHitCount++;
+        }
+        else
+        {
+            _textLayoutBuildCount++;
+        }
+
         _textRenderer.DrawScreenLayout(renderer, font, layout, rect.Position, color, screenHeight);
     }
 }
