@@ -25,7 +25,7 @@ engine runtime/window/input/asset/audio stack and exit with code 0 on smoke runs
 | `showcase` | Full current feature mix: textures, spritesheet animation, transform hierarchy, static quads, physics floor/crate/ball, audio tone | WASD/arrows pan camera, mouse wheel zoom, Space play tone, Escape quit |
 | `physics` | Walled arena: kinematic player box pushes dynamic crate stack + bouncing balls; physics contact events log first contact and play cooldown-limited impact tones; Space/left click spawn alternating crate/ball and despawn old spawns | WASD/arrows move kinematic player, Left click spawn at cursor, Space spawn at top, Escape quit |
 | `stress` | Rendering/animation throughput: 2500 moving colored quads + 300 spritesheet-animated sprites (2800 entities, two texture batches); logs average frame time every 30 frames | WASD/arrows pan camera, mouse wheel zoom, Escape quit |
-| `ui` | Text/UI demo: world-space labels (plain, rotating, scaled — affected by camera/transform) + three screen-relative anchored viewports (top-left HUD, clipped top-right stats panel with buttons, bottom-center panel); shared text atlas pipeline | Click UI buttons (`Increment Counter`, `Play Tone`, `Toggle World Label`), WASD/arrows pan, wheel zoom, Escape quit |
+| `ui` | Text/UI demo: world-space labels (plain, rotating, scaled — affected by camera/transform) + four screen-relative anchored viewports (top-left HUD, clipped top-right stats panel with buttons, bottom-center panel, bottom-left image widgets: `UIImage` region/FlipX, textured `UIButton` states, 9-slice frame + small scaled-border 9-slice, live `UIStats` readout); logs UI stats every 30 frames | Click UI buttons (`Increment Counter`, `Play Tone`, `Toggle World Label`, textured `Click`), WASD/arrows pan, wheel zoom, Escape quit |
 | `3d` | 3D rendering foundation demo: perspective `Camera3D`, depth-tested ground plane, procedural rotating rounded red die with white geometric pips (`Mesh.CreateDice`, rounded-box bevel edges/corners), two colored spinning cubes with directional+ambient lighting, plus UI HUD overlay | Escape quit |
 | `graybox` | Procedural prototype/graybox demo: 2D prototype quads (grid/checker/solid/circle/arrow) in lower-left + 3D graybox modular level (UvGrid ground, ramp, stairs, pillars, wall, doorway, checker sphere, cylinder) from `Engine.Procedural` + UI HUD | Escape quit |
 | `model` | Phase 13 model demo: OBJ crate loaded via `AssetManager`/`ObjMeshLoader`, tiled Repeat UvGrid ground (`TextureTiling`), alpha-cutout marker plane (`AlphaCutoff=0.5`, `CullMode=None`), MSAA back buffer, UI HUD | Escape quit |
@@ -130,6 +130,21 @@ implemented in `Engine.UI` with tests; `--demo=ui` now shows a bottom-left panel
 region image, a `FlipX` image and a textured button cycling normal/hover/pressed frames (visual
 screenshot verified).
 
-Next steps: owner confirmation for Phase 15 Step 2 (9-slice), then Step 3 UI performance and Step 4
-demo/docs; candidate directions: Tilemap, Camera2D feel, particles, 2D post/lighting, scene
-serialization/prefabs, audio pooling/streaming, input/platform polish, glTF/advanced 3D, editor.
+Phase 15 Step 2 (9-slice): `UINineSliceImage` widget (border insets, 9-quad/stretch rendering,
+small-rect border scaling, validation) added to `Engine.UI` with tests; `--demo=ui` shows a generated
+framed 9-slice widget with centered label.
+
+Phase 15 Step 3 (UI performance): viewport layout dirty/screen-size caching (single resolve across
+`Update`/`Draw`), reusable stable-sorted viewport list + single-pass button collection, index-based
+draw traversal, `stackalloc` nine-slice spans, per-widget `TextLayoutCache`, `UIStats` diagnostics.
+
+Phase 15 Step 4 (`--demo=ui`, implemented; owner acceptance pending): bottom-left panel expanded with
+region image, textured button, FlipX image, 148×38 9-slice frame, 60×12 scaled-border 9-slice and
+live `UIStats` readout; periodic log every 30 frames shows steady state
+`viewports=4, visible=4, buttons=4, layoutResolves=0, drawPasses=4, drawnElements=24,
+nineSliceQuads=15, textBuilds=0, textHits=16`; all 8 demo smoke runs exit 0 and macOS visual
+screenshot verified. Phase 15 all steps implemented, awaiting owner acceptance.
+
+Next steps: owner acceptance of Phase 15; candidate directions: Tilemap, Camera2D feel, particles,
+2D post/lighting, scene serialization/prefabs, audio pooling/streaming, input/platform polish,
+glTF/advanced 3D, editor.

@@ -28,15 +28,19 @@ internal sealed class UiDemo : IDemo
     private AssetHandle<AudioClip>? _toneClipHandle;
     private IAudioSource? _toneSource;
     private UILabel? _statsLabel;
+    private UILabel? _uiStatsLabel;
     private Entity? _rotatingLabelEntity;
     private Entity? _worldTitleEntity;
     private TextLabel? _worldTitleLabel;
+    private UIStats _lastUiStats;
+    private float _frameAccumulator;
+    private int _frameSamples;
     private bool _worldTitleVisible = true;
     private int _clickCount;
 
     public string Name => "ui";
 
-    public string Controls => "Click UI buttons; WASD/arrows pan, wheel zoom, Escape quit.";
+    public string Controls => "Click UI buttons; WASD/arrows pan, wheel zoom; UI stats logged every 30 frames; Escape quit.";
 
     public Scene Scene { get; } = new("UiDemo");
 
@@ -115,7 +119,8 @@ internal sealed class UiDemo : IDemo
 
         BuildUi(font, spritesheet, _nineSliceTextureAsset);
         logger.LogInformation(
-            $"UI demo ready: {Scene.EntityCount} world entities, {_ui.Viewports.Count} anchored UI viewports.");
+            $"UI demo ready: {Scene.EntityCount} world entities, {_ui.Viewports.Count} anchored UI viewports " +
+            "(UIImage, textured button, 9-slice widgets, UIStats log every 30 frames).");
     }
 
     public void OnFixedUpdate(float fixedDeltaSeconds)
@@ -131,10 +136,37 @@ internal sealed class UiDemo : IDemo
             _statsLabel.Text = $"Clicks: {_clickCount} | Screen: {viewportSize.X:0}x{viewportSize.Y:0}";
         }
 
+        if (_uiStatsLabel is not null)
+        {
+            // Keep the text stable in steady state (do not display the text build/hit counters here,
+            // otherwise the label invalidates its own layout cache every frame); the periodic log
+            // reports textBuilds/textHits.
+            _uiStatsLabel.Text =
+                $"UI: pass={_lastUiStats.DrawPassCount} drawn={_lastUiStats.DrawnElementCount} 9s={_lastUiStats.NineSliceQuadCount}\n" +
+                $"layout={_lastUiStats.LayoutResolveCount} buttons={_lastUiStats.ButtonCount} text cache";
+        }
+
         if (_rotatingLabelEntity is not null)
         {
             _rotatingLabelEntity.Transform.LocalRotation =
                 Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Sin(totalSeconds * 0.8f) * 0.35f);
+        }
+
+        _frameAccumulator += deltaSeconds;
+        _frameSamples++;
+
+        if (_frameSamples >= 30)
+        {
+            var averageSeconds = _frameAccumulator / _frameSamples;
+            var averageMs = averageSeconds * 1000f;
+            var stats = _lastUiStats;
+            _logger?.LogInformation(
+                $"UI stats: viewports={stats.ViewportCount}, visible={stats.VisibleViewportCount}, buttons={stats.ButtonCount}, " +
+                $"layoutResolves={stats.LayoutResolveCount}, drawPasses={stats.DrawPassCount}, drawnElements={stats.DrawnElementCount}, " +
+                $"nineSliceQuads={stats.NineSliceQuadCount}, textBuilds={stats.TextLayoutBuildCount}, textHits={stats.TextLayoutCacheHitCount}, " +
+                $"avgFrame={averageMs:0.00} ms (~{(averageSeconds > 0f ? 1f / averageSeconds : 0f):0.0} FPS).");
+            _frameAccumulator = 0f;
+            _frameSamples = 0;
         }
     }
 
@@ -149,7 +181,13 @@ internal sealed class UiDemo : IDemo
 
     public void OnRenderScreen(Renderer2D renderer, Vector2 viewportSize)
     {
-        _ui?.Draw(renderer, viewportSize);
+        if (_ui is null)
+        {
+            return;
+        }
+
+        _ui.Draw(renderer, viewportSize);
+        _lastUiStats = _ui.Stats;
     }
 
     public void OnRenderComplete(Renderer2DStats stats)
@@ -287,13 +325,14 @@ internal sealed class UiDemo : IDemo
         bottomLabel.HorizontalAlignment = TextHorizontalAlignment.Center;
         bottomLabel.VerticalAlignment = TextVerticalAlignment.Middle;
 
-        // Bottom-left anchored viewport: Phase 15 Step 1 UIImage + textured UIButton states.
+        // Bottom-left anchored viewport: Phase 15 UIImage, textured UIButton states, 9-slice widgets
+        // and live UIStats readout (Step 4 performance showcase).
         var imageWidgets = new UIViewport
         {
             Name = "ImageWidgets",
             AnchorMin = new Vector2(0f, 1f),
             AnchorMax = new Vector2(0f, 1f),
-            OffsetMin = new Vector2(16f, -214f),
+            OffsetMin = new Vector2(16f, -276f),
             OffsetMax = new Vector2(184f, -16f),
             SortOrder = 2,
         };
@@ -391,6 +430,38 @@ internal sealed class UiDemo : IDemo
             VerticalAlignment = TextVerticalAlignment.Middle,
         });
         nineSliceLabel.SetAnchoredRect(Vector2.Zero, Vector2.One, Vector2.Zero, Vector2.Zero);
+
+        // Smaller 9-slice (60x12) whose vertical borders (8+8 > 12) scale down without overlap.
+        var smallNineSlice = imagePanel.AddChild(new UINineSliceImage
+        {
+            Name = "SmallNineSliceFrame",
+            Texture = nineSliceTexture.Texture,
+            BorderLeft = 8,
+            BorderTop = 8,
+            BorderRight = 8,
+            BorderBottom = 8,
+            Color = Color.FromBytes(235, 240, 255),
+            BlocksPointer = false,
+        });
+        smallNineSlice.SetFixedRect(new Vector2(10f, 194f), new Vector2(60f, 12f));
+        AddLabel(
+            imagePanel,
+            font,
+            "small 9-slice (scaled)",
+            new Vector2(78f, 190f),
+            new Vector2(86f, 18f),
+            8.5f,
+            Color.FromBytes(200, 212, 230));
+
+        // Live UIStats readout (values reflect the previous frame's Draw snapshot).
+        _uiStatsLabel = AddLabel(
+            imagePanel,
+            font,
+            "UI: pass=0 drawn=0 9s=0",
+            new Vector2(10f, 216f),
+            new Vector2(148f, 36f),
+            9.5f,
+            Color.FromBytes(150, 220, 180));
     }
 
     private static TextureAsset CreateNineSliceTexture(IGraphicsDevice device)

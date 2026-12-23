@@ -1,6 +1,6 @@
 # ADR-020: UI Images, 9-Slice and UI System Optimization
 
-- **Status:** Accepted (Phase 15, incremental; Steps 1–3 implemented, Step 4 pending owner confirmation)
+- **Status:** Accepted (Phase 15, incremental; Steps 1–4 implemented, owner acceptance pending)
 - **Date:** 2026-12-23
 - **Owner approval:** Approved (UI direction; step-by-step confirmation expected)
 
@@ -71,8 +71,10 @@ Implement Phase 15 in ordered steps with owner confirmation between steps:
    invalidation and single resolve per Update/Draw cycle, reusable stable-ordered viewport list and
    single-pass button collection, indexed/stackalloc draw traversal, internal per-widget text layout
    cache, `UIStats` diagnostics (`UISystem.Stats`), scissor reset only when active; 9 new UI tests.
-4. **Step 4 (pending):** update `--demo=ui` to demonstrate UI images/textured button/9-slice; visual
-   screenshot + smoke runs + docs/QA.
+4. **Step 4 (implemented):** `--demo=ui` expanded with region image, textured button, FlipX image,
+   9-slice frame + small scaled-border 9-slice, live `UIStats` readout and periodic UI stats log
+   (`layoutResolves=0, textBuilds=0, textHits=16` steady state); all 8 demo smoke runs and macOS visual
+   screenshot verified; docs/QA updated.
 
 Future UI backlog: UI layout stacks/grid helpers, keyboard/gamepad focus navigation, scroll views,
 tooltips, world-space UI anchors (requires Engine.Scene/UI boundary discussion).
@@ -86,4 +88,5 @@ tooltips, world-space UI anchors (requires Engine.Scene/UI boundary discussion).
   per-element scale multiplier; texture fields are not ownership-managed (caller disposes textures);
   per-state flip flags not exposed on buttons; layout resolution is cached per viewport (invalidation
   walks the element parent chain), text layouts are cached per label/button, and viewport passes remain
-  separate screen passes (merging into one pass deferred).
+  separate screen passes (merging into one pass deferred). UI demo live stats readout intentionally
+  omits text build/hit counters to avoid self-invalidating its own text layout cache each frame.

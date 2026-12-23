@@ -440,7 +440,7 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   solid fallback), `UISystem` draw pass `try/finally` ensuring `Renderer2D.End`, `--demo=ui` generated
   9-slice frame showcase; 3 new UI tests; review fixes added ancestor-cycle detection, viewport root
   ownership (reject duplicate/owned adds, detach on remove), and `long` border-overflow checks in
-  9-slice draw; 2 more layout tests (UI 26); Step 4 (demo/docs/QA) pending confirmation.
+  9-slice draw; 2 more layout tests (UI 26).
 - Phase 15 Step 3 (UI performance): **implemented, awaiting owner confirmation** — `UIViewport`
   layout dirty cache + screen-size cache (`ResolveLayoutIfNeeded`; invalidation from viewport/element
   anchor+offset setters and add/remove via parent-chain root `OwnerViewport`), single resolve across
@@ -449,6 +449,14 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `UIStats` (`UISystem.Stats`: viewport/visible/button counts, layout resolves, draw passes, drawn
   elements, nine-slice quads, text layout builds/hits); scissor reset only when active; 9 new UI tests
   (UI 35); no dependency/package changes.
+- Phase 15 Step 4 (UI demo/docs/QA): **implemented, awaiting owner acceptance** — `--demo=ui`
+  bottom-left panel expanded (height 260) with region image, textured button, FlipX image, 148×38
+  9-slice frame, 60×12 scaled-border 9-slice (6 quads) and live green `UIStats` readout
+  (`pass/drawn/9s/layout/buttons`, omitting text build/hit counters to avoid self-invalidating cache);
+  periodic UI stats log every 30 frames; steady state `layoutResolves=0, drawPasses=4,
+  drawnElements=24, nineSliceQuads=15, textBuilds=0, textHits=16`; all 8 demo smokes exit 0; macOS
+  visual screenshot verified; Phase 15 docs/README/AGENTS/ADR/overview/demos updated. Phase 15 all
+  steps complete, awaiting owner acceptance.
 - Current test totals on macOS dev machine: 324 passed (Core 11, Mathematics 4, Scene 24, Rendering 54,
   Assets 45, Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 35, Procedural 21, Models 18),
   build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`,

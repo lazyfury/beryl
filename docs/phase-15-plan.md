@@ -1,6 +1,7 @@
 # Phase 15 Plan — UI Images, 9-Slice and UI System Optimization
 
-**Status: In progress** — Steps 1–3 implemented and awaiting owner confirmation; Step 4 pending.
+**Status: Implemented** — Steps 1–4 implemented; automated checks, all eight demo smoke runs and
+visual UI screenshot verified; owner acceptance pending.
 Phase 14 (2D rendering optimization) was accepted by the owner. Decisions are recorded in
 [ADR-020](architecture/decisions/ADR-020-ui-images-and-optimization.md).
 
@@ -11,7 +12,7 @@ Phase 14 (2D rendering optimization) was accepted by the owner. Decisions are re
 | 1 | `UIImage` widget + textured `UIButton` state textures/regions (normal/hover/pressed) + tests | **Implemented** |
 | 2 | 9-slice image widget (border insets, 9-quad rendering, validation, tests) | **Implemented — awaiting confirmation** |
 | 3 | UI system performance: layout dirty caching/single resolve, allocation-free ordered traversal, UI stats + tests | **Implemented — awaiting confirmation** |
-| 4 | Update `--demo=ui` for 9-slice/UI performance, final visual screenshot/smoke runs, Phase 15 docs/QA | Pending |
+| 4 | Update `--demo=ui` for 9-slice/UI performance, final visual screenshot/smoke runs, Phase 15 docs/QA | **Implemented — awaiting confirmation** |
 
 ### Step 1 delivered
 
@@ -210,6 +211,38 @@ references, existing UI behavior/layout/input semantics unchanged.
   state per-frame heap allocations from UI traversal/layout/9-slice are eliminated (only renderer/text
   renderer internal work remains; not GC-asserted in unit tests to avoid flakiness).
 
+### Step 4 delivered
+
+- `--demo=ui`: bottom-left "UIImage + textured button" panel expanded (viewport height 260) with the
+  existing region image / FlipX image / textured button, the 148×38 `UINineSliceImage` frame with
+  centered label, plus a second 60×12 `UINineSliceImage` whose vertical borders (8+8 > 12) scale down
+  (6 quads emitted, no overlap) and a live green `UIStats` readout (`pass/drawn/9s/layout/buttons`).
+  The readout intentionally omits text build/hit counters so steady-state text stays cache-stable.
+- `UiDemo` logs periodic UI stats every 30 frames: `viewports`, `visible`, `buttons`, `layoutResolves`,
+  `drawPasses`, `drawnElements`, `nineSliceQuads`, `textBuilds`, `textHits`, `avgFrame`/FPS; captured
+  from `UISystem.Stats` after `OnRenderScreen` draws.
+- Controls text updated; initialize log mentions UIStats logging.
+- No new engine API/tests/packages for Step 4; existing 324 tests remain green.
+
+### Step 4 verification (macOS, .NET SDK 10.0.405)
+
+- `dotnet build`: 0 warnings, 0 errors.
+- `dotnet test`: 324 passed, 0 failed (Core 11, Mathematics 4, Scene 24, Rendering 54, Assets 45,
+  Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 35, Procedural 21, Models 18).
+- All 8 Sandbox demo smoke runs `--exit-after-frames=60` (`showcase`, `physics`, `stress`, `ui`, `3d`,
+  `graybox`, `model`, `atlas`) exit code 0.
+- `--demo=ui --exit-after-frames=90` log confirms steady-state UI stats:
+  `viewports=4, visible=4, buttons=4, layoutResolves=0, drawPasses=4, drawnElements=24,
+  nineSliceQuads=15, textBuilds=0, textHits=16, avgFrame≈8.3 ms (~120 FPS)` — layout and text caches
+  hit every frame, 15 nine-slice quads (9 big + 6 small scaled).
+- Visual check (macOS window screenshot of `--demo=ui`): bottom-left panel shows region image,
+  textured button, FlipX image, framed 9-slice widget with centered label, thin scaled small 9-slice
+  frame, and live `UI: pass=4 drawn=24 9s=15 / layout=0 buttons=4 text cache` readout; top-left HUD,
+  clipped top-right stats/buttons, bottom-center panel and world labels all render cleanly without
+  overlap; HUD stats show `Clicks: 0 | Screen: 750x450`.
+- Dependency/package audit: no project reference or package changes in Step 4; `Engine.UI` refs
+  unchanged.
+
 ### Step 2 verification
 
 - `dotnet build`: 0 warnings, 0 errors.
@@ -229,7 +262,7 @@ references, existing UI behavior/layout/input semantics unchanged.
   textured button without overlapping other viewports. Step 4 will add 9-slice/UI performance showcase
   and final QA.
 
-## Known Limitations (Phase 15, Steps 1–3)
+## Known Limitations (Phase 15)
 
 - `UIImage` stretches to the element rect (no aspect-fit modes); `UINineSliceImage` stretches
   edges/center (no tiled fill), has no flip flags, and borders are source-pixel insets without a
