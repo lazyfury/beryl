@@ -430,7 +430,8 @@ The milestone is complete only when the Sandbox application builds, starts, rend
 - Phase 15 (UI images/9-slice/optimization, incremental): **Step 1 implemented, awaiting owner confirmation** —
   `Engine.UI.UIImage` (`Texture`/`Region`/`Color`/`FlipX`/`FlipY`), textured `UIButton` state
   textures/regions (`Normal`/`Hover`/`Pressed`) with tint/fallback and solid-color default preserved,
-  `UISystem` draw/`DrawQuad` flip forwarding; 3 new UI tests (UI 21); ADR-020 accepted. Steps 2 (9-slice),
+  `UISystem` draw/`DrawQuad` flip forwarding; `--demo=ui` bottom-left panel showcases image regions,
+  FlipX and textured button frames (visual screenshot verified); 3 new UI tests (UI 21); ADR-020 accepted. Steps 2 (9-slice),
   3 (UI layout/traversal performance + stats), 4 (UI demo/docs/QA) pending confirmation.
 - Phase 14 (2D rendering optimization): **accepted** — all 4 steps implemented (culling, sorting/flip,
   texture atlas, texture-switch stats + `--demo=atlas`).

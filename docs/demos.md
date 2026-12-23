@@ -126,7 +126,9 @@ explains the comparison; field clear of HUD. Sandbox now passes world-pass stats
 before UI) to `OnRenderComplete`.
 
 Phase 15 Step 1 (UI images/textured buttons): `UIImage` and textured `UIButton` state textures/regions
-implemented in `Engine.UI` with tests; `--demo=ui` update/visual verification scheduled for Step 4.
+implemented in `Engine.UI` with tests; `--demo=ui` now shows a bottom-left panel with a spritesheet
+region image, a `FlipX` image and a textured button cycling normal/hover/pressed frames (visual
+screenshot verified).
 
 Next steps: owner confirmation for Phase 15 Step 2 (9-slice), then Step 3 UI performance and Step 4
 demo/docs; candidate directions: Tilemap, Camera2D feel, particles, 2D post/lighting, scene

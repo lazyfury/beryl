@@ -23,6 +23,7 @@ internal sealed class UiDemo : IDemo
     private UISystem? _ui;
     private AssetHandle<FontFace>? _fontHandle;
     private AssetHandle<TextureAsset>? _spriteTextureHandle;
+    private AssetHandle<TextureAsset>? _spritesheetHandle;
     private AssetHandle<AudioClip>? _toneClipHandle;
     private IAudioSource? _toneSource;
     private UILabel? _statsLabel;
@@ -54,6 +55,9 @@ internal sealed class UiDemo : IDemo
         const string texturePath = "Assets/sandbox-sprite.png";
         _spriteTextureHandle = assets.Load<TextureAsset>(texturePath);
         var textureAsset = _spriteTextureHandle.Asset;
+
+        _spritesheetHandle = assets.Load<TextureAsset>("Assets/sandbox-spritesheet.png");
+        var spritesheet = _spritesheetHandle.Asset;
 
         const string tonePath = "Assets/Audio/sandbox-tone.wav";
         _toneClipHandle = assets.Load<AudioClip>(tonePath);
@@ -107,7 +111,7 @@ internal sealed class UiDemo : IDemo
         scaledLabel.PixelsPerUnit = 64f;
         scaledLabel.Color = Color.FromBytes(120, 220, 240);
 
-        BuildUi(font);
+        BuildUi(font, spritesheet);
         logger.LogInformation(
             $"UI demo ready: {Scene.EntityCount} world entities, {_ui.Viewports.Count} anchored UI viewports.");
     }
@@ -163,11 +167,13 @@ internal sealed class UiDemo : IDemo
         _toneClipHandle = null;
         _spriteTextureHandle?.Dispose();
         _spriteTextureHandle = null;
+        _spritesheetHandle?.Dispose();
+        _spritesheetHandle = null;
         _fontHandle?.Dispose();
         _fontHandle = null;
     }
 
-    private void BuildUi(FontFace font)
+    private void BuildUi(FontFace font, TextureAsset spritesheet)
     {
         if (_ui is null)
         {
@@ -276,6 +282,89 @@ internal sealed class UiDemo : IDemo
             Color.FromBytes(210, 220, 235));
         bottomLabel.HorizontalAlignment = TextHorizontalAlignment.Center;
         bottomLabel.VerticalAlignment = TextVerticalAlignment.Middle;
+
+        // Bottom-left anchored viewport: Phase 15 Step 1 UIImage + textured UIButton states.
+        var imageWidgets = new UIViewport
+        {
+            Name = "ImageWidgets",
+            AnchorMin = new Vector2(0f, 1f),
+            AnchorMax = new Vector2(0f, 1f),
+            OffsetMin = new Vector2(16f, -172f),
+            OffsetMax = new Vector2(184f, -16f),
+            SortOrder = 2,
+        };
+        _ui.Viewports.Add(imageWidgets);
+        var imagePanel = AddPanel(imageWidgets, Color.FromBytes(18, 24, 38, 225));
+        AddLabel(
+            imagePanel,
+            font,
+            "UIImage + textured button",
+            new Vector2(10f, 8f),
+            new Vector2(148f, 18f),
+            11f,
+            Color.FromBytes(200, 212, 230));
+
+        var uiImage = imagePanel.AddChild(new UIImage
+        {
+            Name = "SheetFrame",
+            Texture = spritesheet.Texture,
+            Region = new TextureRegion(0, 0, 64, 64),
+            Color = Color.White,
+            BlocksPointer = false,
+        });
+        uiImage.SetFixedRect(new Vector2(10f, 32f), new Vector2(48f, 48f));
+
+        var texturedButton = imagePanel.AddChild(new UIButton
+        {
+            Name = "TexturedButton",
+            Text = "Click",
+            Font = font,
+            FontSize = 12f,
+            TextColor = Color.White,
+            NormalTexture = spritesheet.Texture,
+            NormalRegion = new TextureRegion(64, 0, 64, 64),
+            HoverTexture = spritesheet.Texture,
+            HoverRegion = new TextureRegion(128, 0, 64, 64),
+            PressedTexture = spritesheet.Texture,
+            PressedRegion = new TextureRegion(192, 0, 64, 64),
+            NormalColor = Color.White,
+            HoverColor = Color.FromBytes(235, 240, 255),
+            PressedColor = Color.FromBytes(190, 200, 220),
+        });
+        texturedButton.SetFixedRect(new Vector2(68f, 32f), new Vector2(88f, 48f));
+        texturedButton.Clicked += button =>
+        {
+            _clickCount++;
+            _logger?.LogInformation($"UI button clicked: {button.Text} (clicks={_clickCount}).");
+        };
+
+        AddLabel(
+            imagePanel,
+            font,
+            "Region + hover/press frames",
+            new Vector2(10f, 86f),
+            new Vector2(148f, 16f),
+            10f,
+            Color.FromBytes(150, 165, 190));
+
+        var flippedImage = imagePanel.AddChild(new UIImage
+        {
+            Name = "FlippedSheetFrame",
+            Texture = spritesheet.Texture,
+            Region = new TextureRegion(0, 0, 64, 64),
+            Color = Color.White,
+            FlipX = true,
+            BlocksPointer = false,
+        });
+        flippedImage.SetFixedRect(new Vector2(10f, 108f), new Vector2(36f, 36f));
+        AddLabel(
+            imagePanel,
+            font,
+            "UIImage (FlipX)",
+            new Vector2(54f, 114f),
+            new Vector2(104f, 20f),
+            10f,
+            Color.FromBytes(200, 212, 230));
     }
 
     private static UIPanel AddPanel(UIViewport viewport, Color color)
