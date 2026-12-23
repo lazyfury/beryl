@@ -73,6 +73,7 @@ Dependency direction is always downward (or sideways within the same layer when 
 | `Engine.Text` | Font assets, text layout, glyph atlas/rendering, world-space `TextLabel`. | Implemented (Phase 10) |
 | `Engine.UI` | Retained UI tree, screen-relative viewports, panels/labels/buttons, input. | Implemented (Phase 10) |
 | `Engine.Procedural` | Deterministic procedural textures, prototype/graybox meshes, 2D quad helpers. | Implemented (Phase 12) |
+| `Engine.Models` | OBJ model import, `MeshAsset` GPU mesh ownership/bounds, `ObjMeshLoader`. | Implemented (Phase 13) |
 | `Editor/Engine.Editor` | Scene editor. | Future |
 
 ## 4. Key Boundaries
@@ -138,6 +139,7 @@ Simulation correctness must never depend on rendering frame rate.
 | [ADR-015](decisions/ADR-015-ui-system.md) | UI system: retained tree, screen-relative viewports, input and clipping |
 | [ADR-016](decisions/ADR-016-3d-rendering-foundation.md) | 3D rendering foundation: camera, meshes, depth buffer, lit material |
 | [ADR-017](decisions/ADR-017-procedural-assets.md) | Procedural prototype and graybox asset library |
+| [ADR-018](decisions/ADR-018-3d-polish-and-model-import.md) | 3D rendering polish and OBJ model import |
 
 New significant decisions require a new ADR under `docs/architecture/decisions/` and owner approval before implementation.
 
@@ -184,9 +186,12 @@ primitives), `MeshRenderer`, `Renderer3D`/`Renderer3DStats` with a default lit s
 test/clear and shader float/Vector3 uniforms, `--demo=3d` (plane + spinning procedural dice + cubes +
 UI HUD) — 248 tests, build 0 warnings, all five demo smokes exit 0, visual 3D/dice screenshot verified.
 Phase 12 is **implemented** (procedural prototype/graybox asset library; see `docs/phase-12-plan.md`
-and ADR-017): new `Engine.Procedural` module with deterministic 2D textures (solid/checker/grid/uv
-grid/noise/gradient/markers), 3D graybox meshes (cube/plane/ramp/stairs/pillar/wall/doorway/sphere/
-cylinder), palette and 2D quad helpers, plus `--demo=graybox` (2D prototype quads + 3D graybox level +
-UI HUD) — 269 tests, build 0 warnings, all six demo smokes exit 0, visual graybox screenshot verified.
-Owner acceptance is pending. Other candidates: scene serialization/prefabs, audio pooling/streaming,
-input/platform polish, model import/advanced 3D. See `README.md` for the roadmap.
+and ADR-017): `Engine.Procedural` textures (including 4x4 supersampled anti-aliased markers),
+prototype meshes, palette/2D quad helpers and `--demo=graybox` — 269 tests at the time, build 0
+warnings, all six demo smokes exit 0, visual graybox screenshot verified; owner acceptance pending.
+Phase 13 is **implemented** (3D rendering polish + OBJ model import; see `docs/phase-13-plan.md` and
+ADR-018): MSAA window option, face culling, alpha cutoff, UV tiling/offset, `TextureLoader` wrap,
+`Engine.Models` (`MeshAsset`/`ObjMeshLoader`), sample `Assets/Models/crate.obj` and `--demo=model` —
+289 tests, build 0 warnings, all seven demo smokes exit 0, visual model screenshot verified. Owner
+acceptance is pending. Other candidates: scene serialization/prefabs, audio pooling/streaming,
+input/platform polish, glTF/advanced 3D. See `README.md` for the roadmap.

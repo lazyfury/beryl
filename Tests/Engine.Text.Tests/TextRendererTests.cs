@@ -209,6 +209,14 @@ public class TextRendererTests
         {
         }
 
+    public void EnableCulling(bool enabled)
+    {
+    }
+
+    public void SetCullFace(Engine.Graphics.CullFaceMode mode)
+    {
+    }
+
         public void Clear(Color color)
         {
         }
@@ -267,6 +275,7 @@ public class TextRendererTests
         public void SetUniform(string name, int value) => Uniforms.Add((name, value));
 
         public void SetUniform(string name, float value) => Uniforms.Add((name, value));
+        public void SetUniform(string name, Vector2 value) => Uniforms.Add((name, value));
 
         public void SetUniform(string name, Vector3 value) => Uniforms.Add((name, value));
 

@@ -11,13 +11,18 @@ public sealed class TextureLoader : IAssetLoader<TextureAsset>
 {
     private readonly IGraphicsDevice _device;
     private readonly TextureFilter _filter;
+    private readonly TextureWrap _wrap;
 
     /// <summary>Creates a texture loader bound to an initialized graphics device.</summary>
     /// <param name="device">Initialized graphics device (context current on the calling thread).</param>
     /// <param name="filter">Sampling filter applied to created textures. Defaults to Linear.</param>
+    /// <param name="wrap">Texture coordinate wrapping applied to created textures. Defaults to ClampToEdge.</param>
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="device"/> is null.</exception>
     /// <exception cref="InvalidOperationException">Thrown when the graphics device is not initialized.</exception>
-    public TextureLoader(IGraphicsDevice device, TextureFilter filter = TextureFilter.Linear)
+    public TextureLoader(
+        IGraphicsDevice device,
+        TextureFilter filter = TextureFilter.Linear,
+        TextureWrap wrap = TextureWrap.ClampToEdge)
     {
         ArgumentNullException.ThrowIfNull(device);
 
@@ -29,6 +34,7 @@ public sealed class TextureLoader : IAssetLoader<TextureAsset>
 
         _device = device;
         _filter = filter;
+        _wrap = wrap;
     }
 
     /// <summary>Decodes an image file and uploads it as an RGBA8 texture.</summary>
@@ -52,6 +58,7 @@ public sealed class TextureLoader : IAssetLoader<TextureAsset>
                 Height = image.Height,
                 Pixels = image.RgbaPixels,
                 Filter = _filter,
+                Wrap = _wrap,
             });
 
             return new TextureAsset(texture);

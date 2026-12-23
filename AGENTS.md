@@ -399,10 +399,17 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `Prototypes/PrototypePalette`, `Prototype2D` quad helpers); runtime-only generation, no packages;
   Sandbox `--demo=graybox` (2D prototype quads + 3D graybox level + UI HUD); 21 new tests
   (`Tests/Engine.Procedural.Tests`); ADR-017 accepted; `docs/procedural-assets.md` catalog.
-- Current test totals on macOS dev machine: 269 passed (Core 11, Mathematics 4, Scene 24, Rendering 40,
-  Assets 39, Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18, Procedural 21), build 0
-  warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`;
-  `--exit-after-frames=60`) exit code 0; visual UI/3D/graybox checks verified via macOS screenshots.
+- Phase 13 (3D polish + OBJ model import): **implemented, owner acceptance pending** — additive
+  graphics/platform APIs (`CullFaceMode`, `IGraphicsDevice.EnableCulling/SetCullFace`,
+  `IShader.SetUniform(Vector2)`, `WindowOptions.SampleCount` default 4 + GL multisample, optional
+  `TextureLoader` wrap); `CullMode`, `MeshRenderer` material props (`AlphaCutoff`, `TextureTiling`,
+  `TextureOffset`, `CullMode`), `Renderer3D` shader/overload/culling state; new `Engine.Models`
+  (`MeshAsset`, `ObjMeshLoader` OBJ geometry parser, `Assets/Models/crate.obj`), Sandbox
+  `--demo=model`; 18 new Models tests + 2 new Rendering tests; ADR-018 accepted.
+- Current test totals on macOS dev machine: 289 passed (Core 11, Mathematics 4, Scene 24, Rendering 42,
+  Assets 39, Input 12, Animation 33, Physics 28, Audio 20, Text 19, UI 18, Procedural 21, Models 18),
+  build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`;
+  `--exit-after-frames=60`) exit code 0; visual UI/3D/graybox/model checks verified via macOS screenshots.
 - Current edges: added in 2B `Engine.Rendering → Engine.Scene`; added in 3 `Engine.Platform →
   Engine.Input`, `Engine.Runtime → Engine.Input`, `Sandbox.Game → Engine.Input`. `Engine.Runtime` still
   has no Scene dependency (composition root owns the Scene). Added in 4 `Engine.Assets → Engine.Graphics`;
@@ -433,6 +440,9 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   (`BeginScreen`, scissor, `ITexture.UpdateRegion`).
 - Phase 11 (3D rendering foundation): **accepted** — see `docs/phase-11-plan.md` and ADR-016; no new
   projects/packages/edges; includes procedural `Mesh.CreateDice` and `--demo=3d` dice demo.
+- Phase 13 (3D polish + OBJ model import): **implemented, owner acceptance pending** — endpoints as
+  above; `Engine.Models` edges `Assets, Graphics, Mathematics, Rendering`; `Sandbox.Game →
+  Engine.Models`; no new packages; `Assets/Models/crate.obj` sample asset; `--demo=model`.
 - Phase 12 (procedural prototype/graybox asset library): **implemented, owner acceptance pending** —
   endpoints as above; `Engine.Procedural` edges `Assets, Graphics, Mathematics, Rendering, Scene`;
   `Sandbox.Game → Engine.Procedural`; no new packages/file pipeline.

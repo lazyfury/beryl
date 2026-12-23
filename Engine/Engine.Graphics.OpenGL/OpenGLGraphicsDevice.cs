@@ -127,6 +127,11 @@ public sealed class OpenGLGraphicsDevice : IGraphicsDevice
         // (GL core disables fixed-function blend setup; we configure standard alpha blending once.)
         gl.Enable(EnableCap.Blend);
         gl.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
+        // Multisampling is enabled by default in core GL, but request it explicitly for MSAA windows.
+        gl.Enable(EnableCap.Multisample);
+        // Counter-clockwise front faces; culling itself is enabled per 3D pass.
+        gl.FrontFace(FrontFaceDirection.Ccw);
+        gl.Disable(EnableCap.CullFace);
 
         _logger.LogInformation(
             $"OpenGL backend initialized: {info.VersionString} | renderer: {info.Renderer} | " +
@@ -234,6 +239,28 @@ public sealed class OpenGLGraphicsDevice : IGraphicsDevice
         {
             _gl!.Disable(EnableCap.DepthTest);
         }
+    }
+
+    /// <inheritdoc />
+    public void EnableCulling(bool enabled)
+    {
+        EnsureReady();
+
+        if (enabled)
+        {
+            _gl!.Enable(EnableCap.CullFace);
+        }
+        else
+        {
+            _gl!.Disable(EnableCap.CullFace);
+        }
+    }
+
+    /// <inheritdoc />
+    public void SetCullFace(CullFaceMode mode)
+    {
+        EnsureReady();
+        _gl!.CullFace(mode == CullFaceMode.Front ? TriangleFace.Front : TriangleFace.Back);
     }
 
     public void DrawIndexed(int indexCount)

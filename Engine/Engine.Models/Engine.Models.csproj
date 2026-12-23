@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Engine.Models imports CPU model files (OBJ) into GPU MeshAsset resources using the
+    existing AssetManager/IAssetLoader contracts and Rendering Mesh types.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Engine.Assets\Engine.Assets.csproj" />
+    <ProjectReference Include="..\Engine.Graphics\Engine.Graphics.csproj" />
+    <ProjectReference Include="..\Engine.Mathematics\Engine.Mathematics.csproj" />
+    <ProjectReference Include="..\Engine.Rendering\Engine.Rendering.csproj" />
+  </ItemGroup>
+
+</Project>

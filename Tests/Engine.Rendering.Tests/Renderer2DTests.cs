@@ -470,6 +470,14 @@ public class Renderer2DTests
         {
         }
 
+    public void EnableCulling(bool enabled)
+    {
+    }
+
+    public void SetCullFace(Engine.Graphics.CullFaceMode mode)
+    {
+    }
+
         public IShader CreateShader(ShaderDescription description)
         {
             var shader = new FakeShader(description);
@@ -520,6 +528,8 @@ public class Renderer2DTests
         public void SetUniform(string name, int value) => Uniforms.Add((name, value));
 
         public void SetUniform(string name, float value) => Uniforms.Add((name, value));
+
+        public void SetUniform(string name, System.Numerics.Vector2 value) => Uniforms.Add((name, value));
 
         public void SetUniform(string name, System.Numerics.Vector3 value) => Uniforms.Add((name, value));
 

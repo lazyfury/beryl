@@ -194,6 +194,14 @@ public class TextureLoaderTests
         {
         }
 
+    public void EnableCulling(bool enabled)
+    {
+    }
+
+    public void SetCullFace(Engine.Graphics.CullFaceMode mode)
+    {
+    }
+
         public IShader CreateShader(ShaderDescription description) => throw new NotSupportedException();
 
         public IBuffer CreateBuffer(BufferDescription description) => throw new NotSupportedException();

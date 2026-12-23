@@ -41,7 +41,8 @@ This document is the authoritative description of the project reference graph.
 | `Engine.Text` | `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | `StbTrueTypeSharp` |
 | `Engine.UI` | `Engine.Core`, `Engine.Graphics`, `Engine.Input`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Text` | — |
 | `Engine.Procedural` | `Engine.Assets`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | — |
-| `Sandbox.Game` | `Engine.Animation`, `Engine.Assets`, `Engine.Audio`, `Engine.Audio.OpenAL`, `Engine.Core`, `Engine.Graphics`, `Engine.Graphics.OpenGL`, `Engine.Input`, `Engine.Physics`, `Engine.Platform`, `Engine.Procedural`, `Engine.Rendering`, `Engine.Runtime`, `Engine.Scene`, `Engine.Text`, `Engine.UI` | — |
+| `Engine.Models` | `Engine.Assets`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering` | — |
+| `Sandbox.Game` | `Engine.Animation`, `Engine.Assets`, `Engine.Audio`, `Engine.Audio.OpenAL`, `Engine.Core`, `Engine.Graphics`, `Engine.Graphics.OpenGL`, `Engine.Input`, `Engine.Physics`, `Engine.Models`, `Engine.Platform`, `Engine.Procedural`, `Engine.Rendering`, `Engine.Runtime`, `Engine.Scene`, `Engine.Text`, `Engine.UI` | — |
 | `Tests/Engine.Core.Tests` | `Engine.Core` | xUnit test tooling |
 | `Tests/Engine.Mathematics.Tests` | `Engine.Mathematics` | xUnit test tooling |
 | `Tests/Engine.Scene.Tests` | `Engine.Scene` | xUnit test tooling |
@@ -54,6 +55,7 @@ This document is the authoritative description of the project reference graph.
 | `Tests/Engine.Text.Tests` | `Engine.Assets`, `Engine.Core`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene`, `Engine.Text` | xUnit test tooling |
 | `Tests/Engine.UI.Tests` | `Engine.Core`, `Engine.Graphics`, `Engine.Input`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Text`, `Engine.UI` | xUnit test tooling |
 | `Tests/Engine.Procedural.Tests` | `Engine.Assets`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Procedural`, `Engine.Rendering`, `Engine.Scene` | xUnit test tooling |
+| `Tests/Engine.Models.Tests` | `Engine.Assets`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Models`, `Engine.Rendering` | xUnit test tooling |
 
 ### 1.2 Edges intentionally NOT present
 
@@ -74,6 +76,8 @@ This document is the authoritative description of the project reference graph.
 | `Engine.Text` / `Engine.UI` → OpenGL / Silk.NET / Platform | Text/UI contracts stay backend-agnostic; StbTrueTypeSharp stays internal to `Engine.Text`. |
 | `Engine.Rendering` → `Engine.Text` / `Engine.UI` | Rendering stays text/UI-free; only additive `BeginScreen`/stats APIs are used by upper layers. |
 | `Engine.Procedural` → backends / Silk / Platform / Core / Input | Procedural generators stay CPU/asset-contract only and use existing `Mesh`/`ImageData`/`SpriteRenderer` types. |
+| `Engine.Models` → backends / Silk / Platform / Core / Scene / UI / Physics | Model import only owns `MeshAsset`/`ObjMeshLoader` over Assets/Graphics/Rendering contracts. |
+| `Engine.Assets` → `Engine.Rendering` / `Engine.Models` | Assets stays contract/Gfx-only; `MeshAsset` lives in `Engine.Models`. |
 | `Sandbox.Game` → `Silk.NET.OpenGL` *(directly)* | Game code must not call OpenGL; it only wires backend types. |
 | any → `Sandbox.Game`, `Tests/*` | Leaves of the graph. |
 
@@ -103,6 +107,9 @@ Added only when the corresponding project is created in its milestone:
 | `Engine.Audio.OpenAL` as separate project | Phase 7 — **added** | OpenAL implementation wrapping `Silk.NET.OpenAL 2.23.0` |
 | `Engine.Audio.OpenAL → Engine.Audio` | Phase 7 — **added** | Implements audio contracts; package only here |
 | `Sandbox.Game` → `Engine.Audio`, `Engine.Audio.OpenAL` | Phase 7 — **added** | Composition root wires device/loader; demo plays tone on Space |
+| `Engine.Models` as separate project | Phase 13 — **added** | `MeshAsset` + OBJ geometry parser/loader `ObjMeshLoader` (ADR-018) |
+| `Engine.Models` → `Engine.Assets`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering` | Phase 13 — **added** | Asset loader contract, graphics device, math, `Mesh`/`MeshVertex` |
+| `Sandbox.Game` → `Engine.Models` | Phase 13 — **added** | `--demo=model` registers `ObjMeshLoader` and loads `Assets/Models/crate.obj` |
 | `Engine.Procedural` as separate project | Phase 12 — **added** | Deterministic procedural textures/meshes/palette/2D quad helpers (ADR-017) |
 | `Engine.Procedural` → `Engine.Assets`, `Engine.Graphics`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Scene` | Phase 12 — **added** | ImageData/TextureAsset, IGraphicsDevice, Color, Mesh/SpriteRenderer, Scene quad helper |
 | `Sandbox.Game` → `Engine.Procedural` | Phase 12 — **added** | `--demo=graybox` procedural prototype/graybox demo |
@@ -197,6 +204,17 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
   reference `Engine.Graphics` only.
 - Asset identity is `(Type, AssetPath)`; no global UUIDs were added (editor GUIDs deferred to the
   serialization/editor phase per ADR-008).
+
+### Phase 13 note (3D polish + OBJ model import)
+
+- Additive contracts only in `Engine.Graphics`/`Engine.Platform`/`Engine.Assets`/`Engine.Rendering`
+  (culling, `SetUniform(Vector2)`, MSAA `WindowOptions.SampleCount`, `TextureLoader` wrap,
+  `CullMode`/`MeshRenderer` material props/`Renderer3D` shader+culling).
+- Created `Engine.Models` with `MeshAsset`/`ObjMeshLoader` (no packages) with edges to `Assets`,
+  `Graphics`, `Mathematics`, `Rendering`; `Sandbox.Game → Engine.Models`; new
+  `Tests/Engine.Models.Tests`; sample `Assets/Models/crate.obj`; `--demo=model`; ADR-018 accepted.
+- `Engine.Assets` still has no Rendering/Models/backend reference; `Engine.Rendering` stays
+  asset-free; no new NuGet packages; graph remains acyclic.
 
 ### Phase 12 note (procedural prototype/graybox assets)
 

@@ -249,6 +249,125 @@ public class Rendering3DTests
         Assert.Contains(shader.Uniforms, uniform => uniform.Name == "uLightColor");
         Assert.Contains(shader.Uniforms, uniform => uniform.Name == "uAmbientColor");
         Assert.Contains(shader.Uniforms, uniform => uniform.Name == "uTexture" && Assert.IsType<int>(uniform.Value) == 0);
+        Assert.Contains(shader.Uniforms, uniform => uniform.Name == "uAlphaCutoff" && Assert.IsType<float>(uniform.Value) == 0f);
+        Assert.Contains(shader.Uniforms, uniform => uniform.Name == "uTextureTiling" && Assert.IsType<Vector2>(uniform.Value) == Vector2.One);
+        Assert.Contains(shader.Uniforms, uniform => uniform.Name == "uTextureOffset" && Assert.IsType<Vector2>(uniform.Value) == Vector2.Zero);
+        Assert.Equal(new[] { true, false }, device.CullingStates);
+        Assert.Equal(new[] { CullFaceMode.Back }, device.CullFaceModes);
+        Assert.Contains("discard", shader.Description.FragmentSource);
+        Assert.Contains("uAlphaCutoff", shader.Description.FragmentSource);
+    }
+
+    [Fact]
+    public void Renderer3D_DrawMesh_AppliesMaterialOptionsAndCullModes()
+    {
+        var device = new FakeGraphicsDevice();
+        using var renderer = new Renderer3D(device, new FakeLogger());
+        using var mesh = Mesh.CreateCube(device, 1f);
+
+        renderer.Begin(new Camera3D());
+        renderer.DrawMesh(Matrix4x4.Identity, mesh, null, Color.White);
+        renderer.DrawMesh(
+            Matrix4x4.Identity,
+            mesh,
+            null,
+            Color.White,
+            alphaCutoff: 0.5f,
+            textureTiling: new Vector2(2f, 3f),
+            textureOffset: new Vector2(0.25f, 0.75f),
+            cullMode: CullMode.None);
+        renderer.DrawMesh(
+            Matrix4x4.Identity,
+            mesh,
+            null,
+            Color.White,
+            alphaCutoff: 0f,
+            textureTiling: Vector2.One,
+            textureOffset: Vector2.Zero,
+            cullMode: CullMode.Front);
+        renderer.DrawMesh(
+            Matrix4x4.Identity,
+            mesh,
+            null,
+            Color.White,
+            alphaCutoff: 0f,
+            textureTiling: Vector2.One,
+            textureOffset: Vector2.Zero,
+            cullMode: CullMode.Back);
+        renderer.End();
+
+        Assert.Equal(new[] { true, false, true, true, false }, device.CullingStates);
+        Assert.Equal(new[] { CullFaceMode.Back, CullFaceMode.Front, CullFaceMode.Back }, device.CullFaceModes);
+
+        var shader = Assert.Single(device.Shaders);
+        var alphaValues = shader.Uniforms.Where(u => u.Name == "uAlphaCutoff").Select(u => (float)u.Value).ToArray();
+        Assert.Equal(new[] { 0f, 0.5f, 0f, 0f }, alphaValues);
+        var tilingValues = shader.Uniforms.Where(u => u.Name == "uTextureTiling").Select(u => (Vector2)u.Value).ToArray();
+        Assert.Equal(new Vector2(2f, 3f), tilingValues[^3]);
+        var offsetValues = shader.Uniforms.Where(u => u.Name == "uTextureOffset").Select(u => (Vector2)u.Value).ToArray();
+        Assert.Equal(new Vector2(0.25f, 0.75f), offsetValues[^3]);
+        Assert.Equal(new Renderer3DStats(4, 48), renderer.Stats);
+    }
+
+    [Fact]
+    public void Renderer3D_MaterialValidationAndDrawSceneForwardsProperties()
+    {
+        var device = new FakeGraphicsDevice();
+        using var renderer = new Renderer3D(device, new FakeLogger());
+        using var cube = Mesh.CreateCube(device, 1f);
+        var camera = new Camera3D();
+
+        renderer.Begin(camera);
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            renderer.DrawMesh(Matrix4x4.Identity, cube, null, Color.White, -0.1f, Vector2.One, Vector2.Zero));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            renderer.DrawMesh(Matrix4x4.Identity, cube, null, Color.White, 1.1f, Vector2.One, Vector2.Zero));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            renderer.DrawMesh(Matrix4x4.Identity, cube, null, Color.White, float.NaN, Vector2.One, Vector2.Zero));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            renderer.DrawMesh(Matrix4x4.Identity, cube, null, Color.White, 0f, Vector2.Zero, Vector2.Zero));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            renderer.DrawMesh(Matrix4x4.Identity, cube, null, Color.White, 0f, new Vector2(1f, float.NaN), Vector2.Zero));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            renderer.DrawMesh(Matrix4x4.Identity, cube, null, Color.White, 0f, Vector2.One, new Vector2(float.NaN, 0f)));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            renderer.DrawMesh(Matrix4x4.Identity, cube, null, Color.White, 0f, Vector2.One, Vector2.Zero, (CullMode)99));
+        renderer.End();
+
+        var gameObject = new SceneType("material").CreateEntity("Crate");
+        var meshRenderer = gameObject.AddComponent<MeshRenderer>();
+        meshRenderer.Mesh = cube;
+        meshRenderer.AlphaCutoff = 0.4f;
+        meshRenderer.TextureTiling = new Vector2(2f, 2f);
+        meshRenderer.TextureOffset = new Vector2(0.1f, 0.2f);
+        meshRenderer.CullMode = CullMode.None;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => meshRenderer.AlphaCutoff = -0.1f);
+        Assert.Throws<ArgumentOutOfRangeException>(() => meshRenderer.AlphaCutoff = 1.1f);
+        Assert.Throws<ArgumentOutOfRangeException>(() => meshRenderer.TextureTiling = Vector2.Zero);
+        Assert.Throws<ArgumentOutOfRangeException>(() => meshRenderer.TextureOffset = new Vector2(0f, float.PositiveInfinity));
+
+        var sceneDevice = new FakeGraphicsDevice();
+        using var sceneRenderer = new Renderer3D(sceneDevice, new FakeLogger());
+        using var sceneMesh = Mesh.CreateCube(sceneDevice);
+        meshRenderer.Mesh = sceneMesh;
+        var scene = new SceneType("material");
+        var entity = scene.CreateEntity("Crate");
+        entity.AddComponent<MeshRenderer>();
+        var rendererComponent = entity.GetComponent<MeshRenderer>()!;
+        rendererComponent.Mesh = sceneMesh;
+        rendererComponent.AlphaCutoff = 0.4f;
+        rendererComponent.TextureTiling = new Vector2(2f, 2f);
+        rendererComponent.TextureOffset = new Vector2(0.1f, 0.2f);
+        rendererComponent.CullMode = CullMode.None;
+
+        sceneRenderer.DrawScene(scene, camera);
+
+        var shader = Assert.Single(sceneDevice.Shaders);
+        Assert.Contains(shader.Uniforms, uniform => uniform.Name == "uAlphaCutoff" && Assert.IsType<float>(uniform.Value) == 0.4f);
+        Assert.Contains(shader.Uniforms, uniform => uniform.Name == "uTextureTiling" && Assert.IsType<Vector2>(uniform.Value) == new Vector2(2f, 2f));
+        Assert.Contains(shader.Uniforms, uniform => uniform.Name == "uTextureOffset" && Assert.IsType<Vector2>(uniform.Value) == new Vector2(0.1f, 0.2f));
+        Assert.Equal(new[] { true, false, false }, sceneDevice.CullingStates);
     }
 
     [Fact]
@@ -353,6 +472,10 @@ public class Rendering3DTests
 
         public List<bool> DepthTestStates { get; } = new();
 
+        public List<bool> CullingStates { get; } = new();
+
+        public List<CullFaceMode> CullFaceModes { get; } = new();
+
         public List<FakeShader> Shaders { get; } = new();
 
         public List<FakeBuffer> Buffers { get; } = new();
@@ -372,6 +495,10 @@ public class Rendering3DTests
         }
 
         public void EnableDepthTest(bool enabled) => DepthTestStates.Add(enabled);
+
+        public void EnableCulling(bool enabled) => CullingStates.Add(enabled);
+
+        public void SetCullFace(CullFaceMode mode) => CullFaceModes.Add(mode);
 
         public void Clear(Color color)
         {
@@ -431,6 +558,7 @@ public class Rendering3DTests
         public void SetUniform(string name, int value) => Uniforms.Add((name, value));
 
         public void SetUniform(string name, float value) => Uniforms.Add((name, value));
+        public void SetUniform(string name, Vector2 value) => Uniforms.Add((name, value));
 
         public void SetUniform(string name, Vector3 value) => Uniforms.Add((name, value));
 

@@ -27,6 +27,7 @@ public sealed class Renderer3D : IDisposable
     private Vector3 _ambientColor = new(0.25f, 0.25f, 0.30f);
     private int _statsDrawCalls;
     private int _statsTriangles;
+    private CullMode _currentCullMode = CullMode.Back;
     private bool _isDrawing;
     private bool _skipFrame;
     private bool _disposed;
@@ -148,6 +149,9 @@ public sealed class Renderer3D : IDisposable
 
         var viewProjection = camera.GetViewProjectionMatrix((float)width / height);
         _device.EnableDepthTest(true);
+        _device.EnableCulling(true);
+        _device.SetCullFace(CullFaceMode.Back);
+        _currentCullMode = CullMode.Back;
 
         _shader.Bind();
         _shader.SetUniform("uViewProjection", viewProjection);
@@ -161,11 +165,54 @@ public sealed class Renderer3D : IDisposable
     /// <param name="worldTransform">World transform (row-vector convention).</param>
     /// <param name="mesh">Mesh to draw; must not be null.</param>
     /// <param name="texture">Optional texture; null uses the shared white fallback.</param>
-    /// <param name="color">RGB tint (alpha ignored in this milestone).</param>
-    public void DrawMesh(in Matrix4x4 worldTransform, Mesh mesh, ITexture? texture, Color color)
+    /// <param name="color">RGB tint (alpha ignored for opaque draws).</param>
+    public void DrawMesh(in Matrix4x4 worldTransform, Mesh mesh, ITexture? texture, Color color) =>
+        DrawMesh(worldTransform, mesh, texture, color, 0f, Vector2.One, Vector2.Zero, CullMode.Back);
+
+    /// <summary>
+    /// Draws a mesh with texture transform, alpha cutout and face culling options.
+    /// </summary>
+    /// <param name="worldTransform">World transform (row-vector convention).</param>
+    /// <param name="mesh">Mesh to draw; must not be null.</param>
+    /// <param name="texture">Optional texture; null uses the shared white fallback.</param>
+    /// <param name="color">RGB tint multiplied with vertex color and texture.</param>
+    /// <param name="alphaCutoff">Alpha cutoff in [0, 1]; 0 disables cutout, otherwise fragments with texture alpha below it are discarded.</param>
+    /// <param name="textureTiling">Positive finite UV scale.</param>
+    /// <param name="textureOffset">Finite UV offset.</param>
+    /// <param name="cullMode">Triangle face culling mode.</param>
+    public void DrawMesh(
+        in Matrix4x4 worldTransform,
+        Mesh mesh,
+        ITexture? texture,
+        Color color,
+        float alphaCutoff,
+        Vector2 textureTiling,
+        Vector2 textureOffset,
+        CullMode cullMode = CullMode.Back)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(mesh);
+
+        if (!float.IsFinite(alphaCutoff) || alphaCutoff is < 0f or > 1f)
+        {
+            throw new ArgumentOutOfRangeException(nameof(alphaCutoff), alphaCutoff, "AlphaCutoff must be finite and in [0, 1].");
+        }
+
+        if (!float.IsFinite(textureTiling.X) || !float.IsFinite(textureTiling.Y) ||
+            textureTiling.X <= 0f || textureTiling.Y <= 0f)
+        {
+            throw new ArgumentOutOfRangeException(nameof(textureTiling), textureTiling, "TextureTiling must be finite and positive.");
+        }
+
+        if (!float.IsFinite(textureOffset.X) || !float.IsFinite(textureOffset.Y))
+        {
+            throw new ArgumentOutOfRangeException(nameof(textureOffset), textureOffset, "TextureOffset must be finite.");
+        }
+
+        if (!Enum.IsDefined(cullMode))
+        {
+            throw new ArgumentOutOfRangeException(nameof(cullMode), cullMode, "Unknown cull mode.");
+        }
 
         if (!_isDrawing)
         {
@@ -177,9 +224,14 @@ public sealed class Renderer3D : IDisposable
             return;
         }
 
+        ApplyCullMode(cullMode);
+
         _shader.Bind();
         _shader.SetUniform("uModel", worldTransform);
         _shader.SetUniform("uColor", new Vector3(color.R, color.G, color.B));
+        _shader.SetUniform("uAlphaCutoff", alphaCutoff);
+        _shader.SetUniform("uTextureTiling", textureTiling);
+        _shader.SetUniform("uTextureOffset", textureOffset);
         (texture ?? _whiteTexture).Bind(0);
         mesh.Bind();
         _device.DrawIndexed(mesh.IndexCount);
@@ -211,7 +263,15 @@ public sealed class Renderer3D : IDisposable
                     continue;
                 }
 
-                DrawMesh(entity.Transform.WorldMatrix, renderer.Mesh, renderer.Texture, renderer.Color);
+                DrawMesh(
+                    entity.Transform.WorldMatrix,
+                    renderer.Mesh,
+                    renderer.Texture,
+                    renderer.Color,
+                    renderer.AlphaCutoff,
+                    renderer.TextureTiling,
+                    renderer.TextureOffset,
+                    renderer.CullMode);
             }
         }
         finally
@@ -232,6 +292,7 @@ public sealed class Renderer3D : IDisposable
 
         if (!_skipFrame)
         {
+            _device.EnableCulling(false);
             _device.EnableDepthTest(false);
             Stats = new Renderer3DStats(_statsDrawCalls, _statsTriangles);
         }
@@ -255,6 +316,26 @@ public sealed class Renderer3D : IDisposable
         _whiteTexture.Dispose();
     }
 
+    private void ApplyCullMode(CullMode mode)
+    {
+        if (_currentCullMode == mode)
+        {
+            return;
+        }
+
+        if (mode == CullMode.None)
+        {
+            _device.EnableCulling(false);
+        }
+        else
+        {
+            _device.EnableCulling(true);
+            _device.SetCullFace(mode == CullMode.Front ? CullFaceMode.Front : CullFaceMode.Back);
+        }
+
+        _currentCullMode = mode;
+    }
+
     private static void Finite(Vector3 value, string paramName)
     {
         if (!float.IsFinite(value.X) || !float.IsFinite(value.Y) || !float.IsFinite(value.Z))
@@ -275,6 +356,8 @@ internal static class DefaultLitShader
 
         uniform mat4 uViewProjection;
         uniform mat4 uModel;
+        uniform vec2 uTextureTiling;
+        uniform vec2 uTextureOffset;
 
         out vec3 vNormal;
         out vec4 vColor;
@@ -286,7 +369,7 @@ internal static class DefaultLitShader
             gl_Position = uViewProjection * worldPosition;
             vNormal = mat3(uModel) * aNormal;
             vColor = aColor;
-            vTexCoord = aTexCoord;
+            vTexCoord = (aTexCoord * uTextureTiling) + uTextureOffset;
         }
         """;
 
@@ -301,12 +384,18 @@ internal static class DefaultLitShader
         uniform vec3 uLightDirection;
         uniform vec3 uLightColor;
         uniform vec3 uAmbientColor;
+        uniform float uAlphaCutoff;
 
         out vec4 FragColor;
 
         void main()
         {
             vec4 tex = texture(uTexture, vTexCoord);
+            if (uAlphaCutoff > 0.0 && tex.a < uAlphaCutoff)
+            {
+                discard;
+            }
+
             vec3 baseColor = vColor.rgb * tex.rgb * uColor;
             float ndl = max(dot(normalize(vNormal), normalize(-uLightDirection)), 0.0);
             vec3 lit = baseColor * (uAmbientColor + (uLightColor * ndl));

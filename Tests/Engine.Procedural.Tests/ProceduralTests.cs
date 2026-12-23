@@ -488,6 +488,14 @@ public class ProceduralTests
         {
         }
 
+    public void EnableCulling(bool enabled)
+    {
+    }
+
+    public void SetCullFace(Engine.Graphics.CullFaceMode mode)
+    {
+    }
+
         public void Clear(Color color)
         {
         }

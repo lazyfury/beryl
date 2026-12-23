@@ -41,6 +41,14 @@ public sealed class SilkPlatformWindow : IPlatformWindow
             throw new ArgumentOutOfRangeException(nameof(options), options.Height, "Height must be greater than zero.");
         }
 
+        if (options.SampleCount is not (1 or 2 or 4 or 8))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                options.SampleCount,
+                "SampleCount must be 1 (off), 2, 4 or 8.");
+        }
+
         _options = options;
         _logger = logger;
     }
@@ -93,6 +101,7 @@ public sealed class SilkPlatformWindow : IPlatformWindow
         silkOptions.IsVisible = true;
         // 3D rendering requires a depth buffer; request 24 bits explicitly.
         silkOptions.PreferredDepthBufferBits = 24;
+        silkOptions.Samples = _options.SampleCount;
         // Presentation is explicit through IGraphicsDevice.Present(); the windowing layer must not also swap.
         silkOptions.ShouldSwapAutomatically = false;
         silkOptions.API = new GraphicsAPI(
@@ -122,7 +131,7 @@ public sealed class SilkPlatformWindow : IPlatformWindow
             _logger.LogInformation(
                 $"Window initialized: {window.Size.X}x{window.Size.Y} logical, " +
                 $"{window.FramebufferSize.X}x{window.FramebufferSize.Y} framebuffer, " +
-                $"OpenGL 3.3 Core requested, vsync={_options.VSync}.");
+                $"OpenGL 3.3 Core requested, vsync={_options.VSync}, msaa={_options.SampleCount}x.");
         }
         catch
         {

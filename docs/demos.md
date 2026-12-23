@@ -28,6 +28,7 @@ engine runtime/window/input/asset/audio stack and exit with code 0 on smoke runs
 | `ui` | Text/UI demo: world-space labels (plain, rotating, scaled — affected by camera/transform) + three screen-relative anchored viewports (top-left HUD, clipped top-right stats panel with buttons, bottom-center panel); shared text atlas pipeline | Click UI buttons (`Increment Counter`, `Play Tone`, `Toggle World Label`), WASD/arrows pan, wheel zoom, Escape quit |
 | `3d` | 3D rendering foundation demo: perspective `Camera3D`, depth-tested ground plane, procedural rotating rounded red die with white geometric pips (`Mesh.CreateDice`, rounded-box bevel edges/corners), two colored spinning cubes with directional+ambient lighting, plus UI HUD overlay | Escape quit |
 | `graybox` | Procedural prototype/graybox demo: 2D prototype quads (grid/checker/solid/circle/arrow) in lower-left + 3D graybox modular level (UvGrid ground, ramp, stairs, pillars, wall, doorway, checker sphere, cylinder) from `Engine.Procedural` + UI HUD | Escape quit |
+| `model` | Phase 13 model demo: OBJ crate loaded via `AssetManager`/`ObjMeshLoader`, tiled Repeat UvGrid ground (`TextureTiling`), alpha-cutout marker plane (`AlphaCutoff=0.5`, `CullMode=None`), MSAA back buffer, UI HUD | Escape quit |
 
 ## Capability Evaluation Results (macOS, Apple M4, .NET 10)
 
@@ -90,6 +91,19 @@ Manual interactive checks still pending (macOS automation permission prevents sy
 - Stress demo: camera pan/zoom while 2800 entities animate.
 - Audio: audible tone on Space in `showcase`/`physics`.
 
-Next steps will be chosen after reviewing these results (candidate directions: 3D rendering foundation,
-scene serialization/editor prerequisites, text/UI rendering + render diagnostics, or audio/physics
-extensions).
+Phase 11 3D rendering (`--demo=3d`, accepted): perspective camera, depth-tested ground plane, rotating
+rounded dice with geometric pips, colored cubes, UI HUD.
+
+Phase 12 procedural assets (`--demo=graybox`, implemented): 2D marker textures now 256×256 with 4×4
+supersampled anti-aliased coverage; 2D prototype strip + 3D graybox modular level + UI HUD. Visual
+check confirmed smooth circle/triangle markers, grid ground, ramp/stairs/pillars/doorway/sphere/cylinder.
+
+Phase 13 model demo (`--demo=model`, implemented, owner acceptance pending): imports
+`Assets/Models/crate.obj` through `AssetManager`/`ObjMeshLoader` (24 verts / 36 indices, bounds
+±0.7), displays a Repeat-wrapped 2×2 tiled UvGrid ground, a checker-textured OBJ crate, an
+alpha-cutout marker plane (`AlphaCutoff=0.5`, `CullMode=None`) whose transparent corners are
+discarded, and a UI HUD; window requests `msaa=4x`. Visual screenshot confirmed tiled ground, textured
+crate, cutout disc without quad transparency artifacts, smooth edges and HUD.
+
+Next steps: owner acceptance of Phase 12/13; candidate directions: scene serialization/prefabs, audio
+pooling/streaming, input/platform polish, glTF/advanced 3D, editor prerequisites.

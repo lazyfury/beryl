@@ -7,6 +7,7 @@ using Engine.Graphics;
 using Engine.Graphics.OpenGL;
 using Engine.Input;
 using Engine.Mathematics;
+using Engine.Models;
 using Engine.Platform;
 using Engine.Runtime;
 using Engine.Text;
@@ -62,6 +63,7 @@ try
     // Asset cache and loaders: owned here, disposed before the device/context.
     assetManager = new AssetManager(AppContext.BaseDirectory);
     assetManager.RegisterLoader(new TextureLoader(device));
+    assetManager.RegisterLoader(new ObjMeshLoader(device));
     assetManager.RegisterLoader(new WavLoader());
     assetManager.RegisterLoader(new TrueTypeFontLoader());
 

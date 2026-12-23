@@ -48,6 +48,18 @@ public interface IGraphicsDevice : IDisposable
     void EnableDepthTest(bool enabled);
 
     /// <summary>
+    /// Enables or disables face culling for subsequent draws. Counter-clockwise triangles are
+    /// considered front-facing. Face culling is disabled by default (2D/UI passes); 3D passes enable
+    /// it with <see cref="SetCullFace"/> and disable it again when the 3D pass ends.
+    /// </summary>
+    /// <param name="enabled">True to enable face culling; false to disable it.</param>
+    void EnableCulling(bool enabled);
+
+    /// <summary>Selects which face winding is culled while face culling is enabled.</summary>
+    /// <param name="mode">Back-face (default) or front-face culling.</param>
+    void SetCullFace(CullFaceMode mode);
+
+    /// <summary>
     /// Clears the current render target's color attachment to <paramref name="color"/>,
     /// keeping the viewport matched to the current framebuffer size.
     /// </summary>

@@ -21,6 +21,11 @@ public interface IShader : IDisposable
     /// <param name="value">Value to assign.</param>
     void SetUniform(string name, float value);
 
+    /// <summary>Sets a 2-component vector uniform by name.</summary>
+    /// <param name="name">Uniform name in the shader source.</param>
+    /// <param name="value">Value to assign.</param>
+    void SetUniform(string name, Vector2 value);
+
     /// <summary>Sets a 3-component vector uniform by name.</summary>
     /// <param name="name">Uniform name in the shader source.</param>
     /// <param name="value">Value to assign.</param>

@@ -23,6 +23,7 @@ Significant architectural decisions are recorded here. Do not silently reverse a
 | [ADR-015](ADR-015-ui-system.md) | UI system: retained tree, screen-relative viewports, input and clipping | Accepted (Phase 10, implemented) |
 | [ADR-016](ADR-016-3d-rendering-foundation.md) | 3D rendering foundation: camera, meshes, depth buffer, lit material | Accepted (Phase 11, implemented) |
 | [ADR-017](ADR-017-procedural-assets.md) | Procedural prototype and graybox asset library | Accepted (Phase 12, implemented) |
+| [ADR-018](ADR-018-3d-polish-and-model-import.md) | 3D rendering polish (MSAA/culling/alpha cutoff/tiling) and OBJ model import | Accepted (Phase 13, implemented) |
 
 ## Template
 

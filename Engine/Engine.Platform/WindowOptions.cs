@@ -17,4 +17,10 @@ public sealed class WindowOptions
 
     /// <summary>Whether buffer swaps synchronize with the display refresh rate. Defaults to true.</summary>
     public bool VSync { get; init; } = true;
+
+    /// <summary>
+    /// Multisample anti-aliasing sample count for the back buffer. Supported values are 1 (off),
+    /// 2, 4 and 8. Defaults to 4. Drivers may clamp the requested count to their maximum.
+    /// </summary>
+    public int SampleCount { get; init; } = 4;
 }
