@@ -488,15 +488,18 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   Begin/BeginScreen/End), `--demo=lighting` (ambient dark overlay + 3 orbiting additive radial lights +
   cursor-following light on checker floor/crates, HUD); 1 new rendering test (Rendering 57).
 - Phase 16 2D lighting (ADR-024, docs/phase-16-plan.md): **implemented, owner acceptance pending** —
-  `BlendMode.Multiply`; `Engine.Rendering.PointLight2D`, `BoxOccluder2D`, `Lighting2DStats`,
-  `Lighting2DRenderer` (CPU-baked aspect-correct lightmap, default max 256px; ambient + smooth radial
-  lights; hard segment shadows with AABB slab prefilter; camera-bounds light/occluder culling +
-  per-light pixel/AABB culling; Multiply composite then Alpha restore); `--demo=lighting` upgraded
-  with 3 orbiting lights + cursor light + 11 occluders, HUD + 30-frame stats log
-  (`lights=4, occluders=11, lightmap=256x154, shadowRayTests≈110k–137k, avgFrame≈11 ms`); 4 new
-  rendering tests (Rendering 61); screenshot verified shadows/culling; all 9 demo smokes exit 0.
-  Limits: CPU-baked hard shadows from boxes only, no FBO/shader lighting/normal maps/soft shadows yet.
-- Current test totals on macOS dev machine: 358 passed (Core 11, Mathematics 4, Scene 28, Rendering 61,
+  `BlendMode.Multiply`; `Engine.Mathematics.Polygon2D` (immutable validated polygon); `PointLight2D`,
+  `BoxOccluder2D`, editable `PolygonOccluder2D` (`Points`/`SetPoints`/`SetPoint`/`AddPoint`/
+  `RemovePoint`, >=3 points, convex/concave), `Lighting2DStats`, `Lighting2DRenderer` (CPU-baked
+  aspect-correct lightmap, default max 256px; ambient + smooth radial lights; hard box/polygon edge
+  shadows with AABB slab prefilter; camera-bounds light/occluder culling + per-light pixel/AABB
+  culling; Multiply composite then Alpha restore); `--demo=lighting` upgraded with 3 orbiting lights +
+  cursor light + 11 box + 2 rotating polygon occluders (concave arrow + pentagon), HUD + 30-frame
+  stats log (`lights=4, occluders=13, lightmap=256x154, shadowRayTests≈62k–84k, avgFrame≈12 ms`);
+  5 new tests (Mathematics 7, Rendering 63; total 363); screenshot verified shadows/culling; all 9
+  demo smokes exit 0. Limits: CPU-baked hard shadows, simple polygons assumed (self-intersection not
+  validated), no FBO/shader lighting/normal maps/soft shadows yet.
+- Current test totals on macOS dev machine: 363 passed (Core 11, Mathematics 7, Scene 28, Rendering 63,
   Assets 55, Input 12, Animation 33, Physics 28, Audio 21, Text 23, UI 36, Procedural 21, Models 19,
   Architecture 6), build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`,
   `graybox`, `model`, `atlas`, `lighting`; `--exit-after-frames=60`/`90`) exit code 0; visual

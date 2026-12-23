@@ -22,6 +22,7 @@ internal sealed class LightingDemo : IDemo
 {
     private readonly List<TextureAsset> _textures = [];
     private readonly List<LightMotion> _lights = [];
+    private readonly List<RotatingPolygon> _rotatingPolygons = [];
     private ILogger? _logger;
     private TextRenderer? _textRenderer;
     private UISystem? _ui;
@@ -110,6 +111,31 @@ internal sealed class LightingDemo : IDemo
             occluder.Size = new Vector2(1.1f, 1.1f);
         }
 
+        // Concave polygon occluder (arrow/chevron) and a regular pentagon occluder; both rotate
+        // slowly so their polygon-shaped hard shadows sweep across the scene.
+        AddPolygonObstacle(
+            device,
+            "ArrowRock",
+            new Vector3(1.1f, -2.7f, 0f),
+            [
+                new Vector2(0f, 1.2f),
+                new Vector2(1.05f, 0.25f),
+                new Vector2(0.38f, 0.25f),
+                new Vector2(0.38f, -1.15f),
+                new Vector2(-0.38f, -1.15f),
+                new Vector2(-0.38f, 0.25f),
+                new Vector2(-1.05f, 0.25f),
+            ],
+            Color.FromBytes(202, 180, 142),
+            rotationSpeedDegrees: -18f);
+        AddPolygonObstacle(
+            device,
+            "PentagonRock",
+            new Vector3(-7.4f, 0.6f, 0f),
+            CreateRegularPolygon(5, 1.05f),
+            Color.FromBytes(158, 168, 200),
+            rotationSpeedDegrees: 14f);
+
         _lighting = new Lighting2DRenderer(device, maxLightmapDimension: 256)
         {
             AmbientColor = Color.FromBytes(92, 104, 136),
@@ -163,7 +189,7 @@ internal sealed class LightingDemo : IDemo
 
         logger.LogInformation(
             $"Lighting demo ready: {Scene.EntityCount} entities, {_lights.Count} moving lights + cursor light, " +
-            $"{crates.Length + orbs.Length} occluders, lightmap max 256px (CPU bake + multiply composite).");
+            $"{crates.Length + orbs.Length} box + 2 polygon occluders, lightmap max 256px (CPU bake + multiply composite).");
     }
 
     public void OnFixedUpdate(float fixedDeltaSeconds)
@@ -192,6 +218,13 @@ internal sealed class LightingDemo : IDemo
         {
             var mouseWorld = Camera.ScreenToWorld(input.MousePosition, viewportSize);
             _cursorLightEntity.Transform.LocalPosition = new Vector3(mouseWorld.X, mouseWorld.Y, 0f);
+        }
+
+        for (var index = 0; index < _rotatingPolygons.Count; index++)
+        {
+            var rotating = _rotatingPolygons[index];
+            var angle = totalSeconds * rotating.SpeedRadians;
+            rotating.Entity.Transform.LocalRotation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, angle);
         }
 
         _frameAccumulator += deltaSeconds;
@@ -297,6 +330,141 @@ internal sealed class LightingDemo : IDemo
         occluder.Size = size;
     }
 
+    private void AddPolygonObstacle(
+        IGraphicsDevice device,
+        string name,
+        Vector3 position,
+        Vector2[] sourcePoints,
+        Color color,
+        float rotationSpeedDegrees)
+    {
+        var minX = float.PositiveInfinity;
+        var minY = float.PositiveInfinity;
+        var maxX = float.NegativeInfinity;
+        var maxY = float.NegativeInfinity;
+
+        for (var index = 0; index < sourcePoints.Count; index++)
+        {
+            minX = MathF.Min(minX, sourcePoints[index].X);
+            minY = MathF.Min(minY, sourcePoints[index].Y);
+            maxX = MathF.Max(maxX, sourcePoints[index].X);
+            maxY = MathF.Max(maxY, sourcePoints[index].Y);
+        }
+
+        var center = new Vector2((minX + maxX) * 0.5f, (minY + maxY) * 0.5f);
+        var size = new Vector2(maxX - minX, maxY - minY);
+        var points = new Vector2[sourcePoints.Count];
+
+        for (var index = 0; index < points.Length; index++)
+        {
+            points[index] = sourcePoints[index] - center;
+        }
+
+        var textureAsset = CreatePolygonTexture(device, points, size);
+        _textures.Add(textureAsset);
+
+        var entity = Scene.CreateEntity(name);
+        entity.Transform.LocalPosition = position;
+        var sprite = entity.AddComponent<SpriteRenderer>();
+        sprite.Texture = textureAsset.Texture;
+        sprite.Size = size;
+        sprite.Color = color;
+        sprite.SortingOrder = 1;
+
+        var occluder = entity.AddComponent<PolygonOccluder2D>();
+        occluder.SetPoints(points);
+
+        if (rotationSpeedDegrees != 0f)
+        {
+            _rotatingPolygons.Add(new RotatingPolygon
+            {
+                Entity = entity,
+                SpeedRadians = rotationSpeedDegrees * (MathF.PI / 180f),
+            });
+        }
+    }
+
+    private static Vector2[] CreateRegularPolygon(int sides, float radius)
+    {
+        var points = new Vector2[sides];
+
+        for (var index = 0; index < sides; index++)
+        {
+            var angle = (MathF.PI * 2f * index / sides) - (MathF.PI * 0.5f);
+            points[index] = new Vector2(MathF.Cos(angle) * radius, MathF.Sin(angle) * radius);
+        }
+
+        return points;
+    }
+
+    private static TextureAsset CreatePolygonTexture(IGraphicsDevice device, Vector2[] points, Vector2 size)
+    {
+        const int resolution = 128;
+        const int samplesPerAxis = 4;
+        const float sampleCount = samplesPerAxis * samplesPerAxis;
+        var pixels = new byte[resolution * resolution * 4];
+        var min = new Vector2(-size.X * 0.5f, -size.Y * 0.5f);
+
+        for (var y = 0; y < resolution; y++)
+        {
+            for (var x = 0; x < resolution; x++)
+            {
+                var hits = 0;
+
+                for (var sy = 0; sy < samplesPerAxis; sy++)
+                {
+                    for (var sx = 0; sx < samplesPerAxis; sx++)
+                    {
+                        var u = (x + ((sx + 0.5f) / samplesPerAxis)) / resolution;
+                        var v = (y + ((sy + 0.5f) / samplesPerAxis)) / resolution;
+                        var sample = new Vector2(min.X + (u * size.X), min.Y + ((1f - v) * size.Y));
+
+                        if (PointInPolygon(sample, points))
+                        {
+                            hits++;
+                        }
+                    }
+                }
+
+                var alpha = (byte)MathF.Round((hits / sampleCount) * 255f);
+                var index = ((y * resolution) + x) * 4;
+                pixels[index] = 255;
+                pixels[index + 1] = 255;
+                pixels[index + 2] = 255;
+                pixels[index + 3] = alpha;
+            }
+        }
+
+        var texture = device.CreateTexture(new TextureDescription
+        {
+            Width = resolution,
+            Height = resolution,
+            Pixels = pixels,
+            Filter = TextureFilter.Linear,
+            Wrap = TextureWrap.ClampToEdge,
+        });
+        return new TextureAsset(texture);
+    }
+
+    private static bool PointInPolygon(Vector2 point, Vector2[] polygon)
+    {
+        var inside = false;
+
+        for (int index = 0, previous = polygon.Length - 1; index < polygon.Length; previous = index++)
+        {
+            var a = polygon[index];
+            var b = polygon[previous];
+
+            if ((a.Y > point.Y) != (b.Y > point.Y) &&
+                point.X < ((b.X - a.X) * (point.Y - a.Y) / (b.Y - a.Y)) + a.X)
+            {
+                inside = !inside;
+            }
+        }
+
+        return inside;
+    }
+
     private void BuildHud(FontFace font)
     {
         if (_ui is null)
@@ -324,6 +492,13 @@ internal sealed class LightingDemo : IDemo
             Color = Color.FromBytes(230, 236, 248),
         });
         label.SetFixedRect(new Vector2(12f, 8f), new Vector2(404f, 88f));
+    }
+
+    private sealed class RotatingPolygon
+    {
+        public Entity Entity { get; init; } = null!;
+
+        public float SpeedRadians { get; init; }
     }
 
     private sealed class LightMotion

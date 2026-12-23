@@ -27,6 +27,8 @@ public sealed class Lighting2DRenderer : IDisposable
     private readonly int _maxLightmapDimension;
     private readonly List<LightData> _lights = [];
     private readonly List<OccluderData> _occluders = [];
+    private readonly List<Vector2> _occluderPoints = [];
+    private readonly Vector2[] _boxPoints = new Vector2[4];
     private readonly List<int> _candidateOccluders = [];
 
     private ITexture? _texture;
@@ -116,6 +118,7 @@ public sealed class Lighting2DRenderer : IDisposable
 
         _lights.Clear();
         _occluders.Clear();
+        _occluderPoints.Clear();
         var culledLights = 0;
         var culledOccluders = 0;
 
@@ -149,22 +152,25 @@ public sealed class Lighting2DRenderer : IDisposable
                 }
             }
 
-            var occluder = entity.GetComponent<BoxOccluder2D>();
+            var boxOccluder = entity.GetComponent<BoxOccluder2D>();
 
-            if (occluder is not null)
+            if (boxOccluder is not null)
             {
-                if (TryCreateOccluder(entity, occluder, out var occluderData))
-                {
-                    if (occluderData.MaxX < bounds.MinX || occluderData.MinX > bounds.MaxX ||
-                        occluderData.MaxY < bounds.MinY || occluderData.MinY > bounds.MaxY)
-                    {
-                        culledOccluders++;
-                    }
-                    else
-                    {
-                        _occluders.Add(occluderData);
-                    }
-                }
+                var halfX = boxOccluder.Size.X * 0.5f;
+                var halfY = boxOccluder.Size.Y * 0.5f;
+                var offset = boxOccluder.Offset;
+                _boxPoints[0] = new Vector2(offset.X - halfX, offset.Y - halfY);
+                _boxPoints[1] = new Vector2(offset.X + halfX, offset.Y - halfY);
+                _boxPoints[2] = new Vector2(offset.X + halfX, offset.Y + halfY);
+                _boxPoints[3] = new Vector2(offset.X - halfX, offset.Y + halfY);
+                AppendOccluder(entity, _boxPoints, bounds, ref culledOccluders);
+            }
+
+            var polygonOccluder = entity.GetComponent<PolygonOccluder2D>();
+
+            if (polygonOccluder is not null)
+            {
+                AppendOccluder(entity, polygonOccluder.LocalPointSpan, bounds, ref culledOccluders);
             }
         }
 
@@ -235,6 +241,7 @@ public sealed class Lighting2DRenderer : IDisposable
         _accumulator = [];
         _lights.Clear();
         _occluders.Clear();
+        _occluderPoints.Clear();
         _candidateOccluders.Clear();
     }
 
@@ -365,14 +372,21 @@ public sealed class Lighting2DRenderer : IDisposable
                                 continue;
                             }
 
-                            shadowRayTests += 4;
-
-                            if (SegmentsIntersect(light.Position, pixel, occluder.P0, occluder.P1) ||
-                                SegmentsIntersect(light.Position, pixel, occluder.P1, occluder.P2) ||
-                                SegmentsIntersect(light.Position, pixel, occluder.P2, occluder.P3) ||
-                                SegmentsIntersect(light.Position, pixel, occluder.P3, occluder.P0))
+                            for (var edgeIndex = 0; edgeIndex < occluder.PointCount; edgeIndex++)
                             {
-                                blocked = true;
+                                var start = _occluderPoints[occluder.PointStart + edgeIndex];
+                                var end = _occluderPoints[occluder.PointStart + ((edgeIndex + 1) % occluder.PointCount)];
+                                shadowRayTests++;
+
+                                if (SegmentsIntersect(light.Position, pixel, start, end))
+                                {
+                                    blocked = true;
+                                    break;
+                                }
+                            }
+
+                            if (blocked)
+                            {
                                 break;
                             }
                         }
@@ -411,25 +425,37 @@ public sealed class Lighting2DRenderer : IDisposable
         return (byte)Math.Clamp((int)MathF.Round(value * 255f), 0, 255);
     }
 
-    private static bool TryCreateOccluder(Entity entity, BoxOccluder2D component, out OccluderData occluder)
+    private void AppendOccluder(
+        Entity entity,
+        ReadOnlySpan<Vector2> localPoints,
+        WorldBounds2D bounds,
+        ref int culledOccluders)
     {
-        var halfX = component.Size.X * 0.5f;
-        var halfY = component.Size.Y * 0.5f;
-        var offset = component.Offset;
         var matrix = entity.Transform.WorldMatrix;
+        var start = _occluderPoints.Count;
+        var minX = float.PositiveInfinity;
+        var minY = float.PositiveInfinity;
+        var maxX = float.NegativeInfinity;
+        var maxY = float.NegativeInfinity;
 
-        var c0 = TransformCorner(new Vector2(offset.X - halfX, offset.Y - halfY), matrix);
-        var c1 = TransformCorner(new Vector2(offset.X + halfX, offset.Y - halfY), matrix);
-        var c2 = TransformCorner(new Vector2(offset.X + halfX, offset.Y + halfY), matrix);
-        var c3 = TransformCorner(new Vector2(offset.X - halfX, offset.Y + halfY), matrix);
+        for (var index = 0; index < localPoints.Length; index++)
+        {
+            var world = TransformCorner(localPoints[index], matrix);
+            _occluderPoints.Add(world);
+            minX = MathF.Min(minX, world.X);
+            minY = MathF.Min(minY, world.Y);
+            maxX = MathF.Max(maxX, world.X);
+            maxY = MathF.Max(maxY, world.Y);
+        }
 
-        var minX = MathF.Min(MathF.Min(c0.X, c1.X), MathF.Min(c2.X, c3.X));
-        var maxX = MathF.Max(MathF.Max(c0.X, c1.X), MathF.Max(c2.X, c3.X));
-        var minY = MathF.Min(MathF.Min(c0.Y, c1.Y), MathF.Min(c2.Y, c3.Y));
-        var maxY = MathF.Max(MathF.Max(c0.Y, c1.Y), MathF.Max(c2.Y, c3.Y));
+        if (maxX < bounds.MinX || minX > bounds.MaxX || maxY < bounds.MinY || minY > bounds.MaxY)
+        {
+            culledOccluders++;
+            _occluderPoints.RemoveRange(start, localPoints.Length);
+            return;
+        }
 
-        occluder = new OccluderData(c0, c1, c2, c3, minX, minY, maxX, maxY);
-        return true;
+        _occluders.Add(new OccluderData(start, localPoints.Length, minX, minY, maxX, maxY));
     }
 
     private static Vector2 TransformCorner(Vector2 local, in Matrix4x4 matrix)
@@ -499,10 +525,8 @@ public sealed class Lighting2DRenderer : IDisposable
         bool CastShadows);
 
     private readonly record struct OccluderData(
-        Vector2 P0,
-        Vector2 P1,
-        Vector2 P2,
-        Vector2 P3,
+        int PointStart,
+        int PointCount,
         float MinX,
         float MinY,
         float MaxX,

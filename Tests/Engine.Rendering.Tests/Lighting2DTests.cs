@@ -154,6 +154,98 @@ public class Lighting2DTests
         Assert.Throws<ObjectDisposedException>(() => lighting.Render(renderer, scene, camera, 1f));
         Assert.Throws<ObjectDisposedException>(() => lighting.GetLightmapPixel(0, 0));
     }
+
+    [Fact]
+    public void PolygonOccluder2D_EditsPointsAndValidates()
+    {
+        var occluder = new PolygonOccluder2D();
+        Assert.Equal(4, occluder.PointCount);
+        Assert.Equal(1f, occluder.Area, 4);
+
+        occluder.SetPoints([new Vector2(0f, 0f), new Vector2(2f, 0f), new Vector2(0f, 2f)]);
+        Assert.Equal(3, occluder.PointCount);
+        Assert.Equal(2f, occluder.Area, 4);
+
+        occluder.SetPoint(2, new Vector2(0f, 4f));
+        Assert.Equal(new Vector2(0f, 4f), occluder.Points[2]);
+        Assert.Equal(4f, occluder.Area, 4);
+
+        occluder.AddPoint(new Vector2(-2f, 4f));
+        Assert.Equal(4, occluder.PointCount);
+        Assert.Equal(8f, occluder.Area, 4);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => occluder.SetPoint(99, Vector2.Zero));
+        Assert.Throws<ArgumentOutOfRangeException>(() => occluder.RemovePoint(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => occluder.SetPoint(0, new Vector2(float.NaN, 0f)));
+
+        var before = occluder.Points.ToArray();
+        Assert.Throws<ArgumentException>(() => occluder.SetPoints([Vector2.Zero, Vector2.One]));
+        Assert.Throws<ArgumentException>(() => occluder.SetPoints([Vector2.Zero, new Vector2(1f, 0f), new Vector2(2f, 0f)]));
+        Assert.Equal(before, occluder.Points);
+
+        occluder.RemovePoint(3);
+        Assert.Equal(3, occluder.PointCount);
+        Assert.Throws<InvalidOperationException>(() => occluder.RemovePoint(0));
+    }
+
+    [Fact]
+    public void Render_CastsPolygonOccluderShadow_AndCullsPolygonOccluders()
+    {
+        var device = new LightingTestGraphicsDevice();
+        using var renderer = new Renderer2D(device, new LightingTestLogger());
+        using var lighting = new Lighting2DRenderer(device, maxLightmapDimension: 64)
+        {
+            AmbientColor = Color.FromBytes(20, 20, 20),
+        };
+        var scene = new SceneType("polygon-shadow");
+        var camera = new Camera2D { OrthographicSize = 5f };
+
+        var light = scene.CreateEntity("Light").AddComponent<PointLight2D>();
+        light.Color = Color.White;
+        light.Radius = 7f;
+        light.Intensity = 1f;
+
+        var polygonEntity = scene.CreateEntity("PolygonOccluder");
+        polygonEntity.Transform.LocalPosition = new Vector3(2f, 0f, 0f);
+        var polygon = polygonEntity.AddComponent<PolygonOccluder2D>();
+        polygon.SetPoints(
+        [
+            new Vector2(-0.5f, -0.5f),
+            new Vector2(0.5f, -0.5f),
+            new Vector2(0.5f, 0.5f),
+            new Vector2(-0.5f, 0.5f),
+        ]);
+
+        var offscreenEntity = scene.CreateEntity("OffscreenPolygon");
+        offscreenEntity.Transform.LocalPosition = new Vector3(50f, 0f, 0f);
+        offscreenEntity.AddComponent<PolygonOccluder2D>();
+
+        renderer.Begin(camera);
+        lighting.Render(renderer, scene, camera, 1f);
+        renderer.End();
+
+        Assert.Equal(1, lighting.Stats.VisibleOccluderCount);
+        Assert.Equal(1, lighting.Stats.CulledOccluderCount);
+        Assert.True(lighting.Stats.ShadowRayTests > 0);
+        var shadowPixel = lighting.GetLightmapPixel(56, 32);
+        var litPixel = lighting.GetLightmapPixel(56, 48);
+        Assert.True(litPixel.R > 0.3f);
+        Assert.True(shadowPixel.R < litPixel.R * 0.35f);
+
+        // Editing the polygon occluder points to a triangle that no longer covers the ray to (56,32)
+        // lets that pixel become lit again.
+        polygon.SetPoints(
+        [
+            new Vector2(2f, -0.2f),
+            new Vector2(2.2f, 0.2f),
+            new Vector2(2f, 0.2f),
+        ]);
+        renderer.Begin(camera);
+        lighting.Render(renderer, scene, camera, 1f);
+        renderer.End();
+        var editedPixel = lighting.GetLightmapPixel(56, 32);
+        Assert.True(editedPixel.R > shadowPixel.R + 0.2f);
+    }
 }
 
 internal sealed class LightingTestLogger : ILogger

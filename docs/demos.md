@@ -30,7 +30,7 @@ engine runtime/window/input/asset/audio stack and exit with code 0 on smoke runs
 | `graybox` | Procedural prototype/graybox demo: 2D prototype quads (grid/checker/solid/circle/arrow) in lower-left + 3D graybox modular level (UvGrid ground, ramp, stairs, pillars, wall, doorway, checker sphere, cylinder) from `Engine.Procedural` + UI HUD | Escape quit |
 | `model` | Phase 13 model demo: OBJ crate loaded via `AssetManager`/`ObjMeshLoader`, tiled Repeat UvGrid ground (`TextureTiling`), alpha-cutout marker plane (`AlphaCutoff=0.5`, `CullMode=None`), MSAA back buffer, UI HUD | Escape quit |
 | `atlas` | Phase 14 Step 4 atlas/culling comparison demo: left 120 sprites with 4 separate textures vs right 120 sprites sharing 1 packed `SpriteAtlas` (`SourceRegion`), 4 offscreen sprites for culling, periodic render stats log; UI HUD | WASD/arrows pan, wheel zoom, Escape quit |
-| `lighting` | Phase 16 2D lighting (ADR-024): CPU-baked lightmap (ambient + 3 orbiting colored `PointLight2D`s + cursor light), hard shadows from `BoxOccluder2D` crates/pillars/orbs, camera/AABB light+occluder culling, multiply composite; HUD + periodic culling/shadow-ray stats log | WASD/arrows pan, wheel zoom, cursor casts shadow-casting light, Escape quit |
+| `lighting` | Phase 16 2D lighting (ADR-024): CPU-baked lightmap (ambient + 3 orbiting colored `PointLight2D`s + cursor light), hard shadows from `BoxOccluder2D` crates/pillars/orbs and rotating `PolygonOccluder2D` concave arrow/pentagon rocks, camera/AABB light+occluder culling, multiply composite; HUD + periodic culling/shadow-ray stats log | WASD/arrows pan, wheel zoom, cursor casts shadow-casting light, Escape quit |
 
 ## Capability Evaluation Results (macOS, Apple M4, .NET 10)
 
@@ -148,13 +148,15 @@ screenshot verified. Phase 15 all steps implemented, awaiting owner acceptance.
 
 Phase 16 2D lighting (`--demo=lighting`, ADR-024): `PointLight2D` + `BoxOccluder2D` components,
 `Lighting2DRenderer` CPU lightmap bake (default max 256px, aspect-correct; ambient + smooth radial
-lights; hard box-shadow rays with AABB prefilter), camera-bounds light/occluder culling, per-light
-AABB pixel loops and `Lighting2DStats`; `BlendMode.Multiply` (`DstColor/Zero`) composites the lightmap
-over sprites; demo has 3 orbiting lights + cursor light and 11 occluders, HUD and periodic stats log
-(`lights=4, occluders=11, lightmap=256x154, shadowRayTests≈110k–137k, avgFrame≈11 ms`). Screenshot
-verified colored light pools, moving hard shadow wedges and ambient darkness. This is CPU-baked
-prototype quality: no FBO/render-target shader lighting, normal maps, soft shadows or arbitrary
-polygon occluders yet.
+lights; hard box/polygon shadow rays with AABB prefilter), `Polygon2D` + editable `PolygonOccluder2D`
+(convex/concave simple polygons; points editable via SetPoints/SetPoint/AddPoint/RemovePoint),
+camera-bounds light/occluder culling, per-light AABB pixel loops and `Lighting2DStats`;
+`BlendMode.Multiply` (`DstColor/Zero`) composites the lightmap over sprites; demo has 3 orbiting
+lights + cursor light and 13 occluders (11 boxes + rotating concave arrow & pentagon polygons), HUD
+and periodic stats log (`lights=4, occluders=13, lightmap=256x154, shadowRayTests≈62k–84k,
+avgFrame≈12 ms`). Screenshot verified colored light pools, box/polygon hard shadow wedges and ambient
+darkness. This is CPU-baked prototype quality: no FBO/render-target shader lighting, normal maps or
+soft shadows yet.
 
 Next steps: owner acceptance of Phase 15/16; candidate directions: render-target/FBO GPU lighting
 pipeline, Tilemap, Camera2D feel, particles, scene serialization/prefabs, audio pooling/streaming,

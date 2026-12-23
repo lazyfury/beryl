@@ -29,8 +29,9 @@ testable without a GPU context, and a clear upgrade path to a future FBO/shader 
 
 - Add `BlendMode.Multiply` (`DstColor, Zero`) to graphics/OpenGL; `Renderer2D.SetBlendMode` already
   flushes/resets batches (ADR-023).
-- Add `PointLight2D` and `BoxOccluder2D` scene components plus `Lighting2DRenderer`/`Lighting2DStats`
-  in `Engine.Rendering` (no new project references/packages).
+- Add `Engine.Mathematics.Polygon2D` (immutable validated polygon shape/edges), plus `PointLight2D`,
+  `BoxOccluder2D`, editable `PolygonOccluder2D` scene components and
+  `Lighting2DRenderer`/`Lighting2DStats` in `Engine.Rendering` (no new project references/packages).
 - `Lighting2DRenderer.Render` bakes an aspect-preserving lightmap (max dimension configurable, default
   256, cap 1024) for camera visible bounds: ambient fill, camera-bounds culling of lights/occluders,
   per-light AABB occluder candidate culling, per-light pixel bounds, smooth radial falloff, ray/AABB
@@ -46,9 +47,11 @@ testable without a GPU context, and a clear upgrade path to a future FBO/shader 
 - Plus: genuine hard shadows/occlusion and explicit culling with deterministic unit tests; colored
   ambient/lights composite correctly via multiply; component/demo API stays stable if an FBO/shader
   backend replaces CPU baking later; no new packages/edges.
-- Limits: CPU bake at low resolution (bilinear upscaled), hard shadows from convex boxes only, no
-  normal maps/specular/soft shadows; lightmap pixel cost scales with visible light screen area.
-- Verification: 358 tests pass (Rendering 61, 4 new lighting tests), build 0 warnings, format checks
-  pass, all 9 demo smokes exit 0; `--demo=lighting` logs `lights=4, occluders=11, lightmap=256x154,
-  shadowRayTests≈110k–137k, avgFrame≈11 ms`; macOS screenshot confirms moving colored light pools,
-  hard shadow wedges, ambient darkness and HUD.
+- Limits: CPU bake at low resolution (bilinear upscaled), hard shadows only, no normal maps/specular/
+  soft shadows; polygon occluders assume simple polygons (self-intersection not validated); lightmap
+  pixel cost scales with visible light screen area.
+- Verification: 363 tests pass (Mathematics 7 incl. 3 `Polygon2D` tests; Rendering 63 incl. 6 lighting
+  tests), build 0 warnings, format checks pass, all 9 demo smokes exit 0; `--demo=lighting` logs
+  `lights=4, occluders=13 (11 box + 2 rotating polygon), lightmap=256x154, shadowRayTests≈62k–84k,
+  avgFrame≈12 ms`; macOS screenshot confirms moving colored light pools, box/polygon hard shadow
+  wedges, ambient darkness and HUD.

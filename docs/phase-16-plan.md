@@ -9,7 +9,8 @@ upgraded; owner acceptance pending. Decisions recorded in
 Turn the additive-overlay lighting preview into a reusable engine-level 2D lighting path with:
 
 - **Ambient + colored point lights** composited over 2D sprites.
-- **Shadow occlusion** from box occluders (hard shadows; moving lights sweep shadows correctly).
+- **Shadow occlusion** from box occluders and editable polygon occluders (hard shadows; moving/rotating
+  lights and shapes sweep shadows correctly).
 - **Culling**:
   - light culling by camera-visible world bounds (offscreen lights skipped before baking),
   - occluder culling by camera bounds and per-light world AABB,
@@ -50,6 +51,12 @@ Compared alternatives:
   `Entity.Transform.WorldMatrix` origin.
 - `BoxOccluder2D : Component`: `Size` (positive finite), `Offset` (finite, local); world corners come
   from the owning transform (rotation/scale supported); 4 edge segments cast hard shadows.
+- `Engine.Mathematics.Polygon2D`: immutable validated polygon shape (>=3 finite points, non-zero area,
+  convex/concave, ordered points close implicitly, `Points`/`Count`/`Area`/`PointSpan`/`GetEdge`).
+- `PolygonOccluder2D : Component`: polygon occluder with editable local points (`Points`, `PointCount`,
+  `Area`, `SetPoints`, `SetPoint`, `AddPoint`, `RemovePoint`; keeps at least 3 points and valid area);
+  defaults to unit square; each polygon edge casts hard shadows and supports rotation/scale through
+  the entity transform.
 - `Lighting2DStats` readonly record struct: visible/culled light counts, visible/culled occluder
   counts, shadow ray/segment test count, lightmap dimensions.
 - `Lighting2DRenderer : IDisposable` (device + optional `MaxLightmapDimension`, default 256, capped
@@ -63,8 +70,9 @@ Compared alternatives:
    `max(width, height) <= MaxLightmapDimension`.
 2. Fill float RGB accumulator with ambient RGB.
 3. Collect visible lights (`Enabled`, AABB intersects camera bounds; offscreen → culled count) with
-   world position = transform origin. Collect visible occluders (world AABB intersects camera bounds;
-   offscreen → culled count).
+   world position = transform origin. Collect visible occluders from both `BoxOccluder2D` (4 corners)
+   and `PolygonOccluder2D` (N points), transformed by the entity world matrix into a reused flat point
+   buffer; world AABB intersects camera bounds, otherwise culled count.
 4. For each visible light:
    - Compute world AABB and clip to camera pixel rectangle; per-light cull occluders whose world AABB
      does not intersect the light AABB; build candidate segment list.
@@ -77,11 +85,13 @@ Compared alternatives:
    draw world quad with `BlendMode.Multiply`.
 
 ### 3.4 Demo `--demo=lighting`
-- Ambient dark-blue lightmap composite; floor checker + crates/orbs as before; crates (and several
-  orbs/pillars) get `BoxOccluder2D` so lights cast moving hard shadows.
+- Ambient dark-blue lightmap composite; floor checker + crates/orbs as before; crates/pillars/orbs get
+  `BoxOccluder2D`; two additional slowly rotating polygon occluders — a concave 7-point arrow/chevron
+  rock and a regular pentagon rock — are rendered with procedural polygon textures generated from the
+  same points and cast polygon-shaped moving hard shadows.
 - 3 orbiting `PointLight2D` entities (warm/cyan/magenta) + cursor-following `PointLight2D`; HUD shows
-  controls + live culling/lightmap stats; periodic log every 30 frames with light/occluder counts,
-  culled counts and shadow ray tests.
+  controls + culling/shadow info; periodic log every 30 frames with light/occluder counts, culled
+  counts and shadow ray tests (13 occluders = 11 boxes + 2 polygons).
 - Remove the old manual additive overlay code from the demo (ADR-023 preview remains valid history).
 
 ## 4. Tests
@@ -96,26 +106,30 @@ Compared alternatives:
 - `Lighting2DRenderer_Resize...` or validation test for aspect-size changes/reallocation and argument
   validation.
 - `Renderer2DTests.SetBlendMode_...` extended/reused for `Multiply`.
-- Component validation tests (`PointLight2D`, `BoxOccluder2D`).
+- Component validation tests (`PointLight2D`, `BoxOccluder2D`, `PolygonOccluder2D` editing/validation).
+- `Polygon2DTests` (copy/area/edges/concave/validation) and polygon occluder shadow/culling/editing
+  tests in `Lighting2DTests`.
 
 ## 5. Verification (macOS, .NET SDK 10.0.405)
 
-- `dotnet build`: 0 warnings; `dotnet test`: **358 passed** (Rendering 61 incl. 4 new lighting tests;
-  architecture dependency rules pass).
+- `dotnet build`: 0 warnings; `dotnet test`: **363 passed** (Mathematics 7 incl. 3 `Polygon2D` tests;
+  Rendering 63 incl. 6 lighting tests; architecture dependency rules pass).
 - `dotnet format` whitespace/style/analyzers: pass.
 - All 9 Sandbox demos smoke (`--exit-after-frames=60`/`90`) exit 0.
 - `--demo=lighting --exit-after-frames=90` log:
-  `lights=4 (culled=0), occluders=11 (culled=0), shadowRayTests≈110k–137k, lightmap=256x154,
-  avgFrame≈11 ms` (AABB slab prefilter cut edge tests from ~700k to ~110k).
+  `lights=4 (culled=0), occluders=13 (culled=0), shadowRayTests≈62k–84k, lightmap=256x154,
+  avgFrame≈12 ms` (AABB slab prefilter keeps edge tests low).
 - macOS screenshot verified: colored warm/cyan/magenta light pools, hard shadow wedges cast behind
-  crates/pillars/orbs, dark-blue ambient unlit areas, cursor light, HUD text; deterministic unit tests
-  verify offscreen light/occluder culling counts and shadow on/off pixels.
+  crates/pillars/orbs and the rotating concave arrow/pentagon polygon occluders, dark-blue ambient
+  unlit areas, cursor light, HUD text; deterministic unit tests verify offscreen light/occluder
+  culling counts, box and polygon shadow on/off pixels, and polygon point editing.
 
 ## 6. Limitations / Future Work
 
 - CPU bake at low resolution: soft/blocky edges mitigated by bilinear filter; no normal maps,
   specular highlights, colored shadows or soft penumbra; hard shadows only; pixel accumulation cost
   scales with light screen coverage (acceptable at 256 lightmap and small light count).
-- Occluders are convex transformed boxes (4 segments), not arbitrary polygons.
+- Occluders support transformed convex boxes and convex/concave simple polygons (any number of
+  edges); self-intersecting polygons are not rejected/validated (simple polygon assumed).
 - `BlendMode.Multiply` multiplies into the main framebuffer; a future `RenderTarget2D` FBO + shader
   lighting pass can replace this while keeping `PointLight2D`/`BoxOccluder2D`/stats API stable.
