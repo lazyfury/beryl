@@ -66,7 +66,7 @@ Dependency direction is always downward (or sideways within the same layer when 
 | `Engine.Graphics.OpenGL` | OpenGL 3.3 Core implementation of graphics contracts, context-dependent resources, state. | Implemented (device + shader/buffer/texture/vertex array) |
 | `Engine.Rendering` | Render orchestration, 2D/3D cameras and renderers, 2D lighting, stats. | Implemented (`Camera2D`/`Renderer2D`, Phase 11 `Camera3D`/`Mesh`/`Renderer3D`, Phase 16 `Lighting2DRenderer`) |
 | `Engine.Runtime` | Coordinates engine systems, owns runtime initialization/shutdown sequence, drives frame phases through `IApplication`. | Implemented (`EngineRuntime`; no Scene/Rendering ref) |
-| `Sandbox.Game` | Composition root and 9 capability demos. | Implemented |
+| `Sandbox.Game` | Composition root and 11 capability demos (including screen-space arcade demos `snake`/`tetris`). | Implemented |
 | `Engine.Scene` | Scene, Entity, Component, Transform hierarchy, component lifecycle. | Implemented (Milestone 2A) |
 | `Engine.Assets` | Asset loading, paths, handles, cache, texture assets, sprite atlases, limits; lifetime. | Implemented (Phase 4 + hardening/atlas) |
 | `Engine.Input` | Backend-agnostic input contracts and deterministic frame-state logic (`InputSystem`). | Implemented (Phase 3) |
@@ -219,7 +219,9 @@ camera/light culling, `Lighting2DStats`, `BlendMode.Multiply` composite) and upg
 demo with rotating concave/pentagon polygon occluders, shadows/culling HUD/stats; 366 tests, build
 0 warnings, all 9 demo smokes exit 0, screenshot + mouse interaction verified. Review hardening fixed
 offscreen-light/occluder culling, overexposure clamping, lightmap reallocation exception safety and
-blend-mode restore. FBO/shader lighting/normal maps remain future GPU work.
+blend-mode restore. FBO/shader lighting/normal maps remain future GPU work. Two screen-space arcade
+demos (`--demo=snake`, `--demo=tetris`) were added afterwards with no engine/API changes; all 11 demo
+smokes exit 0.
 Hardening pass ADR-021 adds shared asset resource limits, path/symlink containment, GL binding restore
 and texture/scissor validation, component/pass exception safety and removal of the unused
 `Engine.Runtime → Engine.Rendering` reference. P1 follow-up ADR-022 adds physics/body and world-text

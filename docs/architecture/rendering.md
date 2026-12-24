@@ -45,7 +45,9 @@ Supporting pieces:
   project reference to `Engine.Rendering`. The Sandbox application (composition root side) owns the
   renderers and submits draws.
 - **Sandbox.Game** (composition root/composition side) wires the OpenGL backend into the runtime and
-  demos (`showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`, `atlas`, `lighting`).
+  demos (`showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`, `atlas`, `lighting`, `snake`,
+  `tetris`). `snake` and `tetris` render screen-space grid boards plus HUD text through
+  `Renderer2D.BeginScreen` and `TextRenderer.DrawScreenLayout` (no new engine APIs).
 
 ## 2. Rendering Rules
 

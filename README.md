@@ -2,7 +2,7 @@
 
 A modular, desktop, 2D-first custom game engine written in C# on .NET 10, built on Silk.NET with an OpenGL 3.3 Core Profile backend.
 
-> **Status — Phase 16 implemented (owner acceptance pending).** Milestone 1 and Phases 2–11 and 14 are accepted; Phases 12, 13, 15 and 16 are implemented and awaiting owner acceptance; Phase 8 (asset database) remains deferred. Phase 16 adds 2D lighting (`--demo=lighting`, ADR-024): CPU-baked lightmap, ambient + colored `PointLight2D`s, hard shadows from `BoxOccluder2D` and editable `PolygonOccluder2D`/`Polygon2D`, camera/light-AABB culling, `BlendMode.Multiply` composite, plus review hardening. Hardening passes ADR-021 (asset limits, path containment, GL state restore, exception safety) and ADR-022 (physics/text caches, indexed hot paths, read-only views, dependency tests + CI) are implemented. **366 tests pass**, build 0 warnings, format checks pass, all 9 demo smokes exit 0; cursor-light/zoom/window-close, UI button clicks and physics click-spawn verified with mouse automation. See [`docs/phase-16-plan.md`](docs/phase-16-plan.md), [`docs/phase-15-plan.md`](docs/phase-15-plan.md), [`docs/phase-14-plan.md`](docs/phase-14-plan.md), [`docs/demos.md`](docs/demos.md).
+> **Status — Phase 16 implemented (owner acceptance pending).** Milestone 1 and Phases 2–11 and 14 are accepted; Phases 12, 13, 15 and 16 are implemented and awaiting owner acceptance; Phase 8 (asset database) remains deferred. Phase 16 adds 2D lighting (`--demo=lighting`, ADR-024): CPU-baked lightmap, ambient + colored `PointLight2D`s, hard shadows from `BoxOccluder2D` and editable `PolygonOccluder2D`/`Polygon2D`, camera/light-AABB culling, `BlendMode.Multiply` composite, plus review hardening. Hardening passes ADR-021 (asset limits, path containment, GL state restore, exception safety) and ADR-022 (physics/text caches, indexed hot paths, read-only views, dependency tests + CI) are implemented. **366 tests pass**, build 0 warnings, format checks pass, all 11 demo smokes exit 0; cursor-light/zoom/window-close, UI button clicks and physics click-spawn verified with mouse automation, and the new screen-space arcade demos (`--demo=snake`, `--demo=tetris`) verified with keyboard/screenshot automation. See [`docs/phase-16-plan.md`](docs/phase-16-plan.md), [`docs/phase-15-plan.md`](docs/phase-15-plan.md), [`docs/phase-14-plan.md`](docs/phase-14-plan.md), [`docs/demos.md`](docs/demos.md).
 
 ## Goals
 
@@ -63,7 +63,7 @@ Beryl/
 │   ├── Engine.Procedural/
 │   └── Engine.Models/
 ├── Sandbox/
-│   └── Sandbox.Game/              # composition root / sample application (9 demos)
+│   └── Sandbox.Game/              # composition root / sample application (11 demos)
 ├── Tests/                         # 14 xUnit test projects (Engine.*.Tests)
 └── Assets/                        # Textures, Models, Fonts, Audio
 ```
@@ -103,8 +103,8 @@ dotnet run --project Sandbox/Sandbox.Game -- --demo=lighting
 dotnet run --project Sandbox/Sandbox.Game -- --demo=physics --exit-after-frames=60
 ```
 
-Available demos: `showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`, `atlas`, `lighting`
-(see [`docs/demos.md`](docs/demos.md)).
+Available demos: `showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`, `atlas`, `lighting`,
+`snake`, `tetris` (see [`docs/demos.md`](docs/demos.md)).
 
 ## Documentation
 

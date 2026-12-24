@@ -30,7 +30,9 @@ engine runtime/window/input/asset/audio stack and exit with code 0 on smoke runs
 | `graybox` | Procedural prototype/graybox demo: 2D prototype quads (grid/checker/solid/circle/arrow) in lower-left + 3D graybox modular level (UvGrid ground, ramp, stairs, pillars, wall, doorway, checker sphere, cylinder) from `Engine.Procedural` + UI HUD | Escape quit |
 | `model` | Phase 13 model demo: OBJ crate loaded via `AssetManager`/`ObjMeshLoader`, tiled Repeat UvGrid ground (`TextureTiling`), alpha-cutout marker plane (`AlphaCutoff=0.5`, `CullMode=None`), MSAA back buffer, UI HUD | Escape quit |
 | `atlas` | Phase 14 Step 4 atlas/culling comparison demo: left 120 sprites with 4 separate textures vs right 120 sprites sharing 1 packed `SpriteAtlas` (`SourceRegion`), 4 offscreen sprites for culling, periodic render stats log; UI HUD | WASD/arrows pan, wheel zoom, Escape quit |
-| `lighting` | Phase 16 2D lighting (ADR-024): CPU-baked lightmap (ambient + 3 orbiting colored `PointLight2D`s + cursor light), hard shadows from `BoxOccluder2D` crates/pillars/orbs and rotating `PolygonOccluder2D` concave arrow/pentagon rocks, camera/AABB light+occluder culling, multiply composite; HUD + periodic culling/shadow-ray stats log | WASD/arrows pan, wheel zoom, cursor casts shadow-casting light, Escape quit |
+| `lighting` | Phase 16 2D lighting (ADR-024): CPU-baked lightmap (ambient + 3 orbiting colored `PointLight2D`s + cursor light), hard shadows from `BoxOccluder2D` crates/pillars/orbs and rotating `PolygonOccluder2D` concave arrow/pentagon rocks, camera-bounds light culling + occluder relevance (camera bounds or visible shadow-casting light AABB), multiply composite; HUD + periodic culling/shadow-ray stats log | WASD/arrows pan, wheel zoom, cursor casts shadow-casting light, Escape quit |
+| `snake` | Screen-space arcade demo: 24×16 grid Snake with glowing pulsing food, 2-turn input queue, score-based speed ramp, deterministic food stream, ready/running/paused/game-over/won overlays, HUD + 30-frame stats log | Arrows/WASD turn, Space/Enter start, P/Space pause, R restart, Escape quit |
+| `tetris` | Screen-space arcade demo: 10×20 board with 7-bag randomizer, next-piece preview, ghost piece, rotation with wall kicks, soft/hard drop scoring, line clears and level speed ramp, ready/running/paused/game-over overlays, HUD + 30-frame stats log | Left/Right or A/D move, Up/W/X rotate CW, Z rotate CCW, Down/S soft drop, Space hard drop, P pause, R restart, Space/Enter start, Escape quit |
 
 ## Initial Capability Evaluation (Phase 8/9 snapshot, macOS, Apple M4, .NET 10)
 
@@ -93,9 +95,14 @@ Interactive verification status (updated after synthetic mouse input became avai
   wheel zoom changes scale, red window close button exits with code 0; `--demo=ui` button clicks
   (`Increment Counter`, `Play Tone`, `Toggle World Label`) update state/log; `--demo=physics` left
   clicks spawn `SpawnBall1`/`SpawnBox2` at the cursor.
-- Still not verified interactively: WASD/arrow camera/player movement and audible audio output
-  (OpenAL initialization/playback was verified programmatically in Phase 7; tones were not audibly
-  confirmed in this pass).
+- Verified with real keyboard events + macOS screenshots: `--demo=snake` starts with Space/arrow keys,
+  turns with arrow keys, reaches GameOver on wall collision, restarts with R and exits with Escape;
+  `--demo=tetris` starts with Space, moves/rotates with arrows, hard-drops with Space (score and next
+  piece update), pauses/resumes with P, reaches GameOver after stacking, restarts with R and exits
+  with Escape. Ready/running/paused/game-over overlays for both demos checked visually.
+- Still not verified interactively: WASD/arrow camera/player movement in the earlier non-arcade demos
+  and audible audio output (OpenAL initialization/playback was verified programmatically in Phase 7;
+  tones were not audibly confirmed in this pass).
 
 Phase 11 3D rendering (`--demo=3d`, accepted): perspective camera, depth-tested ground plane, rotating
 rounded dice with geometric pips, colored cubes, UI HUD.
@@ -164,10 +171,18 @@ failure safety and blend-mode restore. Screenshot verified colored light pools, 
 shadow wedges and ambient darkness. This is CPU-baked prototype quality: no FBO/render-target shader
 lighting, normal maps or soft shadows yet.
 
-Current verification (Phase 16 + review pass): **366 tests pass** (Core 11, Mathematics 7, Scene 28,
-Rendering 66, Assets 55, Input 12, Animation 33, Physics 28, Audio 21, Text 23, UI 36, Procedural 21,
-Models 19, Architecture 6), build 0 warnings, format checks pass, all 9 demo smokes exit 0; mouse
-verification listed above.
+Arcade demos (`--demo=snake`, `--demo=tetris`): screen-space grid games drawn through
+`Renderer2D.BeginScreen` solid quads and `TextRenderer.DrawScreenLayout` text, no new engine APIs,
+packages or project edges. `snake` uses a 24×16 grid, 2-turn input queue, score-based speed ramp,
+deterministic food stream and ready/running/paused/game-over/won overlays. `tetris` uses a 10×20
+board, 7-bag randomizer, next preview, ghost piece, rotation wall kicks, soft/hard drop scoring,
+line clears with level speed ramp and ready/running/paused/game-over overlays. Both log stats every
+30 frames and were smoke-tested + keyboard/screenshot verified.
+
+Current verification (Phase 16 + review pass + arcade demos): **366 tests pass** (Core 11,
+Mathematics 7, Scene 28, Rendering 66, Assets 55, Input 12, Animation 33, Physics 28, Audio 21,
+Text 23, UI 36, Procedural 21, Models 19, Architecture 6), build 0 warnings, format checks pass, all
+11 demo smokes exit 0; mouse/keyboard verification listed above.
 
 Next steps: owner acceptance of Phases 12, 13, 15 and 16; candidate directions: render-target/FBO GPU
 lighting pipeline, Tilemap, Camera2D feel, particles, scene serialization/prefabs, audio

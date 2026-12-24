@@ -96,7 +96,7 @@ Beryl/
 │   └── Engine.Models/
 │
 ├── Sandbox/
-│   └── Sandbox.Game/            (composition root + 9 capability demos)
+│   └── Sandbox.Game/            (composition root + 11 capability demos)
 │
 ├── Editor/
 │   └── Engine.Editor/           (future)
@@ -324,7 +324,7 @@ If an architectural decision needs to change, document the reason and request ap
 ## 12. Current Development Phase
 
 Current status (macOS dev machine, .NET SDK 10.0.405): **366 tests pass**, build 0 warnings, format
-checks pass, all 9 Sandbox demos smoke-exit 0.
+checks pass, all 11 Sandbox demos smoke-exit 0.
 
 - Phase 0: Architecture definition — **done**.
 - Milestone 1 / Phase 1 (Engine Core + OpenGL window + game loop) — **accepted**.
@@ -339,6 +339,8 @@ checks pass, all 9 Sandbox demos smoke-exit 0.
 
 Latest milestone: Phase 16 `--demo=lighting` uses `PointLight2D`, `BoxOccluder2D`, editable
 `PolygonOccluder2D`/`Polygon2D` and `Lighting2DRenderer` (CPU-baked lightmap, hard box/polygon
-shadows, camera/light-AABB culling, `BlendMode.Multiply` composite). Future work remains FBO/shader
+shadows, camera/light-AABB culling, `BlendMode.Multiply` composite). New screen-space arcade demos
+`--demo=snake` and `--demo=tetris` use existing `Renderer2D.BeginScreen`/`TextRenderer` APIs.
+Future work remains FBO/shader
 lighting, tilemaps, particles, scene serialization, audio pooling/streaming, input/platform polish,
 glTF/advanced 3D and the editor. See `README.md` and `AGENTS.md` for the full breakdown.

@@ -227,6 +227,7 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
   `PolygonOccluder2D`, `Lighting2DRenderer`/`Lighting2DStats` in existing modules and
   `BlendMode.Multiply` in `Engine.Graphics`/`Engine.Graphics.OpenGL`; `--demo=lighting` uses existing
   `Sandbox.Game` references. Review hardening changed behavior/docs only, not the graph.
+- Arcade demos `--demo=snake`/`--demo=tetris` add only `Sandbox.Game/Demos` files; no edges/packages.
 
 ### Phase 15 note (UI images/9-slice/optimization)
 

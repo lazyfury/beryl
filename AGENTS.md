@@ -502,11 +502,19 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   cursor light/zoom/window close, UI button clicks and physics click-spawn; all 9 demo smokes exit 0.
   Limits: CPU-baked hard shadows, simple polygons assumed (self-intersection not validated), no
   FBO/shader lighting/normal maps/soft shadows yet.
+- Arcade demos (`--demo=snake`, `--demo=tetris`): **implemented** — screen-space grid demos using
+  `Renderer2D.BeginScreen` solid quads + `TextRenderer.DrawScreenLayout` (no new engine APIs, projects,
+  packages or edges). `snake`: 24×16 grid, WASD/arrows with 2-turn queue, score-based speed ramp,
+  deterministic food stream, P/Space pause, R restart, ready/running/paused/game-over/won overlays and
+  30-frame stats log. `tetris`: 10×20 board, 7-bag randomizer, next preview, ghost piece, rotate with
+  wall kicks, soft/hard drop scoring, line clears with level speed ramp, pause/restart/overlays and
+  30-frame stats log. Verified by `--exit-after-frames=60` smokes (both exit 0), automated keyboard
+  input and macOS screenshots (ready/running/paused/game-over).
 - Current test totals on macOS dev machine: 366 passed (Core 11, Mathematics 7, Scene 28, Rendering 66,
   Assets 55, Input 12, Animation 33, Physics 28, Audio 21, Text 23, UI 36, Procedural 21, Models 19,
   Architecture 6), build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`,
-  `graybox`, `model`, `atlas`, `lighting`; `--exit-after-frames=60`/`90`) exit code 0; visual
-  UI/3D/graybox/model/atlas/lighting checks verified via macOS screenshots.
+  `graybox`, `model`, `atlas`, `lighting`, `snake`, `tetris` — 11 demos; `--exit-after-frames=60`/`90`)
+  exit code 0; visual UI/3D/graybox/model/atlas/lighting/arcade checks verified via macOS screenshots.
 - Current edges: added in 2B `Engine.Rendering → Engine.Scene`; added in 3 `Engine.Platform →
   Engine.Input`, `Engine.Runtime → Engine.Input`, `Sandbox.Game → Engine.Input`. `Engine.Runtime` still
   has no Scene dependency (composition root owns the Scene). Added in 4 `Engine.Assets → Engine.Graphics`;
@@ -530,8 +538,9 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   Rendering/Scene/backend-free; `Engine.Text`/`Engine.UI` have no Scene/backend refs; `Engine.Runtime`
   has no Scene/Rendering edge.
 - Sandbox capability demos: `Sandbox/Sandbox.Game/Demos` provides `showcase`, `physics`, `stress`,
-  `ui`, `3d`, `graybox`, `model`, `atlas` and `lighting` selectable with `--demo=<name>`; smoke runs
-  (`--exit-after-frames=60`) all exit 0; results and remaining gaps recorded in `docs/demos.md`.
+  `ui`, `3d`, `graybox`, `model`, `atlas`, `lighting`, `snake` and `tetris` selectable with
+  `--demo=<name>`; smoke runs (`--exit-after-frames=60`) all exit 0; results and remaining gaps
+  recorded in `docs/demos.md`.
 - Phase 9 (demo feedback iteration): **accepted** — `Engine.Physics`
   `PhysicsContact` + `PhysicsSystem.ContactBegun`/`ContactEnded` (queued after step, deduped per fixture
   pair, sensors flagged `IsTrigger`), `Engine.Rendering.Camera2D.ScreenToWorld`/`WorldToScreen`, and
