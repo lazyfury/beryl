@@ -230,6 +230,7 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
 - Arcade demos `--demo=snake`/`--demo=tetris` add only `Sandbox.Game/Demos` files; no edges/packages.
 - Gameplay visibility sensors (ADR-025) add `Engine.Rendering` types/tests plus
   `Sandbox/Sandbox.Game/Demos/SensorDemo.cs`; no edges/packages.
+- Architecture graph demo (`--demo=architecture`) adds only `Sandbox.Game/Demos` files; no edges/packages.
 
 ### Phase 15 note (UI images/9-slice/optimization)
 

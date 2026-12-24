@@ -96,7 +96,7 @@ Beryl/
 │   └── Engine.Models/
 │
 ├── Sandbox/
-│   └── Sandbox.Game/            (composition root + 12 capability demos)
+│   └── Sandbox.Game/            (composition root + 13 capability demos)
 │
 ├── Editor/
 │   └── Engine.Editor/           (future)
@@ -326,7 +326,7 @@ If an architectural decision needs to change, document the reason and request ap
 ## 12. Current Development Phase
 
 Current status (macOS dev machine, .NET SDK 10.0.405): **377 tests pass**, build 0 warnings, format
-checks pass, all 12 Sandbox demos smoke-exit 0.
+checks pass, all 13 Sandbox demos smoke-exit 0.
 
 - Phase 0: Architecture definition — **done**.
 - Milestone 1 / Phase 1 (Engine Core + OpenGL window + game loop) — **accepted**.
@@ -346,6 +346,7 @@ shadows, camera/light-AABB culling, `BlendMode.Multiply` composite). New screen-
 Gameplay visibility sensors (`Visibility2D`, `VisibilityQuery`, `VisibilityTarget2D`, `VisibilitySensor2D`,
 `VisibilitySensorSystem`, ADR-025) provide CPU stealth vision cones and light triggers with enter/exit
 events, `ComputeVisibilityPolygon` for smooth visible-area polygons and the `--demo=sensor` showcase
-(polygon fill/outline with dark occlusion shadows via `Renderer2D.DrawTriangle`). Future work remains FBO/shader
+(polygon fill/outline with dark occlusion shadows via `Renderer2D.DrawTriangle`); `--demo=architecture`
+adds an interactive infinite-canvas node graph of all 19 modules and 60 dependency edges. Future work remains FBO/shader
 lighting, tilemaps, particles, scene serialization, audio pooling/streaming, input/platform polish,
 glTF/advanced 3D and the editor. See `README.md` and `AGENTS.md` for the full breakdown.

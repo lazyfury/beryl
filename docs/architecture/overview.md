@@ -66,7 +66,7 @@ Dependency direction is always downward (or sideways within the same layer when 
 | `Engine.Graphics.OpenGL` | OpenGL 3.3 Core implementation of graphics contracts, context-dependent resources, state. | Implemented (device + shader/buffer/texture/vertex array) |
 | `Engine.Rendering` | Render orchestration, 2D/3D cameras and renderers, 2D lighting, CPU gameplay visibility sensors, stats. | Implemented (`Camera2D`/`Renderer2D`, Phase 11 `Camera3D`/`Mesh`/`Renderer3D`, Phase 16 `Lighting2DRenderer`, `Visibility2D`/`VisibilitySensorSystem`) |
 | `Engine.Runtime` | Coordinates engine systems, owns runtime initialization/shutdown sequence, drives frame phases through `IApplication`. | Implemented (`EngineRuntime`; no Scene/Rendering ref) |
-| `Sandbox.Game` | Composition root and 12 capability demos (including `snake`/`tetris` arcade and `sensor` stealth-visibility demos). | Implemented |
+| `Sandbox.Game` | Composition root and 13 capability demos (including `snake`/`tetris` arcade, `sensor` stealth-visibility and `architecture` node-graph demos). | Implemented |
 | `Engine.Scene` | Scene, Entity, Component, Transform hierarchy, component lifecycle. | Implemented (Milestone 2A) |
 | `Engine.Assets` | Asset loading, paths, handles, cache, texture assets, sprite atlases, limits; lifetime. | Implemented (Phase 4 + hardening/atlas) |
 | `Engine.Input` | Backend-agnostic input contracts and deterministic frame-state logic (`InputSystem`). | Implemented (Phase 3) |
@@ -230,7 +230,9 @@ smokes exit 0. A CPU gameplay visibility layer (ADR-025, `docs/sensor-visibility
 `Visibility2D`/`VisibilityQuery` raycast/line-of-sight plus `ComputeVisibilityPolygon`, `VisibilityTarget2D`, `VisibilitySensor2D` and
 `VisibilitySensorSystem` with enter/exit events, plus the `--demo=sensor` stealth vision/light-trigger
 demo with smooth polygon fill/outlines and dark wall-shadow regions (`Renderer2D.DrawTriangle`;
-11 new Rendering tests, total 377; all 12 demo smokes exit 0).
+11 new Rendering tests, total 377; all 12 demo smokes exit 0). The Sandbox-only `--demo=architecture`
+infinite-canvas node graph (19 modules, 60 dependency edges, pan/zoom/drag/select/detail/minimap, no
+engine API/dependency changes) followed; all 13 demo smokes exit 0.
 Hardening pass ADR-021 adds shared asset resource limits, path/symlink containment, GL binding restore
 and texture/scissor validation, component/pass exception safety and removal of the unused
 `Engine.Runtime → Engine.Rendering` reference. P1 follow-up ADR-022 adds physics/body and world-text

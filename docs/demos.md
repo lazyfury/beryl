@@ -34,6 +34,7 @@ engine runtime/window/input/asset/audio stack and exit with code 0 on smoke runs
 | `snake` | Screen-space arcade demo: 24×16 grid Snake with glowing pulsing food, 2-turn input queue, score-based speed ramp, deterministic food stream, ready/running/paused/game-over/won overlays, HUD + 30-frame stats log | Arrows/WASD turn, Space/Enter start, P/Space pause, R restart, Escape quit |
 | `tetris` | Screen-space arcade demo: 10×20 board with 7-bag randomizer, next-piece preview, ghost piece, rotation with wall kicks, soft/hard drop scoring, line clears and level speed ramp, ready/running/paused/game-over overlays, HUD + 30-frame stats log | Left/Right or A/D move, Up/W/X rotate CW, Z rotate CCW, Down/S soft drop, Space hard drop, P pause, R restart, Space/Enter start, Escape quit |
 | `sensor` | Gameplay visibility/stealth trigger demo (ADR-025): `VisibilitySensorSystem` scanning a rotating 95° guard vision cone (6.2u) + circular 2.8u lamp light trigger against a moving ghost `VisibilityTarget2D`; walls/crates `BoxOccluder2D` block line of sight; smooth `ComputeVisibilityPolygon` visible polygon fill/outline (dark shadow wedges behind walls via `Renderer2D.DrawTriangle`), cone/ring outlines, HUD detection status, event/30-frame logs | WASD/arrows move the ghost, Escape quit |
+| `architecture` | Interactive infinite-canvas architecture node graph: 19 module nodes (18 `Engine.*` + `Sandbox.Game`) describing each module's key public parts and 60 dependency edges matching `module-dependencies.md` (A → B means A depends on B); world-space cards/edges/grid, hover/selection edge highlighting, pinned detail inspector with DEPENDS ON / USED BY lists, minimap with viewport frame, LOD text, F fit / H reset | Drag empty canvas or WASD/arrows pan, mouse wheel or +/- zoom around cursor, click node to pin details, drag nodes to rearrange, F fit all, H reset layout/view, Escape quit |
 
 ## Initial Capability Evaluation (Phase 8/9 snapshot, macOS, Apple M4, .NET 10)
 
@@ -104,6 +105,9 @@ Interactive verification status (updated after synthetic mouse input became avai
   `--demo=sensor` moves the ghost with held D into the guard's sweeping cone, logging
   `Sensor 'Guard' detected 'Ghost' (...)` and `lost 'Ghost'` transitions plus HUD/ghost color
   changes; walls/crates block the cone and the lamp trigger ring is visible; Escape exits with 0.
+  `--demo=architecture` fits all 19 nodes via F, zooms with the mouse wheel around the cursor,
+  selects a node (detail inspector shows KEY PARTS / DEPENDS ON / USED BY), and exits with Escape;
+  initial view, fit-all view, minimap and detail panel checked via screenshots.
 - Still not verified interactively: WASD/arrow camera/player movement in the earlier non-arcade demos
   and audible audio output (OpenAL initialization/playback was verified programmatically in Phase 7;
   tones were not audibly confirmed in this pass).
@@ -183,10 +187,18 @@ board, 7-bag randomizer, next preview, ghost piece, rotation wall kicks, soft/ha
 line clears with level speed ramp and ready/running/paused/game-over overlays. Both log stats every
 30 frames and were smoke-tested + keyboard/screenshot verified.
 
-Current verification (Phase 16 + review pass + arcade demos + visibility sensors): **377 tests pass**
-(Core 11, Mathematics 7, Scene 28, Rendering 77, Assets 55, Input 12, Animation 33, Physics 28,
-Audio 21, Text 23, UI 36, Procedural 21, Models 19, Architecture 6), build 0 warnings, format checks
-pass, all 12 demo smokes exit 0; mouse/keyboard verification listed above.
+Current verification (Phase 16 + review pass + arcade demos + visibility sensors + architecture graph):
+**377 tests pass** (Core 11, Mathematics 7, Scene 28, Rendering 77, Assets 55, Input 12, Animation 33,
+Physics 28, Audio 21, Text 23, UI 36, Procedural 21, Models 19, Architecture 6), build 0 warnings,
+format checks pass, all 13 demo smokes exit 0; mouse/keyboard verification listed above.
+
+Architecture graph demo (`--demo=architecture`): Sandbox-only infinite-canvas node graph with 19
+module nodes (every `Engine.*` module plus `Sandbox.Game`) listing key parts/types, and 60
+dependency edges matching `docs/architecture/module-dependencies.md` (A → B = A depends on B). Supports
+drag/WASD pan, wheel/+/- cursor zoom, click selection + pinned inspector, node dragging, hover edge
+highlighting, F fit-all (right inspector inset), H reset layout/view, LOD text and a minimap with
+viewport frame. No engine API, package or reference-edge changes; verifies via smoke, mouse/keyboard
+and screenshots.
 
 Gameplay visibility sensors (`--demo=sensor`, ADR-025): pure CPU `Visibility2D.TryRaycast`/
 `HasLineOfSight` queries, reusable `VisibilityQuery` snapshots, `ComputeVisibilityPolygon` (smooth

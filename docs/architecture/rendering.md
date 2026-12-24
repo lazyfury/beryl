@@ -46,8 +46,10 @@ Supporting pieces:
   renderers and submits draws.
 - **Sandbox.Game** (composition root/composition side) wires the OpenGL backend into the runtime and
   demos (`showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`, `atlas`, `lighting`, `snake`,
-  `tetris`, `sensor`). `snake` and `tetris` render screen-space grid boards plus HUD text through
-  `Renderer2D.BeginScreen` and `TextRenderer.DrawScreenLayout` (no new engine APIs).
+  `tetris`, `sensor`, `architecture`). `snake` and `tetris` render screen-space grid boards plus HUD
+  text through `Renderer2D.BeginScreen` and `TextRenderer.DrawScreenLayout` (no new engine APIs).
+  `architecture` renders an infinite-canvas module/dependency graph in world space with
+  `Renderer2D`/`TextRenderer` world layouts plus screen-space HUD/detail/minimap overlays.
 
 ## 2. Rendering Rules
 

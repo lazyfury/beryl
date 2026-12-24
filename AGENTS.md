@@ -530,12 +530,22 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   polygon cone/full-circle shadow shapes, cone/range/full-circle detection, target sampling and
   self-occluder ignoring, enter/exit transitions and disabled/destroyed cleanup; verified by smoke
   (exit 0), keyboard movement triggering `Sensor 'Guard' detected 'Ghost'` / lost logs and screenshots.
+- Architecture graph demo (`--demo=architecture`): **implemented** — infinite-canvas node graph
+  rendered in world space with `Renderer2D`/`TextRenderer` world layouts plus screen-space HUD/detail/
+  minimap: 19 module nodes (18 `Engine.*` + `Sandbox.Game`) describing key public types/parts and
+  60 dependency edges matching `docs/architecture/module-dependencies.md` (A → B means A depends on B).
+  Controls: drag empty canvas or WASD/arrows pan, mouse wheel or +/- zoom around cursor, click node to
+  pin details, drag nodes to rearrange, F fits all nodes (with right detail-panel inset), H resets
+  layout/view; hover/selection highlights incident edges and shows DEPENDS ON / USED BY lists; minimap
+  shows nodes and viewport. No engine API/dependency/package changes (reuses existing `Renderer2D`,
+  `DrawTriangle`, Camera2D/TextRenderer); verified by smoke (exit 0), mouse/keyboard fit/zoom/
+  selection and screenshots.
 - Current test totals on macOS dev machine: 377 passed (Core 11, Mathematics 7, Scene 28, Rendering 77,
   Assets 55, Input 12, Animation 33, Physics 28, Audio 21, Text 23, UI 36, Procedural 21, Models 19,
   Architecture 6), build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`,
-  `graybox`, `model`, `atlas`, `lighting`, `snake`, `tetris`, `sensor` — 12 demos;
-  `--exit-after-frames=60`/`90`) exit code 0; visual UI/3D/graybox/model/atlas/lighting/arcade/sensor
-  checks verified via macOS screenshots.
+  `graybox`, `model`, `atlas`, `lighting`, `snake`, `tetris`, `sensor`, `architecture` — 13 demos;
+  `--exit-after-frames=60`/`90`) exit code 0; visual UI/3D/graybox/model/atlas/lighting/arcade/sensor/
+  architecture checks verified via macOS screenshots.
 - Current edges: added in 2B `Engine.Rendering → Engine.Scene`; added in 3 `Engine.Platform →
   Engine.Input`, `Engine.Runtime → Engine.Input`, `Sandbox.Game → Engine.Input`. `Engine.Runtime` still
   has no Scene dependency (composition root owns the Scene). Added in 4 `Engine.Assets → Engine.Graphics`;
@@ -555,13 +565,13 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   Graphics, Mathematics, Rendering, Scene`, `Sandbox.Game → Engine.Procedural` and
   `Tests/Engine.Procedural.Tests`; added in 13 `Engine.Models → Assets, Graphics, Mathematics,
   Rendering`, `Sandbox.Game → Engine.Models` and `Tests/Engine.Models.Tests`; Phases 14/16, arcade
-  demos and the visibility sensor pass added no edges or packages. `Engine.Rendering` stays
+  demos, visibility sensor pass and architecture graph demo added no edges or packages. `Engine.Rendering` stays
   Animation/Text/UI-free; `Engine.Assets` stays Rendering/Scene/backend-free; `Engine.Text`/`Engine.UI`
   have no Scene/backend refs; `Engine.Runtime` has no Scene/Rendering edge.
 - Sandbox capability demos: `Sandbox/Sandbox.Game/Demos` provides `showcase`, `physics`, `stress`,
-  `ui`, `3d`, `graybox`, `model`, `atlas`, `lighting`, `snake`, `tetris` and `sensor` selectable with
-  `--demo=<name>`; smoke runs (`--exit-after-frames=60`) all exit 0; results and remaining gaps
-  recorded in `docs/demos.md`.
+  `ui`, `3d`, `graybox`, `model`, `atlas`, `lighting`, `snake`, `tetris`, `sensor` and `architecture`
+  selectable with `--demo=<name>`; smoke runs (`--exit-after-frames=60`) all exit 0; results and
+  remaining gaps recorded in `docs/demos.md`.
 - Phase 9 (demo feedback iteration): **accepted** — `Engine.Physics`
   `PhysicsContact` + `PhysicsSystem.ContactBegun`/`ContactEnded` (queued after step, deduped per fixture
   pair, sensors flagged `IsTrigger`), `Engine.Rendering.Camera2D.ScreenToWorld`/`WorldToScreen`, and
