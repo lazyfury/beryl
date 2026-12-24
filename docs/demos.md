@@ -3,9 +3,9 @@
 Sandbox capability demos exercise the engine's current features through self-contained scenes in
 `Sandbox/Sandbox.Game/Demos`. (Phase 8 asset-database work remains paused/deferred.)
 
-Visual language: the Sandbox "Colorful Mission Control" style guide is in
-[`docs/visual-design-guide.md`](visual-design-guide.md). `--demo=showcase` (default) and `--demo=ui`
-are the themed reference demos; the shared tokens/theme assets live in
+Visual language: the Sandbox "Field Instrument" style guide is in
+[`docs/visual-design-guide.md`](visual-design-guide.md). `--demo=ui` is the reference implementation
+and `--demo=showcase` (default) shares the same tokens; the shared tokens/theme assets live in
 `Sandbox/Sandbox.Game/UI/SandboxTheme.cs`.
 
 ## Running
@@ -27,10 +27,10 @@ engine runtime/window/input/asset/audio stack and exit with code 0 on smoke runs
 
 | Demo | Focus | Controls |
 | --- | --- | --- |
-| `showcase` | Colorful Mission Control showcase: light canvas, rotating textured sprite, spritesheet animation, orbiting orb, physics floor/crate/ball, Space audio tone, white title/controls cards + DEMO tag | WASD/arrows pan camera, mouse wheel zoom, Space play tone, Escape quit |
+| `showcase` | Field Instrument showcase: machined-grey canvas, rotating textured sprite, spritesheet animation, orbiting orb, physics floor/crate/ball, Space audio tone, paper title/controls cards with ink outlines + hard shadows and DEMO tag | WASD/arrows pan camera, mouse wheel zoom, Space play tone, Escape quit |
 | `physics` | Walled arena: kinematic player box pushes dynamic crate stack + bouncing balls; physics contact events log first contact and play cooldown-limited impact tones; Space/left click spawn alternating crate/ball and despawn old spawns | WASD/arrows move kinematic player, Left click spawn at cursor, Space spawn at top, Escape quit |
 | `stress` | Rendering/animation throughput: 2500 moving colored quads + 300 spritesheet-animated sprites (2800 entities, two texture batches); logs average frame time every 30 frames | WASD/arrows pan camera, mouse wheel zoom, Escape quit |
-| `ui` | Colorful Mission Control UI/text showcase: light canvas framed live world scene with world-space labels (plain, rotating, scaled) + white anchored cards (brand, widget gallery, session/actions with SIMULATED DEMO tag, stage frame); `UIImage` region/FlipX, textured `UIButton` states, 9-slice frame + small scaled-border 9-slice, live `UIStats`; logs UI stats every 30 frames | Click UI buttons (`Increment Counter`, `Play Tone`, `Toggle Label`, textured `Click`), WASD/arrows pan, wheel zoom, Escape quit |
+| `ui` | Field Instrument UI/text showcase: machined-grey framed live world scene with world-space labels (plain, rotating, scaled), paper anchored cards with 2 px ink outlines and +4/+4 hard shadows (brand with four channel chips, widget gallery, session/actions with SIMULATED DEMO tag, stage frame); `UIImage` region/FlipX, textured `UIButton` states, yellow 9-slice frame + small scaled-border 9-slice, baked-shadow buttons, live `UIStats`; logs UI stats every 30 frames | Click UI buttons (`Increment Counter`, `Play Tone`, `Toggle Label`, textured `Click`), WASD/arrows pan, wheel zoom, Escape quit |
 | `3d` | 3D rendering foundation demo: perspective `Camera3D`, depth-tested ground plane, procedural rotating rounded red die with white geometric pips (`Mesh.CreateDice`, rounded-box bevel edges/corners), two colored spinning cubes with directional+ambient lighting, plus UI HUD overlay | Escape quit |
 | `graybox` | Procedural prototype/graybox demo: 2D prototype quads (grid/checker/solid/circle/arrow) in lower-left + 3D graybox modular level (UvGrid ground, ramp, stairs, pillars, wall, doorway, checker sphere, cylinder) from `Engine.Procedural` + UI HUD | Escape quit |
 | `model` | Phase 13 model demo: OBJ crate loaded via `AssetManager`/`ObjMeshLoader`, tiled Repeat UvGrid ground (`TextureTiling`), alpha-cutout marker plane (`AlphaCutoff=0.5`, `CullMode=None`), MSAA back buffer, UI HUD | Escape quit |

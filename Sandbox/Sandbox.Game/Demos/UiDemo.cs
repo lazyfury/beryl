@@ -14,9 +14,9 @@ using Sandbox.Game.UI;
 namespace Sandbox.Game.Demos;
 
 /// <summary>
-/// UI + text showcase styled with the Colorful Mission Control theme: world-space labels in a framed
-/// live scene, anchored HUD/action cards, images, textured button states, 9-slice widgets and a
-/// live UIStats readout.
+/// UI + text showcase styled with the Field Instrument theme: world-space labels in a framed
+/// live scene, paper cards with ink outlines and hard shadows, images, textured button states,
+/// 9-slice widgets and a live UIStats readout.
 /// </summary>
 internal sealed class UiDemo : IDemo
 {
@@ -258,19 +258,30 @@ internal sealed class UiDemo : IDemo
         var brandViewport = SandboxUi.AddViewport(
             _ui, "BrandCard", Vector2.Zero, Vector2.Zero, new Vector2(16f, 16f), new Vector2(300f, 120f), 0);
         var brand = SandboxUi.AddPanel(brandViewport, theme);
-        SandboxUi.AddOverline(brand, font, "BERYL ENGINE  ·  UI SYSTEM", new Vector2(16f, 12f), new Vector2(252f, 12f));
+        SandboxUi.AddOverline(brand, font, "01 / BERYL ENGINE — UI SYSTEM", new Vector2(16f, 12f), new Vector2(220f, 12f));
+        var channels = new[] { SandboxTheme.Primary, SandboxTheme.Info, SandboxTheme.Success, SandboxTheme.Warning };
+        for (var i = 0; i < channels.Length; i++)
+        {
+            var chip = brand.AddChild(new UIPanel
+            {
+                Name = $"ChannelChip{i}",
+                Color = channels[i],
+                BlocksPointer = false,
+            });
+            chip.SetFixedRect(new Vector2(248f + (i * 10f), 13f), new Vector2(6f, 6f));
+        }
         SandboxUi.AddLabel(
             brand, font, "UI & Text Showcase", new Vector2(16f, 27f), new Vector2(252f, 28f), SandboxTheme.FontDisplay, SandboxTheme.TextPrimary);
         SandboxUi.AddLabel(
-            brand, font, "Lato · anchored viewports · 9-slice", new Vector2(16f, 58f), new Vector2(252f, 16f), SandboxTheme.FontCaption, SandboxTheme.TextSecondary);
+            brand, font, "LATO / ANCHORED VIEWPORTS / 9-SLICE", new Vector2(16f, 58f), new Vector2(252f, 16f), SandboxTheme.FontCaption, SandboxTheme.TextSecondary);
         SandboxUi.AddLabel(
-            brand, font, "WASD pan  ·  Wheel zoom  ·  Esc quit", new Vector2(16f, 78f), new Vector2(252f, 14f), SandboxTheme.FontMicro, SandboxTheme.TextSecondary);
+            brand, font, "WASD PAN / WHEEL ZOOM / ESC QUIT", new Vector2(16f, 78f), new Vector2(252f, 14f), SandboxTheme.FontMicro, SandboxTheme.TextSecondary);
 
         // Bottom-left widget gallery card.
         var galleryViewport = SandboxUi.AddViewport(
             _ui, "WidgetGallery", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -314f), new Vector2(300f, -16f), 1);
         var gallery = SandboxUi.AddPanel(galleryViewport, theme);
-        SandboxUi.AddOverline(gallery, font, "WIDGET GALLERY", new Vector2(16f, 12f), new Vector2(252f, 12f));
+        SandboxUi.AddOverline(gallery, font, "02 / WIDGET GALLERY", new Vector2(16f, 12f), new Vector2(252f, 12f));
 
         var sheetImage = gallery.AddChild(new UIImage
         {
@@ -296,8 +307,8 @@ internal sealed class UiDemo : IDemo
             PressedTexture = spritesheet.Texture,
             PressedRegion = new TextureRegion(192, 0, 64, 64),
             NormalColor = Color.White,
-            HoverColor = Color.FromBytes(235, 240, 255),
-            PressedColor = Color.FromBytes(190, 200, 220),
+            HoverColor = Color.FromBytes(255, 241, 204),
+            PressedColor = Color.FromBytes(239, 238, 233),
         });
         texturedButton.SetFixedRect(new Vector2(88f, 40f), new Vector2(96f, 46f));
         texturedButton.Clicked += button =>
@@ -318,11 +329,11 @@ internal sealed class UiDemo : IDemo
         flippedImage.SetFixedRect(new Vector2(198f, 36f), new Vector2(44f, 44f));
 
         SandboxUi.AddLabel(
-            gallery, font, "Sheet region  ·  textured button  ·  FlipX", new Vector2(16f, 96f), new Vector2(252f, 12f), SandboxTheme.FontMicro, SandboxTheme.TextSecondary);
+            gallery, font, "SHEET REGION / TEXTURED BUTTON / FLIPX", new Vector2(16f, 96f), new Vector2(252f, 12f), SandboxTheme.FontMicro, SandboxTheme.TextSecondary);
 
         var accentFrame = SandboxUi.AddAccentFrame(gallery, theme, new Vector2(16f, 116f), new Vector2(252f, 40f));
         SandboxUi.AddLabel(
-            accentFrame, font, "UINineSliceImage  ·  9-slice frame", new Vector2(12f, 0f), new Vector2(228f, 40f),
+            accentFrame, font, "UINineSliceImage / 9-SLICE FRAME", new Vector2(12f, 0f), new Vector2(228f, 40f),
             SandboxTheme.FontCaption, SandboxTheme.TextPrimary, TextHorizontalAlignment.Center, TextVerticalAlignment.Middle);
 
         var smallNineSlice = gallery.AddChild(new UINineSliceImage
@@ -338,7 +349,7 @@ internal sealed class UiDemo : IDemo
         });
         smallNineSlice.SetFixedRect(new Vector2(16f, 170f), new Vector2(96f, 14f));
         SandboxUi.AddLabel(
-            gallery, font, "scaled-border 9-slice", new Vector2(122f, 166f), new Vector2(146f, 16f), SandboxTheme.FontMicro, SandboxTheme.TextSecondary);
+            gallery, font, "SCALED-BORDER 9-SLICE", new Vector2(122f, 166f), new Vector2(146f, 16f), SandboxTheme.FontMicro, SandboxTheme.TextSecondary);
 
         SandboxUi.AddOverline(gallery, font, "LIVE UI STATS", new Vector2(16f, 198f), new Vector2(252f, 12f), SandboxTheme.SuccessText);
         _uiStatsLabel = SandboxUi.AddLabel(
@@ -353,7 +364,7 @@ internal sealed class UiDemo : IDemo
         {
             Name = "StageCaption",
             Font = font,
-            Text = "WORLD SPACE  ·  LIVE SCENE",
+            Text = "WORLD SPACE / LIVE SCENE",
             FontSize = SandboxTheme.FontMicro,
             Color = SandboxTheme.InfoText,
         });
@@ -363,7 +374,7 @@ internal sealed class UiDemo : IDemo
         var actionViewport = SandboxUi.AddViewport(
             _ui, "SessionCard", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-434f, -134f), new Vector2(-16f, -16f), 3);
         var actions = SandboxUi.AddPanel(actionViewport, theme);
-        SandboxUi.AddOverline(actions, font, "SESSION", new Vector2(16f, 12f), new Vector2(200f, 12f));
+        SandboxUi.AddOverline(actions, font, "03 / SESSION", new Vector2(16f, 12f), new Vector2(200f, 12f));
         SandboxUi.AddTag(actions, font, theme, "SIMULATED DEMO", new Vector2(258f, 9f), new Vector2(144f, 22f), SandboxTagTone.Info);
         _statsLabel = SandboxUi.AddLabel(
             actions, font, "Clicks 0  ·  Viewport 750 × 450", new Vector2(16f, 28f), new Vector2(386f, 20f), SandboxTheme.FontBody + 0.5f, SandboxTheme.TextPrimary);

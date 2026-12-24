@@ -123,7 +123,7 @@ Available demos: `showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`
 - [`docs/phase-7-plan.md`](docs/phase-7-plan.md) — Phase 7 plan: audio via wrapped Silk.NET.OpenAL (accepted).
 - [`docs/phase-8-plan.md`](docs/phase-8-plan.md) — Phase 8 plan: asset database and stable asset UUID `.meta` sidecars (paused/backlog).
 - [`docs/demos.md`](docs/demos.md) — Sandbox capability demos and evaluation/verification notes.
-- [`docs/visual-design-guide.md`](docs/visual-design-guide.md) — Sandbox "Colorful Mission Control" visual style guide (Colorful Mission Control: light canvas, white cards, pure-color accents), tokens, components and themed demo rollout.
+- [`docs/visual-design-guide.md`](docs/visual-design-guide.md) — Sandbox "Field Instrument" visual style guide (machined-grey field, paper cards, 2 px ink outlines/hard shadows, rationed signal colors), references, tokens, components and themed demo rollout.
 - [`docs/phase-9-plan.md`](docs/phase-9-plan.md) — Phase 9 plan: demo feedback iteration (contact events, screen-space helpers, render stats) (accepted).
 - [`docs/phase-10-plan.md`](docs/phase-10-plan.md) — Phase 10 plan: text rendering, world-space labels, and UI system with screen-relative viewports (accepted).
 - [`docs/phase-11-plan.md`](docs/phase-11-plan.md) — Phase 11 plan: 3D rendering foundation (accepted).

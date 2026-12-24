@@ -590,11 +590,13 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   endpoints as above; `Engine.Procedural` edges `Assets, Graphics, Mathematics, Rendering, Scene`;
   `Sandbox.Game → Engine.Procedural`; no new packages/file pipeline.
 - Phase 8 asset-database/UUID proposal remains deferred (`docs/phase-8-plan.md`, ADR-012).
-- Sandbox visual style "Colorful Mission Control" (`docs/visual-design-guide.md`, adapted from
-  `Agent-Game-Style-Guide.md` v1.0): shared tokens/generated textures/helpers in
-  `Sandbox/Sandbox.Game/UI/SandboxTheme.cs`; `--demo=showcase` (default) and `--demo=ui` restyled
-  with light canvas, white 1 px-border cards, pure-color accents, primary/secondary buttons,
-  status tags (`DEMO` / `SIMULATED DEMO`), framed live world stage and no gradients/glows.
+- Sandbox visual style "Field Instrument" (`docs/visual-design-guide.md`, refactored from v1
+  "Colorful Mission Control"; references: Teenage Engineering OP-1 Field, neo-brutalism, Playdate):
+  shared tokens/generated textures/helpers in `Sandbox/Sandbox.Game/UI/SandboxTheme.cs`;
+  `--demo=ui` is the reference implementation and `--demo=showcase` (default) shares tokens,
+  with machined-grey canvas `#E5E5E2`, paper cards `#FAFAF7`, 2 px ink outlines, +4/+4 px hard ink
+  shadows, 4 px radius, rationed signal colors, baked-shadow buttons, solid status tags
+  (`DEMO` / `SIMULATED DEMO`), yellow 9-slice accent frame and no gradients/blur/glow.
   Sandbox-only; no engine, package or reference-edge changes. Other demos are pending rollout.
 - Phase 17 Step 0 (scene system scheduler + scene lifecycle events, ADR-026): **implemented,
   owner acceptance pending** — `Engine.Scene` adds `SceneSystemPhase`/`SceneSystemContext`/

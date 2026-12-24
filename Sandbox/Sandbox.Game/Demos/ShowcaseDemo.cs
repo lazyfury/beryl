@@ -17,9 +17,9 @@ using Sandbox.Game.UI;
 namespace Sandbox.Game.Demos;
 
 /// <summary>
-/// Full capability showcase styled with the Colorful Mission Control theme: light canvas,
+/// Full capability showcase styled with the Field Instrument theme: machined-grey canvas,
 /// rotating textured sprite, animated spritesheet, orbiting orb, physics floor/crate/ball,
-/// Space-triggered audio tone and white HUD cards.
+/// Space-triggered audio tone and paper HUD cards with ink outlines and hard shadows.
 /// </summary>
 internal sealed class ShowcaseDemo : IDemo
 {
@@ -288,14 +288,14 @@ internal sealed class ShowcaseDemo : IDemo
         var titleViewport = SandboxUi.AddViewport(
             _ui, "ShowcaseTitle", Vector2.Zero, Vector2.Zero, new Vector2(16f, 16f), new Vector2(316f, 112f), 0);
         var titleCard = SandboxUi.AddPanel(titleViewport, theme);
-        SandboxUi.AddOverline(titleCard, font, "BERYL SANDBOX", new Vector2(16f, 12f), new Vector2(200f, 12f));
+        SandboxUi.AddOverline(titleCard, font, "01 / BERYL SANDBOX", new Vector2(16f, 12f), new Vector2(200f, 12f));
         SandboxUi.AddTag(titleCard, font, theme, "DEMO", new Vector2(222f, 8f), new Vector2(62f, 20f), SandboxTagTone.Info);
         SandboxUi.AddLabel(
-            titleCard, font, "2D Capability Showcase", new Vector2(16f, 27f), new Vector2(268f, 28f), 20f, SandboxTheme.TextPrimary);
+            titleCard, font, "2D Capability Showcase", new Vector2(16f, 27f), new Vector2(268f, 28f), SandboxTheme.FontDisplay, SandboxTheme.TextPrimary);
         SandboxUi.AddLabel(
-            titleCard, font, "Sprites · animation · physics · audio", new Vector2(16f, 58f), new Vector2(268f, 16f), SandboxTheme.FontCaption, SandboxTheme.TextSecondary);
+            titleCard, font, "SPRITES / ANIMATION / PHYSICS / AUDIO", new Vector2(16f, 58f), new Vector2(268f, 16f), SandboxTheme.FontCaption, SandboxTheme.TextSecondary);
         SandboxUi.AddLabel(
-            titleCard, font, "Transform hierarchy · contact events · looping audio", new Vector2(16f, 78f), new Vector2(268f, 14f), SandboxTheme.FontMicro, SandboxTheme.TextSecondary);
+            titleCard, font, "TRANSFORM HIERARCHY / CONTACT EVENTS / LOOPING AUDIO", new Vector2(16f, 78f), new Vector2(268f, 14f), SandboxTheme.FontMicro, SandboxTheme.TextSecondary);
 
         // Top-right controls card.
         var controlsViewport = SandboxUi.AddViewport(
@@ -304,7 +304,7 @@ internal sealed class ShowcaseDemo : IDemo
         SandboxUi.AddLabel(
             controlsCard,
             font,
-            "SPACE Play tone  ·  WASD Pan  ·  Wheel Zoom  ·  Esc Quit",
+            "SPACE PLAY TONE / WASD PAN / WHEEL ZOOM / ESC QUIT",
             new Vector2(16f, 0f),
             new Vector2(314f, 46f),
             9.5f,

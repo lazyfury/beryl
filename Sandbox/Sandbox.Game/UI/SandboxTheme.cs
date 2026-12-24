@@ -8,44 +8,46 @@ using Engine.UI;
 namespace Sandbox.Game.UI;
 
 /// <summary>
-/// Visual tokens for the Sandbox "Colorful Mission Control" style: light canvas, white cards,
-/// controlled pure-color accents and dark neutral text. See <c>docs/visual-design-guide.md</c>.
+/// Visual tokens for the Sandbox "Field Instrument" style: machined-grey field, paper cards with
+/// thick ink outlines and hard offset shadows, rationed signal colors and dark neutral text.
+/// See <c>docs/visual-design-guide.md</c>.
 /// </summary>
 internal static class SandboxTheme
 {
-    // Base palette (Agent Game Style Guide base colors).
-    public static readonly Color Canvas = Color.FromBytes(246, 247, 251);       // #F6F7FB
-    public static readonly Color Surface = Color.FromBytes(255, 255, 255);      // #FFFFFF
-    public static readonly Color SurfaceAlt = Color.FromBytes(240, 241, 246);   // soft neutral fill for inset content
-    public static readonly Color Border = Color.FromBytes(232, 234, 241);       // #E8EAF1
-    public static readonly Color TextPrimary = Color.FromBytes(37, 40, 58);     // #25283A
-    public static readonly Color TextSecondary = Color.FromBytes(119, 121, 139); // #77798B
-    public static readonly Color Disabled = Color.FromBytes(184, 187, 200);     // #B8BBC8
+    // Base palette (Teenage Engineering OP-1 Field machined grey + neo-brutalist ink).
+    public static readonly Color Canvas = Color.FromBytes(229, 229, 226);       // #E5E5E2
+    public static readonly Color Surface = Color.FromBytes(250, 250, 247);      // #FAFAF7
+    public static readonly Color SurfaceAlt = Color.FromBytes(239, 238, 233);   // #EFEEE9
+    public static readonly Color Ink = Color.FromBytes(17, 19, 21);             // #111315
+    public static readonly Color Border = Ink;                                  // structural outlines
+    public static readonly Color TextPrimary = Ink;
+    public static readonly Color TextSecondary = Color.FromBytes(110, 115, 121); // #6E7379
+    public static readonly Color Disabled = Color.FromBytes(165, 168, 171);     // #A5A8AB
 
-    public static readonly Color Primary = Color.FromBytes(102, 87, 232);       // #6657E8
-    public static readonly Color PrimaryHover = Color.FromBytes(122, 109, 240);
-    public static readonly Color PrimaryPressed = Color.FromBytes(85, 70, 200);
-    public static readonly Color PrimarySoft = Color.FromBytes(238, 236, 254);
-    public static readonly Color PrimaryText = Color.FromBytes(74, 58, 199);
+    public static readonly Color Primary = Color.FromBytes(240, 90, 36);        // #F05A24 Signal Orange
+    public static readonly Color PrimaryHover = Color.FromBytes(255, 122, 77);  // #FF7A4D
+    public static readonly Color PrimaryPressed = Color.FromBytes(217, 78, 28); // #D94E1C
+    public static readonly Color PrimarySoft = Color.FromBytes(253, 230, 218);  // #FDE6DA
+    public static readonly Color PrimaryText = Color.FromBytes(179, 61, 16);    // #B33D10
 
-    public static readonly Color Success = Color.FromBytes(25, 185, 138);       // #19B98A
-    public static readonly Color SuccessSoft = Color.FromBytes(230, 248, 241);
-    public static readonly Color SuccessText = Color.FromBytes(14, 122, 92);
+    public static readonly Color Success = Color.FromBytes(0, 104, 55);         // #006837 Encoder Green
+    public static readonly Color SuccessSoft = Color.FromBytes(221, 242, 231);  // #DDF2E7
+    public static readonly Color SuccessText = Color.FromBytes(0, 85, 45);      // #00552D
 
-    public static readonly Color Warning = Color.FromBytes(255, 181, 71);       // #FFB547
-    public static readonly Color WarningSoft = Color.FromBytes(255, 244, 223);
-    public static readonly Color WarningText = Color.FromBytes(138, 90, 0);
+    public static readonly Color Warning = Color.FromBytes(250, 180, 19);       // #FAB413 Tape Yellow
+    public static readonly Color WarningSoft = Color.FromBytes(255, 241, 204);  // #FFF1CC
+    public static readonly Color WarningText = Color.FromBytes(122, 82, 0);     // #7A5200
 
-    public static readonly Color Danger = Color.FromBytes(255, 107, 120);       // #FF6B78
-    public static readonly Color DangerSoft = Color.FromBytes(255, 236, 238);
-    public static readonly Color DangerText = Color.FromBytes(178, 51, 64);
+    public static readonly Color Danger = Color.FromBytes(215, 38, 30);         // #D7261E Recorder Red
+    public static readonly Color DangerSoft = Color.FromBytes(252, 225, 223);   // #FCE1DF
+    public static readonly Color DangerText = Color.FromBytes(161, 26, 20);     // #A11A14
 
-    public static readonly Color Info = Color.FromBytes(54, 169, 232);          // #36A9E8
-    public static readonly Color InfoSoft = Color.FromBytes(230, 244, 253);
-    public static readonly Color InfoText = Color.FromBytes(27, 109, 156);
+    public static readonly Color Info = Color.FromBytes(0, 113, 187);           // #0071BB Display Blue
+    public static readonly Color InfoSoft = Color.FromBytes(223, 240, 251);     // #DFF0FB
+    public static readonly Color InfoText = Color.FromBytes(0, 90, 150);        // #005A96
 
     // Typography (Lato Regular is the bundled face; hierarchy comes from size/color, not fake bold).
-    public const float FontDisplay = 21f;
+    public const float FontDisplay = 22f;
     public const float FontTitle = 15f;
     public const float FontButton = 11.5f;
     public const float FontBody = 11.5f;
@@ -59,22 +61,27 @@ internal static class SandboxTheme
     public const float SpaceLg = 16f;
     public const float SpaceXl = 24f;
 
+    // Structure tokens.
+    public const float Radius = 4f;
+    public const float BorderWidth = 2f;
+    public const float ShadowOffset = 4f;
+
     /// <summary>Returns the same color with a replaced alpha byte.</summary>
     public static Color WithAlpha(Color color, byte alpha) => new(color.R, color.G, color.B, alpha / 255f);
 
-    /// <summary>Returns soft fill, border and text colors for a status tag tone.</summary>
+    /// <summary>Returns solid fill, ink border and accessible text colors for a status tag tone.</summary>
     public static (Color Fill, Color Border, Color Text) GetTagColors(SandboxTagTone tone) => tone switch
     {
-        SandboxTagTone.Primary => (PrimarySoft, Primary, PrimaryText),
-        SandboxTagTone.Success => (SuccessSoft, Success, SuccessText),
-        SandboxTagTone.Warning => (WarningSoft, Warning, WarningText),
-        SandboxTagTone.Danger => (DangerSoft, Danger, DangerText),
-        SandboxTagTone.Info => (InfoSoft, Info, InfoText),
-        _ => (SurfaceAlt, Border, TextSecondary),
+        SandboxTagTone.Primary => (Primary, Ink, Ink),
+        SandboxTagTone.Success => (Success, Ink, Surface),
+        SandboxTagTone.Warning => (Warning, Ink, Ink),
+        SandboxTagTone.Danger => (Danger, Ink, Surface),
+        SandboxTagTone.Info => (Info, Ink, Surface),
+        _ => (SurfaceAlt, Ink, TextPrimary),
     };
 }
 
-/// <summary>Status tag color tones from the Colorful Mission Control palette.</summary>
+/// <summary>Status tag color tones from the Field Instrument palette.</summary>
 internal enum SandboxTagTone
 {
     Neutral,
@@ -91,10 +98,11 @@ internal enum SandboxTagTone
 /// </summary>
 internal sealed class SandboxThemeAssets : IDisposable
 {
-    public const int PanelInset = 16;
-    public const int AccentInset = 12;
-    public const int StageInset = 18;
-    public const int TagInset = 10;
+    public const int PanelInset = 8;
+    public const int AccentInset = 8;
+    public const int StageInset = 8;
+    public const int TagInset = 6;
+    public const int ButtonShadow = 4;
 
     private readonly IGraphicsDevice _device;
     private readonly List<TextureAsset> _textures = [];
@@ -107,33 +115,39 @@ internal sealed class SandboxThemeAssets : IDisposable
         ArgumentNullException.ThrowIfNull(device);
         _device = device;
 
+        ShadowTexture = Track(CreateRoundedTexture(
+            24, 24, SandboxTheme.Radius, 0f,
+            SandboxTheme.Ink,
+            SandboxTheme.Ink));
+
         PanelTexture = Track(CreateRoundedTexture(
-            48, 48, 12f, 1f,
+            48, 48, SandboxTheme.Radius, SandboxTheme.BorderWidth,
             SandboxTheme.Surface,
-            SandboxTheme.Border));
+            SandboxTheme.Ink));
 
         InsetPanelTexture = Track(CreateRoundedTexture(
-            48, 48, 10f, 1f,
-            SandboxTheme.Canvas,
-            SandboxTheme.Border));
+            48, 48, SandboxTheme.Radius, SandboxTheme.BorderWidth,
+            SandboxTheme.SurfaceAlt,
+            SandboxTheme.Ink));
 
         AccentFrameTexture = Track(CreateRoundedTexture(
-            32, 32, 8f, 1.5f,
-            SandboxTheme.Surface,
-            SandboxTheme.Primary));
+            32, 32, SandboxTheme.Radius, SandboxTheme.BorderWidth,
+            SandboxTheme.Warning,
+            SandboxTheme.Ink));
 
         StageFrameTexture = Track(CreateRoundedTexture(
-            48, 48, 14f, 1.25f,
+            48, 48, SandboxTheme.Radius, SandboxTheme.BorderWidth,
             SandboxTheme.WithAlpha(SandboxTheme.Surface, 0),
-            SandboxTheme.WithAlpha(SandboxTheme.Info, 150)));
+            SandboxTheme.Ink));
     }
 
+    public TextureAsset ShadowTexture { get; }
     public TextureAsset PanelTexture { get; }
     public TextureAsset InsetPanelTexture { get; }
     public TextureAsset AccentFrameTexture { get; }
     public TextureAsset StageFrameTexture { get; }
 
-    /// <summary>Gets (and caches) a rounded status-tag 9-slice texture for the requested tone.</summary>
+    /// <summary>Gets (and caches) a solid status-tag 9-slice texture for the requested tone.</summary>
     public TextureAsset GetTagTexture(SandboxTagTone tone)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -143,12 +157,12 @@ internal sealed class SandboxThemeAssets : IDisposable
         }
 
         var (fill, border, _) = SandboxTheme.GetTagColors(tone);
-        var texture = Track(CreateRoundedTexture(40, 32, 8f, 1f, fill, border));
+        var texture = Track(CreateRoundedTexture(32, 32, 3f, SandboxTheme.BorderWidth, fill, border));
         _tagTextures.Add(tone, texture);
         return texture;
     }
 
-    /// <summary>Gets (and caches) rounded button textures for the given logical size and style.</summary>
+    /// <summary>Gets (and caches) hard-shadowed button textures for the given logical size and style.</summary>
     public ButtonTextureSet GetButtonSet(int width, int height, bool primary)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -158,22 +172,18 @@ internal sealed class SandboxThemeAssets : IDisposable
             return existing;
         }
 
-        var radius = MathF.Min(8f, MathF.Min(width, height) * 0.5f);
-        ButtonTextureSet set;
-        if (primary)
-        {
-            set = new ButtonTextureSet(
-                Track(CreateRoundedTexture(width, height, radius, 1.25f, SandboxTheme.Primary, SandboxTheme.PrimaryPressed)),
-                Track(CreateRoundedTexture(width, height, radius, 1.25f, SandboxTheme.PrimaryHover, SandboxTheme.Primary)),
-                Track(CreateRoundedTexture(width, height, radius, 1.25f, SandboxTheme.PrimaryPressed, SandboxTheme.PrimaryPressed)));
-        }
-        else
-        {
-            set = new ButtonTextureSet(
-                Track(CreateRoundedTexture(width, height, radius, 1.25f, SandboxTheme.Surface, SandboxTheme.Border)),
-                Track(CreateRoundedTexture(width, height, radius, 1.25f, SandboxTheme.SurfaceAlt, SandboxTheme.Primary)),
-                Track(CreateRoundedTexture(width, height, radius, 1.25f, SandboxTheme.PrimarySoft, SandboxTheme.PrimaryPressed)));
-        }
+        var faceWidth = Math.Max(1, width - ButtonShadow);
+        var faceHeight = Math.Max(1, height - ButtonShadow);
+        var radius = MathF.Min(SandboxTheme.Radius, MathF.Min(faceWidth, faceHeight) * 0.5f);
+        var shadowOffset = new Vector2(ButtonShadow, ButtonShadow);
+        var normalFace = primary ? SandboxTheme.Primary : SandboxTheme.Surface;
+        var hoverFace = primary ? SandboxTheme.PrimaryHover : SandboxTheme.WarningSoft;
+        var pressedFace = primary ? SandboxTheme.PrimaryPressed : SandboxTheme.Warning;
+
+        var set = new ButtonTextureSet(
+            Track(CreateButtonTexture(width, height, faceWidth, faceHeight, radius, normalFace, SandboxTheme.Ink, new Vector2(0f, 0f), shadowOffset)),
+            Track(CreateButtonTexture(width, height, faceWidth, faceHeight, radius, hoverFace, SandboxTheme.Ink, new Vector2(1f, 1f), shadowOffset)),
+            Track(CreateButtonTexture(width, height, faceWidth, faceHeight, radius, pressedFace, SandboxTheme.Ink, new Vector2(3f, 3f), shadowOffset)));
 
         _buttonSets.Add(key, set);
         return set;
@@ -220,6 +230,108 @@ internal sealed class SandboxThemeAssets : IDisposable
     {
         _textures.Add(texture);
         return texture;
+    }
+
+    private TextureAsset CreateButtonTexture(
+        int width,
+        int height,
+        int faceWidth,
+        int faceHeight,
+        float radius,
+        Color fill,
+        Color border,
+        Vector2 faceOffset,
+        Vector2 shadowOffset)
+    {
+        var pixels = new byte[checked(width * height * 4)];
+        DrawRoundedRect(
+            pixels, width, height,
+            (int)shadowOffset.X, (int)shadowOffset.Y, faceWidth, faceHeight,
+            radius, 0f, SandboxTheme.Ink, SandboxTheme.Ink);
+        DrawRoundedRect(
+            pixels, width, height,
+            (int)faceOffset.X, (int)faceOffset.Y, faceWidth, faceHeight,
+            radius, SandboxTheme.BorderWidth, fill, border);
+
+        var texture = _device.CreateTexture(new TextureDescription
+        {
+            Width = width,
+            Height = height,
+            Pixels = pixels,
+            Filter = TextureFilter.Linear,
+            Wrap = TextureWrap.ClampToEdge,
+        });
+        return new TextureAsset(texture);
+    }
+
+    private static void DrawRoundedRect(
+        byte[] pixels,
+        int canvasWidth,
+        int canvasHeight,
+        int left,
+        int top,
+        int width,
+        int height,
+        float radius,
+        float borderWidth,
+        Color fill,
+        Color border)
+    {
+        var halfWidth = width * 0.5f;
+        var halfHeight = height * 0.5f;
+
+        for (var y = top; y < top + height; y++)
+        {
+            if (y < 0 || y >= canvasHeight)
+            {
+                continue;
+            }
+
+            for (var x = left; x < left + width; x++)
+            {
+                if (x < 0 || x >= canvasWidth)
+                {
+                    continue;
+                }
+
+                var px = x - left + 0.5f - halfWidth;
+                var py = y - top + 0.5f - halfHeight;
+                var qx = MathF.Abs(px) - (halfWidth - radius);
+                var qy = MathF.Abs(py) - (halfHeight - radius);
+                var outside = MathF.Sqrt(
+                    MathF.Max(qx, 0f) * MathF.Max(qx, 0f) +
+                    MathF.Max(qy, 0f) * MathF.Max(qy, 0f));
+                var inside = MathF.Min(MathF.Max(qx, qy), 0f);
+                var sdf = inside + outside - radius;
+
+                var outer = Math.Clamp(0.5f - sdf, 0f, 1f);
+                var inner = Math.Clamp(0.5f - (sdf + borderWidth), 0f, 1f);
+                var borderMix = outer > 0f ? Math.Clamp((outer - inner) / outer, 0f, 1f) : 0f;
+                var sourceAlpha = outer * Lerp(fill.A, border.A, borderMix);
+                if (sourceAlpha <= 0f)
+                {
+                    continue;
+                }
+
+                var sourceR = Lerp(fill.R, border.R, borderMix);
+                var sourceG = Lerp(fill.G, border.G, borderMix);
+                var sourceB = Lerp(fill.B, border.B, borderMix);
+
+                var index = ((y * canvasWidth) + x) * 4;
+                var destinationAlpha = pixels[index + 3] / 255f;
+                var outAlpha = sourceAlpha + (destinationAlpha * (1f - sourceAlpha));
+                if (outAlpha <= 0f)
+                {
+                    continue;
+                }
+
+                var back = destinationAlpha * (1f - sourceAlpha);
+                pixels[index] = ToByte(((sourceR * sourceAlpha) + ((pixels[index] / 255f) * back)) / outAlpha);
+                pixels[index + 1] = ToByte(((sourceG * sourceAlpha) + ((pixels[index + 1] / 255f) * back)) / outAlpha);
+                pixels[index + 2] = ToByte(((sourceB * sourceAlpha) + ((pixels[index + 2] / 255f) * back)) / outAlpha);
+                pixels[index + 3] = ToByte(outAlpha);
+            }
+        }
     }
 
     private TextureAsset CreateRoundedTexture(
@@ -329,8 +441,22 @@ internal static class SandboxUi
         ArgumentNullException.ThrowIfNull(viewport);
         ArgumentNullException.ThrowIfNull(theme);
 
+        var shadow = viewport.Add(new UINineSliceImage
+        {
+            Name = viewport.Name + "Shadow",
+            Texture = theme.ShadowTexture.Texture,
+            BorderLeft = SandboxThemeAssets.PanelInset,
+            BorderTop = SandboxThemeAssets.PanelInset,
+            BorderRight = SandboxThemeAssets.PanelInset,
+            BorderBottom = SandboxThemeAssets.PanelInset,
+            Color = Color.White,
+            BlocksPointer = false,
+        });
+        var shadowOffset = new Vector2(SandboxTheme.ShadowOffset, SandboxTheme.ShadowOffset);
+        shadow.SetAnchoredRect(Vector2.Zero, Vector2.One, shadowOffset, shadowOffset);
+
         var texture = inset ? theme.InsetPanelTexture : theme.PanelTexture;
-        var border = inset ? 14 : SandboxThemeAssets.PanelInset;
+        var border = SandboxThemeAssets.PanelInset;
         var panel = viewport.Add(new UINineSliceImage
         {
             Name = viewport.Name + "Panel",
@@ -485,7 +611,7 @@ internal static class SandboxUi
             Text = text,
             Font = font,
             FontSize = SandboxTheme.FontButton,
-            TextColor = primary ? SandboxTheme.Surface : SandboxTheme.TextPrimary,
+            TextColor = SandboxTheme.Ink,
             NormalTexture = set.Normal.Texture,
             HoverTexture = set.Hover.Texture,
             PressedTexture = set.Pressed.Texture,
