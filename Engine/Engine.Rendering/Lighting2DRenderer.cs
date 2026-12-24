@@ -8,12 +8,14 @@ namespace Engine.Rendering;
 
 /// <summary>
 /// 2D lighting compositor: bakes a low-resolution ambient + point-light lightmap for the camera's
-/// visible world bounds on the CPU (with hard shadows from <see cref="BoxOccluder2D"/>), uploads it as
-/// a texture and draws a world-space quad with <see cref="BlendMode.Multiply"/> over sprites. Culls
-/// lights/occluders outside the camera bounds, restricts each light's pixel loop to its AABB and
-/// culls occluders per light. Single-threaded, context-thread only; call inside an active
-/// <see cref="Renderer2D"/> world pass after sprites are drawn. The composite resets blend mode to
-/// <see cref="BlendMode.Alpha"/> before returning.
+/// visible world bounds on the CPU (with hard shadows from <see cref="BoxOccluder2D"/> and
+/// <see cref="PolygonOccluder2D"/> occluders), uploads it as a texture and draws a world-space
+/// quad with <see cref="BlendMode.Multiply"/> over sprites. Culls lights outside the camera bounds
+/// and occluders that intersect neither the camera bounds nor any visible shadow-casting light's
+/// radius AABB, restricts each light's pixel loop to its AABB and culls occluders per light.
+/// Single-threaded, context-thread only; call inside an active <see cref="Renderer2D"/> world pass
+/// after sprites are drawn. The composite resets blend mode to <see cref="BlendMode.Alpha"/> before
+/// returning.
 /// </summary>
 public sealed class Lighting2DRenderer : IDisposable
 {
@@ -95,7 +97,7 @@ public sealed class Lighting2DRenderer : IDisposable
     /// world pass with multiply blending (then restores alpha blending).
     /// </summary>
     /// <param name="renderer">Renderer inside an active world pass (after scene sprites are queued).</param>
-    /// <param name="scene">Scene containing <see cref="PointLight2D"/> and <see cref="BoxOccluder2D"/> entities.</param>
+    /// <param name="scene">Scene containing <see cref="PointLight2D"/>, <see cref="BoxOccluder2D"/> and <see cref="PolygonOccluder2D"/> entities.</param>
     /// <param name="camera">Camera defining visible world bounds.</param>
     /// <param name="aspectRatio">Viewport width divided by height (finite and positive).</param>
     /// <exception cref="ObjectDisposedException">Thrown when this renderer has been disposed.</exception>
@@ -124,6 +126,7 @@ public sealed class Lighting2DRenderer : IDisposable
 
         var entities = scene.Entities;
 
+        // Pass 1: collect lights that intersect the visible world bounds (offscreen culled).
         for (var entityIndex = 0; entityIndex < entities.Count; entityIndex++)
         {
             var entity = entities[entityIndex];
@@ -150,6 +153,19 @@ public sealed class Lighting2DRenderer : IDisposable
                 {
                     _lights.Add(new LightData(center, radius, light.Color, light.Intensity, light.CastShadows));
                 }
+            }
+        }
+
+        // Pass 2: collect occluders relevant to the visible bounds or any visible shadow-casting
+        // light. An occluder outside the camera can still shadow visible pixels lit by an offscreen
+        // light whose radius overlaps the view.
+        for (var entityIndex = 0; entityIndex < entities.Count; entityIndex++)
+        {
+            var entity = entities[entityIndex];
+
+            if (entity.IsDestroyed)
+            {
+                continue;
             }
 
             var boxOccluder = entity.GetComponent<BoxOccluder2D>();
@@ -179,12 +195,19 @@ public sealed class Lighting2DRenderer : IDisposable
         _texture!.UpdateRegion(0, 0, _lightmapWidth, _lightmapHeight, _pixels);
 
         renderer.SetBlendMode(BlendMode.Multiply);
-        renderer.DrawSprite(
-            Matrix4x4.CreateTranslation(bounds.MinX + (bounds.Size.X * 0.5f), bounds.MinY + (bounds.Size.Y * 0.5f), 0f),
-            bounds.Size,
-            _texture,
-            Color.White);
-        renderer.SetBlendMode(BlendMode.Alpha);
+
+        try
+        {
+            renderer.DrawSprite(
+                Matrix4x4.CreateTranslation(bounds.MinX + (bounds.Size.X * 0.5f), bounds.MinY + (bounds.Size.Y * 0.5f), 0f),
+                bounds.Size,
+                _texture,
+                Color.White);
+        }
+        finally
+        {
+            renderer.SetBlendMode(BlendMode.Alpha);
+        }
 
         Stats = new Lighting2DStats(
             _lights.Count,
@@ -266,20 +289,24 @@ public sealed class Lighting2DRenderer : IDisposable
             return;
         }
 
-        _texture?.Dispose();
-        _lightmapWidth = width;
-        _lightmapHeight = height;
         var pixelCount = checked(width * height);
-        _pixels = new byte[pixelCount * 4];
-        _accumulator = new float[pixelCount * 3];
-        _texture = _device.CreateTexture(new TextureDescription
+        var pixels = new byte[pixelCount * 4];
+        var accumulator = new float[pixelCount * 3];
+        var texture = _device.CreateTexture(new TextureDescription
         {
             Width = width,
             Height = height,
-            Pixels = _pixels,
+            Pixels = pixels,
             Filter = TextureFilter.Linear,
             Wrap = TextureWrap.ClampToEdge,
         });
+
+        _texture?.Dispose();
+        _texture = texture;
+        _lightmapWidth = width;
+        _lightmapHeight = height;
+        _pixels = pixels;
+        _accumulator = accumulator;
     }
 
     private long BakeLightmap(WorldBounds2D bounds)
@@ -422,7 +449,17 @@ public sealed class Lighting2DRenderer : IDisposable
 
     private static byte ToByte(float value)
     {
-        return (byte)Math.Clamp((int)MathF.Round(value * 255f), 0, 255);
+        if (float.IsNaN(value) || value <= 0f)
+        {
+            return 0;
+        }
+
+        if (value >= 1f)
+        {
+            return 255;
+        }
+
+        return (byte)MathF.Round(value * 255f);
     }
 
     private void AppendOccluder(
@@ -448,7 +485,7 @@ public sealed class Lighting2DRenderer : IDisposable
             maxY = MathF.Max(maxY, world.Y);
         }
 
-        if (maxX < bounds.MinX || minX > bounds.MaxX || maxY < bounds.MinY || minY > bounds.MaxY)
+        if (!IsOccluderRelevant(minX, minY, maxX, maxY, bounds))
         {
             culledOccluders++;
             _occluderPoints.RemoveRange(start, localPoints.Length);
@@ -456,6 +493,36 @@ public sealed class Lighting2DRenderer : IDisposable
         }
 
         _occluders.Add(new OccluderData(start, localPoints.Length, minX, minY, maxX, maxY));
+    }
+
+    private bool IsOccluderRelevant(float minX, float minY, float maxX, float maxY, WorldBounds2D bounds)
+    {
+        if (!(maxX < bounds.MinX || minX > bounds.MaxX || maxY < bounds.MinY || minY > bounds.MaxY))
+        {
+            return true;
+        }
+
+        for (var index = 0; index < _lights.Count; index++)
+        {
+            var light = _lights[index];
+
+            if (!light.CastShadows)
+            {
+                continue;
+            }
+
+            var lightMinX = light.Position.X - light.Radius;
+            var lightMaxX = light.Position.X + light.Radius;
+            var lightMinY = light.Position.Y - light.Radius;
+            var lightMaxY = light.Position.Y + light.Radius;
+
+            if (!(maxX < lightMinX || minX > lightMaxX || maxY < lightMinY || minY > lightMaxY))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static Vector2 TransformCorner(Vector2 local, in Matrix4x4 matrix)

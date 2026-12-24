@@ -58,5 +58,7 @@ public class Polygon2DTests
             [Vector2.Zero, new Vector2(1f, 0f), new Vector2(0f, float.PositiveInfinity)]));
         Assert.Throws<ArgumentException>(() => new Polygon2D(
             [Vector2.Zero, new Vector2(1f, 0f), new Vector2(2f, 0f)]));
+        Assert.Throws<ArgumentException>(() => new Polygon2D(
+            [Vector2.Zero, new Vector2(1e38f, 0f), new Vector2(0f, 1e38f)]));
     }
 }

@@ -246,6 +246,116 @@ public class Lighting2DTests
         var editedPixel = lighting.GetLightmapPixel(56, 32);
         Assert.True(editedPixel.R > shadowPixel.R + 0.2f);
     }
+
+    [Fact]
+    public void Render_OffscreenLightCastsShadowFromOccluderOutsideCameraBounds()
+    {
+        var device = new LightingTestGraphicsDevice();
+        using var renderer = new Renderer2D(device, new LightingTestLogger());
+        using var lighting = new Lighting2DRenderer(device, maxLightmapDimension: 64)
+        {
+            AmbientColor = Color.FromBytes(20, 20, 20),
+        };
+        var scene = new SceneType("offscreen-light-shadow");
+        var camera = new Camera2D { OrthographicSize = 5f };
+
+        // Light sits outside the camera bounds but its radius overlaps the visible area.
+        var lightEntity = scene.CreateEntity("OffscreenLight");
+        lightEntity.Transform.LocalPosition = new Vector3(8f, 0f, 0f);
+        var light = lightEntity.AddComponent<PointLight2D>();
+        light.Color = Color.White;
+        light.Radius = 8f;
+        light.Intensity = 1f;
+
+        // Occluder sits between the offscreen light and visible pixels, outside camera bounds.
+        var occluderEntity = scene.CreateEntity("OffscreenOccluder");
+        occluderEntity.Transform.LocalPosition = new Vector3(6f, 0f, 0f);
+        occluderEntity.AddComponent<BoxOccluder2D>().Size = new Vector2(1f, 1f);
+
+        // This one is beyond both the camera and the light radius, so it is still culled.
+        var farEntity = scene.CreateEntity("FarOccluder");
+        farEntity.Transform.LocalPosition = new Vector3(50f, 0f, 0f);
+        farEntity.AddComponent<BoxOccluder2D>();
+
+        renderer.Begin(camera);
+        lighting.Render(renderer, scene, camera, 1f);
+        renderer.End();
+
+        Assert.Equal(1, lighting.Stats.VisibleLightCount);
+        Assert.Equal(0, lighting.Stats.CulledLightCount);
+        Assert.Equal(1, lighting.Stats.VisibleOccluderCount);
+        Assert.Equal(1, lighting.Stats.CulledOccluderCount);
+        Assert.True(lighting.Stats.ShadowRayTests > 0);
+
+        var shadowPixel = lighting.GetLightmapPixel(56, 32);
+        var litPixel = lighting.GetLightmapPixel(56, 48);
+        Assert.True(litPixel.R > 0.3f, $"Expected lit pixel, got {litPixel.R}.");
+        Assert.True(shadowPixel.R < litPixel.R * 0.35f, $"Expected shadow darkness: shadow={shadowPixel.R}, lit={litPixel.R}.");
+    }
+
+    [Fact]
+    public void Render_ClampsOverexposedLightToWhite()
+    {
+        var device = new LightingTestGraphicsDevice();
+        using var renderer = new Renderer2D(device, new LightingTestLogger());
+        using var lighting = new Lighting2DRenderer(device, maxLightmapDimension: 64)
+        {
+            AmbientColor = Color.FromBytes(10, 10, 10),
+        };
+        var scene = new SceneType("overexposed");
+        var camera = new Camera2D { OrthographicSize = 5f };
+
+        var light = scene.CreateEntity("BrightLight").AddComponent<PointLight2D>();
+        light.Color = Color.White;
+        light.Radius = 7f;
+        light.Intensity = 1e9f;
+
+        renderer.Begin(camera);
+        lighting.Render(renderer, scene, camera, 1f);
+        renderer.End();
+
+        var centerPixel = lighting.GetLightmapPixel(32, 32);
+        Assert.True(centerPixel.R > 0.99f, $"Expected clamped white, got {centerPixel.R}.");
+        Assert.True(centerPixel.G > 0.99f, $"Expected clamped white, got {centerPixel.G}.");
+        Assert.True(centerPixel.B > 0.99f, $"Expected clamped white, got {centerPixel.B}.");
+    }
+
+    [Fact]
+    public void Render_RecoversAfterLightmapTextureCreationFailure()
+    {
+        var device = new LightingTestGraphicsDevice();
+        using var renderer = new Renderer2D(device, new LightingTestLogger());
+        using var lighting = new Lighting2DRenderer(device, maxLightmapDimension: 64);
+        var scene = new SceneType("texture-failure");
+        var camera = new Camera2D { OrthographicSize = 5f };
+
+        renderer.Begin(camera);
+        lighting.Render(renderer, scene, camera, 1f);
+        renderer.End();
+
+        var textureCount = device.Textures.Count;
+        var originalTexture = device.Textures[^1];
+        Assert.Equal(64, originalTexture.Description.Width);
+
+        device.ThrowOnCreateTexture = true;
+        renderer.Begin(camera);
+        Assert.Throws<InvalidOperationException>(() => lighting.Render(renderer, scene, camera, 2f));
+        renderer.End();
+
+        // The previous lightmap texture and its state stay valid when reallocation fails.
+        Assert.Equal(textureCount, device.Textures.Count);
+        Assert.False(originalTexture.IsDisposed);
+
+        device.ThrowOnCreateTexture = false;
+        renderer.Begin(camera);
+        lighting.Render(renderer, scene, camera, 2f);
+        renderer.End();
+
+        Assert.Equal(textureCount + 1, device.Textures.Count);
+        Assert.True(originalTexture.IsDisposed);
+        Assert.Equal(64, lighting.Stats.LightmapWidth);
+        Assert.Equal(32, lighting.Stats.LightmapHeight);
+    }
 }
 
 internal sealed class LightingTestLogger : ILogger
@@ -280,6 +390,8 @@ internal sealed class LightingTestGraphicsDevice : IGraphicsDevice
     public List<int> DrawIndexCounts { get; } = [];
 
     public List<LightingTestTexture> Textures { get; } = [];
+
+    public bool ThrowOnCreateTexture { get; set; }
 
     public void Initialize() => IsInitialized = true;
 
@@ -319,6 +431,11 @@ internal sealed class LightingTestGraphicsDevice : IGraphicsDevice
 
     public ITexture CreateTexture(TextureDescription description)
     {
+        if (ThrowOnCreateTexture)
+        {
+            throw new InvalidOperationException("Simulated texture creation failure.");
+        }
+
         var texture = new LightingTestTexture(description);
         Textures.Add(texture);
         return texture;

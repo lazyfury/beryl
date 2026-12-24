@@ -48,8 +48,15 @@ public sealed class Polygon2D
             throw new ArgumentException("Polygon has zero area (degenerate or collinear points).", nameof(points));
         }
 
+        var area = MathF.Abs(doubleArea) * 0.5f;
+
+        if (!float.IsFinite(area))
+        {
+            throw new ArgumentException("Polygon area must be finite.", nameof(points));
+        }
+
         _pointsView = Array.AsReadOnly(_points);
-        Area = MathF.Abs(doubleArea) * 0.5f;
+        Area = area;
     }
 
     /// <summary>Gets the number of vertices/edges.</summary>
