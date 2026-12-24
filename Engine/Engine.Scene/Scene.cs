@@ -25,6 +25,30 @@ public sealed class Scene
     /// <summary>Gets or sets the display name of the scene.</summary>
     public string Name { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether simulation updates are paused for this scene. <see cref="SceneSystemScheduler"/>
+    /// skips fixed/variable systems that do not opt into <see cref="SceneSystemHandle.RunWhenPaused"/>
+    /// while paused; render-phase systems still run so paused UI can be drawn.
+    /// </summary>
+    public bool IsPaused { get; set; }
+
+    /// <summary>Raised after a new entity has been added to this scene.</summary>
+    public event Action<Entity>? EntityCreated;
+
+    /// <summary>Raised after an entity has been removed from this scene and marked destroyed.</summary>
+    public event Action<Entity>? EntityDestroyed;
+
+    /// <summary>
+    /// Raised after a non-<see cref="Transform"/> component has been attached to an entity in this scene.
+    /// The required Transform is implicit and is covered by <see cref="EntityCreated"/>/<see cref="EntityDestroyed"/>.
+    /// </summary>
+    public event Action<Entity, Component>? ComponentAdded;
+
+    /// <summary>
+    /// Raised after a non-<see cref="Transform"/> component has been detached from an entity in this scene.
+    /// </summary>
+    public event Action<Entity, Component>? ComponentRemoved;
+
     /// <summary>Gets the live entities owned by this scene in creation order.</summary>
     public IReadOnlyList<Entity> Entities => _entitiesView;
 
@@ -42,6 +66,7 @@ public sealed class Scene
         var entityName = string.IsNullOrWhiteSpace(name) ? $"Entity {id}" : name;
         var entity = new Entity(this, id, entityName);
         _entities.Add(entity);
+        EntityCreated?.Invoke(entity);
         return entity;
     }
 
@@ -88,6 +113,7 @@ public sealed class Scene
         entity.DetachAllComponents();
         _entities.Remove(entity);
         entity.IsDestroyed = true;
+        EntityDestroyed?.Invoke(entity);
         return true;
     }
 
@@ -98,5 +124,15 @@ public sealed class Scene
         {
             DestroyEntity(_entities[^1]);
         }
+    }
+
+    internal void NotifyComponentAdded(Entity entity, Component component)
+    {
+        ComponentAdded?.Invoke(entity, component);
+    }
+
+    internal void NotifyComponentRemoved(Entity entity, Component component)
+    {
+        ComponentRemoved?.Invoke(entity, component);
     }
 }

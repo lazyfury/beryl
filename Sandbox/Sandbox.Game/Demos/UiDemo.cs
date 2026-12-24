@@ -9,29 +9,37 @@ using Engine.Rendering;
 using Engine.Scene;
 using Engine.Text;
 using Engine.UI;
+using Sandbox.Game.UI;
 
 namespace Sandbox.Game.Demos;
 
 /// <summary>
-/// Phase 10 demo: world-space text labels placed in 2D space (affected by camera/transform) plus
-/// screen-relative anchored UI viewports containing panels, labels and clickable buttons.
+/// UI + text showcase styled with the Colorful Mission Control theme: world-space labels in a framed
+/// live scene, anchored HUD/action cards, images, textured button states, 9-slice widgets and a
+/// live UIStats readout.
 /// </summary>
 internal sealed class UiDemo : IDemo
 {
+    private const float CameraShiftX = -4f;
+    private const float CameraShiftY = -1.787f;
+
     private ILogger? _logger;
     private TextRenderer? _textRenderer;
     private UISystem? _ui;
+    private SandboxThemeAssets? _theme;
     private AssetHandle<FontFace>? _fontHandle;
     private AssetHandle<TextureAsset>? _spriteTextureHandle;
     private AssetHandle<TextureAsset>? _spritesheetHandle;
-    private TextureAsset? _nineSliceTextureAsset;
     private AssetHandle<AudioClip>? _toneClipHandle;
     private IAudioSource? _toneSource;
+
     private UILabel? _statsLabel;
     private UILabel? _uiStatsLabel;
-    private Entity? _rotatingLabelEntity;
-    private Entity? _worldTitleEntity;
     private TextLabel? _worldTitleLabel;
+    private Entity? _worldTitleEntity;
+    private Entity? _rotatingLabelEntity;
+    private Entity? _heroEntity;
+
     private UIStats _lastUiStats;
     private float _frameAccumulator;
     private int _frameSamples;
@@ -44,13 +52,14 @@ internal sealed class UiDemo : IDemo
 
     public Scene Scene { get; } = new("UiDemo");
 
-    public Camera2D Camera { get; } = new() { Position = Vector2.Zero, OrthographicSize = 6f };
+    public Camera2D Camera { get; } = new() { Position = new Vector2(CameraShiftX, CameraShiftY), OrthographicSize = 6f };
 
     public bool EnableFreeCamera => true;
 
     public void Initialize(AssetManager assets, IAudioDevice? audioDevice, IGraphicsDevice device, ILogger logger)
     {
         _logger = logger;
+        _theme = new SandboxThemeAssets(device);
 
         const string fontPath = "Assets/Fonts/Lato-Regular.ttf";
         _fontHandle = assets.Load<FontFace>(fontPath);
@@ -63,11 +72,9 @@ internal sealed class UiDemo : IDemo
 
         _spritesheetHandle = assets.Load<TextureAsset>("Assets/sandbox-spritesheet.png");
         var spritesheet = _spritesheetHandle.Asset;
-        _nineSliceTextureAsset = CreateNineSliceTexture(device);
 
         const string tonePath = "Assets/Audio/sandbox-tone.wav";
         _toneClipHandle = assets.Load<AudioClip>(tonePath);
-
         if (audioDevice is { IsInitialized: true })
         {
             _toneSource = audioDevice.CreateSource(_toneClipHandle.Asset);
@@ -77,50 +84,12 @@ internal sealed class UiDemo : IDemo
         _textRenderer = new TextRenderer(device, logger);
         _ui = new UISystem(device, _textRenderer, logger);
 
-        // World-space reference content.
-        var center = Scene.CreateEntity("CenterSprite");
-        var centerSprite = center.AddComponent<SpriteRenderer>();
-        centerSprite.Texture = textureAsset.Texture;
-        centerSprite.Size = new Vector2(2.2f, 2.2f);
+        BuildWorld(font, textureAsset, spritesheet);
+        BuildUi(font, spritesheet);
 
-        AddColoredQuad("RedQuad", new Vector3(-5f, 3f, 0f), new Vector2(1.3f, 1.3f), Color.FromBytes(225, 80, 80));
-        AddColoredQuad("GreenQuad", new Vector3(5f, 3f, 0f), new Vector2(1.3f, 1.3f), Color.FromBytes(90, 200, 130));
-        AddColoredQuad("BlueQuad", new Vector3(-5f, -3f, 0f), new Vector2(1.3f, 1.3f), Color.FromBytes(90, 150, 235));
-        AddColoredQuad("PurpleQuad", new Vector3(5f, -3f, 0f), new Vector2(1.3f, 1.3f), Color.FromBytes(170, 100, 220));
-
-        // World-space labels placed directly in the 2D scene (Transform + Camera2D).
-        _worldTitleEntity = Scene.CreateEntity("WorldTitle");
-        _worldTitleEntity.Transform.LocalPosition = new Vector3(-8.8f, 0.5f, 0f);
-        _worldTitleLabel = _worldTitleEntity.AddComponent<TextLabel>();
-        _worldTitleLabel.Font = font;
-        _worldTitleLabel.Text = "World Space Label";
-        _worldTitleLabel.FontSize = 0.55f;
-        _worldTitleLabel.PixelsPerUnit = 64f;
-        _worldTitleLabel.Color = Color.White;
-
-        _rotatingLabelEntity = Scene.CreateEntity("RotatingLabel");
-        _rotatingLabelEntity.Transform.LocalPosition = new Vector3(4.6f, -1.0f, 0f);
-        var rotatingLabel = _rotatingLabelEntity.AddComponent<TextLabel>();
-        rotatingLabel.Font = font;
-        rotatingLabel.Text = "Rotating Label";
-        rotatingLabel.FontSize = 0.45f;
-        rotatingLabel.PixelsPerUnit = 64f;
-        rotatingLabel.Color = Color.FromBytes(255, 210, 90);
-
-        var scaledEntity = Scene.CreateEntity("ScaledLabel");
-        scaledEntity.Transform.LocalPosition = new Vector3(5.8f, -4.2f, 0f);
-        scaledEntity.Transform.LocalScale = new Vector3(1.3f, 1.3f, 1f);
-        var scaledLabel = scaledEntity.AddComponent<TextLabel>();
-        scaledLabel.Font = font;
-        scaledLabel.Text = "Scaled";
-        scaledLabel.FontSize = 0.42f;
-        scaledLabel.PixelsPerUnit = 64f;
-        scaledLabel.Color = Color.FromBytes(120, 220, 240);
-
-        BuildUi(font, spritesheet, _nineSliceTextureAsset);
         logger.LogInformation(
             $"UI demo ready: {Scene.EntityCount} world entities, {_ui.Viewports.Count} anchored UI viewports " +
-            "(UIImage, textured button, 9-slice widgets, UIStats log every 30 frames).");
+            "(styled cards, images, textured button, 9-slice widgets, UIStats log every 30 frames).");
     }
 
     public void OnFixedUpdate(float fixedDeltaSeconds)
@@ -131,17 +100,18 @@ internal sealed class UiDemo : IDemo
     {
         _ui?.Update(input, viewportSize, deltaSeconds);
 
-        _statsLabel?.Text = $"Clicks: {_clickCount} | Screen: {viewportSize.X:0}x{viewportSize.Y:0}";
+        _statsLabel?.Text = $"Clicks {_clickCount}  ·  Viewport {viewportSize.X:0} × {viewportSize.Y:0}";
 
-        // Keep the text stable in steady state (do not display the text build/hit counters here,
-        // otherwise the label invalidates its own layout cache every frame); the periodic log
-        // reports textBuilds/textHits.
+        // Keep the text stable in steady state (exclude text build/hit counters here, otherwise the
+        // label invalidates its own layout cache every frame); the periodic log reports both.
         _uiStatsLabel?.Text =
-            $"UI: pass={_lastUiStats.DrawPassCount} drawn={_lastUiStats.DrawnElementCount} 9s={_lastUiStats.NineSliceQuadCount}\n" +
-            $"layout={_lastUiStats.LayoutResolveCount} buttons={_lastUiStats.ButtonCount} text cache";
+            $"pass {_lastUiStats.DrawPassCount}  ·  drawn {_lastUiStats.DrawnElementCount}  ·  9-slice {_lastUiStats.NineSliceQuadCount}\n" +
+            $"layout {_lastUiStats.LayoutResolveCount}  ·  buttons {_lastUiStats.ButtonCount}  ·  text cache";
 
         _rotatingLabelEntity?.Transform.LocalRotation =
-                Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Sin(totalSeconds * 0.8f) * 0.35f);
+            Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Sin(totalSeconds * 0.8f) * 0.26f);
+        _heroEntity?.Transform.LocalRotation =
+            Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Sin(totalSeconds * 0.35f) * 0.18f);
 
         _frameAccumulator += deltaSeconds;
         _frameSamples++;
@@ -191,151 +161,118 @@ internal sealed class UiDemo : IDemo
         _ui = null;
         _textRenderer?.Dispose();
         _textRenderer = null;
+        _theme?.Dispose();
+        _theme = null;
 
         _toneSource?.Dispose();
         _toneSource = null;
         _toneClipHandle?.Dispose();
         _toneClipHandle = null;
-        _spriteTextureHandle?.Dispose();
-        _spriteTextureHandle = null;
         _spritesheetHandle?.Dispose();
         _spritesheetHandle = null;
-        _nineSliceTextureAsset?.Dispose();
-        _nineSliceTextureAsset = null;
+        _spriteTextureHandle?.Dispose();
+        _spriteTextureHandle = null;
         _fontHandle?.Dispose();
         _fontHandle = null;
     }
 
-    private void BuildUi(FontFace font, TextureAsset spritesheet, TextureAsset nineSliceTexture)
+    private void BuildWorld(FontFace font, TextureAsset spriteTexture, TextureAsset spritesheet)
     {
-        if (_ui is null)
+        if (_theme is null)
         {
-            throw new InvalidOperationException("UISystem must be created before building UI.");
+            throw new InvalidOperationException("Theme assets must be created before building the scene.");
         }
 
-        // Top-left anchored HUD viewport (resizes with window, stays at 16px margins).
-        var topLeft = new UIViewport
+        // Flat light canvas backdrop (world pass, behind everything; no gradients).
+        var backdrop = Scene.CreateEntity("Backdrop");
+        backdrop.Transform.LocalPosition = new Vector3(CameraShiftX, CameraShiftY, 0f);
+        var backdropSprite = backdrop.AddComponent<SpriteRenderer>();
+        backdropSprite.Color = SandboxTheme.Canvas;
+        backdropSprite.Size = new Vector2(400f, 400f);
+        backdropSprite.SortingOrder = -100;
+
+        // Hero sprite (the shared color-wheel texture) with a subtle idle sway.
+        _heroEntity = Scene.CreateEntity("HeroSprite");
+        _heroEntity.Transform.LocalPosition = new Vector3(0f, -0.5f, 0f);
+        var heroSprite = _heroEntity.AddComponent<SpriteRenderer>();
+        heroSprite.Texture = spriteTexture.Texture;
+        heroSprite.Size = new Vector2(2.1f, 2.1f);
+
+        // Two small spritesheet ornaments in the world pass.
+        var ornamentLeft = Scene.CreateEntity("OrnamentLeft");
+        ornamentLeft.Transform.LocalPosition = new Vector3(-3.8f, -2.1f, 0f);
+        var leftSprite = ornamentLeft.AddComponent<SpriteRenderer>();
+        leftSprite.Texture = spritesheet.Texture;
+        leftSprite.SourceRegion = new TextureRegion(0, 0, 64, 64);
+        leftSprite.Size = new Vector2(0.9f, 0.9f);
+        leftSprite.Color = Color.White;
+
+        var ornamentRight = Scene.CreateEntity("OrnamentRight");
+        ornamentRight.Transform.LocalPosition = new Vector3(4.3f, 1.8f, 0f);
+        var rightSprite = ornamentRight.AddComponent<SpriteRenderer>();
+        rightSprite.Texture = spritesheet.Texture;
+        rightSprite.SourceRegion = new TextureRegion(128, 0, 64, 64);
+        rightSprite.Size = new Vector2(0.85f, 0.85f);
+        rightSprite.Color = Color.White;
+
+        // World-space labels placed directly in the 2D scene (Transform + Camera2D).
+        _worldTitleEntity = Scene.CreateEntity("WorldTitle");
+        _worldTitleEntity.Transform.LocalPosition = new Vector3(-4.8f, 2.35f, 0f);
+        _worldTitleLabel = _worldTitleEntity.AddComponent<TextLabel>();
+        _worldTitleLabel.Font = font;
+        _worldTitleLabel.Text = "World Space Label";
+        _worldTitleLabel.FontSize = 0.32f;
+        _worldTitleLabel.PixelsPerUnit = 64f;
+        _worldTitleLabel.Color = SandboxTheme.TextPrimary;
+
+        _rotatingLabelEntity = Scene.CreateEntity("RotatingLabel");
+        _rotatingLabelEntity.Transform.LocalPosition = new Vector3(1.25f, 1.45f, 0f);
+        var rotatingLabel = _rotatingLabelEntity.AddComponent<TextLabel>();
+        rotatingLabel.Font = font;
+        rotatingLabel.Text = "Rotating Label";
+        rotatingLabel.FontSize = 0.27f;
+        rotatingLabel.PixelsPerUnit = 64f;
+        rotatingLabel.Color = SandboxTheme.PrimaryText;
+
+        var scaledEntity = Scene.CreateEntity("ScaledLabel");
+        scaledEntity.Transform.LocalPosition = new Vector3(3.55f, -1.85f, 0f);
+        scaledEntity.Transform.LocalScale = new Vector3(1.25f, 1.25f, 1f);
+        var scaledLabel = scaledEntity.AddComponent<TextLabel>();
+        scaledLabel.Font = font;
+        scaledLabel.Text = "Scaled";
+        scaledLabel.FontSize = 0.24f;
+        scaledLabel.PixelsPerUnit = 64f;
+        scaledLabel.Color = SandboxTheme.InfoText;
+    }
+
+    private void BuildUi(FontFace font, TextureAsset spritesheet)
+    {
+        if (_ui is null || _theme is null)
         {
-            Name = "TopLeftHud",
-            AnchorMin = Vector2.Zero,
-            AnchorMax = Vector2.Zero,
-            OffsetMin = new Vector2(16f, 16f),
-            OffsetMax = new Vector2(316f, 126f),
-            SortOrder = 0,
-        };
-        _ui.Viewports.Add(topLeft);
-        var topLeftPanel = AddPanel(topLeft, Color.FromBytes(18, 24, 38, 225));
-        AddLabel(topLeftPanel, font, "UI + Text Demo", new Vector2(14f, 10f), new Vector2(272f, 30f), 20f, Color.White);
-        AddLabel(
-            topLeftPanel,
-            font,
-            "Anchored viewport (top-left)",
-            new Vector2(14f, 44f),
-            new Vector2(272f, 24f),
-            13f,
-            Color.FromBytes(200, 212, 230));
-        AddLabel(
-            topLeftPanel,
-            font,
-            "WASD pan | Wheel zoom | Esc quit",
-            new Vector2(14f, 74f),
-            new Vector2(272f, 24f),
-            12f,
-            Color.FromBytes(150, 165, 190));
+            throw new InvalidOperationException("UI system and theme assets must be created before building UI.");
+        }
 
-        // Top-right anchored, clipped panel with stats + clickable buttons.
-        var topRight = new UIViewport
-        {
-            Name = "TopRightPanel",
-            AnchorMin = new Vector2(1f, 0f),
-            AnchorMax = new Vector2(1f, 0f),
-            OffsetMin = new Vector2(-276f, 16f),
-            OffsetMax = new Vector2(-16f, 236f),
-            SortOrder = 1,
-            ClipContent = true,
-        };
-        _ui.Viewports.Add(topRight);
-        var topRightPanel = AddPanel(topRight, Color.FromBytes(18, 24, 38, 225));
-        AddLabel(topRightPanel, font, "Stats", new Vector2(14f, 10f), new Vector2(232f, 26f), 18f, Color.White);
-        _statsLabel = AddLabel(
-            topRightPanel,
-            font,
-            "Clicks: 0",
-            new Vector2(14f, 40f),
-            new Vector2(232f, 24f),
-            11f,
-            Color.FromBytes(200, 212, 230));
+        var theme = _theme;
 
-        var incrementButton = AddButton(topRightPanel, font, "Increment Counter", new Vector2(14f, 76f), new Vector2(232f, 34f));
-        incrementButton.Clicked += button =>
-        {
-            _clickCount++;
-            _logger?.LogInformation($"UI button clicked: {button.Text} (clicks={_clickCount}).");
-        };
+        // Top-left brand card.
+        var brandViewport = SandboxUi.AddViewport(
+            _ui, "BrandCard", Vector2.Zero, Vector2.Zero, new Vector2(16f, 16f), new Vector2(300f, 120f), 0);
+        var brand = SandboxUi.AddPanel(brandViewport, theme);
+        SandboxUi.AddOverline(brand, font, "BERYL ENGINE  ·  UI SYSTEM", new Vector2(16f, 12f), new Vector2(252f, 12f));
+        SandboxUi.AddLabel(
+            brand, font, "UI & Text Showcase", new Vector2(16f, 27f), new Vector2(252f, 28f), SandboxTheme.FontDisplay, SandboxTheme.TextPrimary);
+        SandboxUi.AddLabel(
+            brand, font, "Lato · anchored viewports · 9-slice", new Vector2(16f, 58f), new Vector2(252f, 16f), SandboxTheme.FontCaption, SandboxTheme.TextSecondary);
+        SandboxUi.AddLabel(
+            brand, font, "WASD pan  ·  Wheel zoom  ·  Esc quit", new Vector2(16f, 78f), new Vector2(252f, 14f), SandboxTheme.FontMicro, SandboxTheme.TextSecondary);
 
-        var toneButton = AddButton(topRightPanel, font, "Play Tone", new Vector2(14f, 118f), new Vector2(232f, 34f));
-        toneButton.Clicked += button =>
-        {
-            PlayTone();
-            _logger?.LogInformation($"UI button clicked: {button.Text}.");
-        };
+        // Bottom-left widget gallery card.
+        var galleryViewport = SandboxUi.AddViewport(
+            _ui, "WidgetGallery", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -314f), new Vector2(300f, -16f), 1);
+        var gallery = SandboxUi.AddPanel(galleryViewport, theme);
+        SandboxUi.AddOverline(gallery, font, "WIDGET GALLERY", new Vector2(16f, 12f), new Vector2(252f, 12f));
 
-        var toggleButton = AddButton(topRightPanel, font, "Toggle World Label", new Vector2(14f, 160f), new Vector2(232f, 34f));
-        toggleButton.Clicked += button =>
-        {
-            _worldTitleVisible = !_worldTitleVisible;
-
-            _worldTitleLabel?.Text = _worldTitleVisible ? "World Space Label" : string.Empty;
-
-            _logger?.LogInformation($"UI button clicked: {button.Text} (visible={_worldTitleVisible}).");
-        };
-
-        // Bottom-center anchored viewport.
-        var bottomCenter = new UIViewport
-        {
-            Name = "BottomCenter",
-            AnchorMin = new Vector2(0.5f, 1f),
-            AnchorMax = new Vector2(0.5f, 1f),
-            OffsetMin = new Vector2(-180f, -92f),
-            OffsetMax = new Vector2(180f, -16f),
-            SortOrder = 2,
-        };
-        _ui.Viewports.Add(bottomCenter);
-        var bottomPanel = AddPanel(bottomCenter, Color.FromBytes(18, 24, 38, 210));
-        var bottomLabel = AddLabel(
-            bottomPanel,
-            font,
-            "Anchored bottom-center viewport",
-            new Vector2(8f, 8f),
-            new Vector2(344f, 60f),
-            12f,
-            Color.FromBytes(210, 220, 235));
-        bottomLabel.HorizontalAlignment = TextHorizontalAlignment.Center;
-        bottomLabel.VerticalAlignment = TextVerticalAlignment.Middle;
-
-        // Bottom-left anchored viewport: Phase 15 UIImage, textured UIButton states, 9-slice widgets
-        // and live UIStats readout (Step 4 performance showcase).
-        var imageWidgets = new UIViewport
-        {
-            Name = "ImageWidgets",
-            AnchorMin = new Vector2(0f, 1f),
-            AnchorMax = new Vector2(0f, 1f),
-            OffsetMin = new Vector2(16f, -276f),
-            OffsetMax = new Vector2(184f, -16f),
-            SortOrder = 2,
-        };
-        _ui.Viewports.Add(imageWidgets);
-        var imagePanel = AddPanel(imageWidgets, Color.FromBytes(18, 24, 38, 225));
-        AddLabel(
-            imagePanel,
-            font,
-            "UIImage + textured button",
-            new Vector2(10f, 8f),
-            new Vector2(148f, 18f),
-            11f,
-            Color.FromBytes(200, 212, 230));
-
-        var uiImage = imagePanel.AddChild(new UIImage
+        var sheetImage = gallery.AddChild(new UIImage
         {
             Name = "SheetFrame",
             Texture = spritesheet.Texture,
@@ -343,15 +280,15 @@ internal sealed class UiDemo : IDemo
             Color = Color.White,
             BlocksPointer = false,
         });
-        uiImage.SetFixedRect(new Vector2(10f, 32f), new Vector2(48f, 48f));
+        sheetImage.SetFixedRect(new Vector2(16f, 34f), new Vector2(58f, 58f));
 
-        var texturedButton = imagePanel.AddChild(new UIButton
+        var texturedButton = gallery.AddChild(new UIButton
         {
             Name = "TexturedButton",
             Text = "Click",
             Font = font,
-            FontSize = 12f,
-            TextColor = Color.White,
+            FontSize = 11f,
+            TextColor = SandboxTheme.TextPrimary,
             NormalTexture = spritesheet.Texture,
             NormalRegion = new TextureRegion(64, 0, 64, 64),
             HoverTexture = spritesheet.Texture,
@@ -362,23 +299,14 @@ internal sealed class UiDemo : IDemo
             HoverColor = Color.FromBytes(235, 240, 255),
             PressedColor = Color.FromBytes(190, 200, 220),
         });
-        texturedButton.SetFixedRect(new Vector2(68f, 32f), new Vector2(88f, 48f));
+        texturedButton.SetFixedRect(new Vector2(88f, 40f), new Vector2(96f, 46f));
         texturedButton.Clicked += button =>
         {
             _clickCount++;
             _logger?.LogInformation($"UI button clicked: {button.Text} (clicks={_clickCount}).");
         };
 
-        AddLabel(
-            imagePanel,
-            font,
-            "Region + hover/press frames",
-            new Vector2(10f, 86f),
-            new Vector2(148f, 16f),
-            10f,
-            Color.FromBytes(150, 165, 190));
-
-        var flippedImage = imagePanel.AddChild(new UIImage
+        var flippedImage = gallery.AddChild(new UIImage
         {
             Name = "FlippedSheetFrame",
             Texture = spritesheet.Texture,
@@ -387,176 +315,80 @@ internal sealed class UiDemo : IDemo
             FlipX = true,
             BlocksPointer = false,
         });
-        flippedImage.SetFixedRect(new Vector2(10f, 108f), new Vector2(36f, 36f));
-        AddLabel(
-            imagePanel,
-            font,
-            "UIImage (FlipX)",
-            new Vector2(54f, 114f),
-            new Vector2(104f, 20f),
-            10f,
-            Color.FromBytes(200, 212, 230));
+        flippedImage.SetFixedRect(new Vector2(198f, 36f), new Vector2(44f, 44f));
 
-        var nineSlice = imagePanel.AddChild(new UINineSliceImage
-        {
-            Name = "NineSliceFrame",
-            Texture = nineSliceTexture.Texture,
-            BorderLeft = 8,
-            BorderTop = 8,
-            BorderRight = 8,
-            BorderBottom = 8,
-            Color = Color.White,
-        });
-        nineSlice.SetFixedRect(new Vector2(10f, 150f), new Vector2(148f, 38f));
-        var nineSliceLabel = nineSlice.AddChild(new UILabel
-        {
-            Text = "UINineSliceImage",
-            Font = font,
-            FontSize = 11f,
-            Color = Color.White,
-            HorizontalAlignment = TextHorizontalAlignment.Center,
-            VerticalAlignment = TextVerticalAlignment.Middle,
-        });
-        nineSliceLabel.SetAnchoredRect(Vector2.Zero, Vector2.One, Vector2.Zero, Vector2.Zero);
+        SandboxUi.AddLabel(
+            gallery, font, "Sheet region  ·  textured button  ·  FlipX", new Vector2(16f, 96f), new Vector2(252f, 12f), SandboxTheme.FontMicro, SandboxTheme.TextSecondary);
 
-        // Smaller 9-slice (60x12) whose vertical borders (8+8 > 12) scale down without overlap.
-        var smallNineSlice = imagePanel.AddChild(new UINineSliceImage
+        var accentFrame = SandboxUi.AddAccentFrame(gallery, theme, new Vector2(16f, 116f), new Vector2(252f, 40f));
+        SandboxUi.AddLabel(
+            accentFrame, font, "UINineSliceImage  ·  9-slice frame", new Vector2(12f, 0f), new Vector2(228f, 40f),
+            SandboxTheme.FontCaption, SandboxTheme.TextPrimary, TextHorizontalAlignment.Center, TextVerticalAlignment.Middle);
+
+        var smallNineSlice = gallery.AddChild(new UINineSliceImage
         {
             Name = "SmallNineSliceFrame",
-            Texture = nineSliceTexture.Texture,
-            BorderLeft = 8,
-            BorderTop = 8,
-            BorderRight = 8,
-            BorderBottom = 8,
-            Color = Color.FromBytes(235, 240, 255),
+            Texture = theme.AccentFrameTexture.Texture,
+            BorderLeft = SandboxThemeAssets.AccentInset,
+            BorderTop = SandboxThemeAssets.AccentInset,
+            BorderRight = SandboxThemeAssets.AccentInset,
+            BorderBottom = SandboxThemeAssets.AccentInset,
+            Color = Color.White,
             BlocksPointer = false,
         });
-        smallNineSlice.SetFixedRect(new Vector2(10f, 194f), new Vector2(60f, 12f));
-        AddLabel(
-            imagePanel,
-            font,
-            "small 9-slice (scaled)",
-            new Vector2(78f, 190f),
-            new Vector2(86f, 18f),
-            8.5f,
-            Color.FromBytes(200, 212, 230));
+        smallNineSlice.SetFixedRect(new Vector2(16f, 170f), new Vector2(96f, 14f));
+        SandboxUi.AddLabel(
+            gallery, font, "scaled-border 9-slice", new Vector2(122f, 166f), new Vector2(146f, 16f), SandboxTheme.FontMicro, SandboxTheme.TextSecondary);
 
-        // Live UIStats readout (values reflect the previous frame's Draw snapshot).
-        _uiStatsLabel = AddLabel(
-            imagePanel,
-            font,
-            "UI: pass=0 drawn=0 9s=0",
-            new Vector2(10f, 216f),
-            new Vector2(148f, 36f),
-            9.5f,
-            Color.FromBytes(150, 220, 180));
-    }
+        SandboxUi.AddOverline(gallery, font, "LIVE UI STATS", new Vector2(16f, 198f), new Vector2(252f, 12f), SandboxTheme.SuccessText);
+        _uiStatsLabel = SandboxUi.AddLabel(
+            gallery, font, "pass 0  ·  drawn 0  ·  9-slice 0\nlayout 0  ·  buttons 0  ·  text cache",
+            new Vector2(16f, 214f), new Vector2(252f, 40f), 9.5f, SandboxTheme.TextSecondary);
 
-    private static TextureAsset CreateNineSliceTexture(IGraphicsDevice device)
-    {
-        const int size = 32;
-        var pixels = new byte[size * size * 4];
-
-        for (var y = 0; y < size; y++)
+        // Right-side live world stage frame (world labels/sprite render underneath; frame is overlay only).
+        var stageViewport = SandboxUi.AddViewport(
+            _ui, "WorldStage", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-434f, 16f), new Vector2(-16f, 300f), 2);
+        SandboxUi.AddStageFrame(stageViewport, theme);
+        var stageLabel = stageViewport.Add(new UILabel
         {
-            for (var x = 0; x < size; x++)
-            {
-                var edge = Math.Min(Math.Min(x, size - 1 - x), Math.Min(y, size - 1 - y));
-                byte r, g, b;
-                if (edge < 2)
-                {
-                    r = 230;
-                    g = 190;
-                    b = 100;
-                }
-                else if (edge < 5)
-                {
-                    r = 120;
-                    g = 95;
-                    b = 55;
-                }
-                else
-                {
-                    r = 38;
-                    g = 52;
-                    b = 78;
-                }
-
-                var index = ((y * size) + x) * 4;
-                pixels[index] = r;
-                pixels[index + 1] = g;
-                pixels[index + 2] = b;
-                pixels[index + 3] = 255;
-            }
-        }
-
-        var texture = device.CreateTexture(new TextureDescription
-        {
-            Width = size,
-            Height = size,
-            Pixels = pixels,
-            Filter = TextureFilter.Nearest,
-            Wrap = TextureWrap.ClampToEdge,
-        });
-        return new TextureAsset(texture);
-    }
-
-    private static UIPanel AddPanel(UIViewport viewport, Color color)
-    {
-        var panel = viewport.Add(new UIPanel { Name = viewport.Name + "Panel", Color = color });
-        panel.SetAnchoredRect(Vector2.Zero, Vector2.One, Vector2.Zero, Vector2.Zero);
-        return panel;
-    }
-
-    private static UILabel AddLabel(
-        UIElement parent,
-        FontFace font,
-        string text,
-        Vector2 position,
-        Vector2 size,
-        float fontSize,
-        Color color)
-    {
-        var label = parent.AddChild(new UILabel
-        {
-            Text = text,
+            Name = "StageCaption",
             Font = font,
-            FontSize = fontSize,
-            Color = color,
+            Text = "WORLD SPACE  ·  LIVE SCENE",
+            FontSize = SandboxTheme.FontMicro,
+            Color = SandboxTheme.InfoText,
         });
-        label.SetFixedRect(position, size);
-        return label;
-    }
+        stageLabel.SetFixedRect(new Vector2(18f, 14f), new Vector2(260f, 12f));
 
-    private static UIButton AddButton(
-        UIElement parent,
-        FontFace font,
-        string text,
-        Vector2 position,
-        Vector2 size)
-    {
-        var button = parent.AddChild(new UIButton
+        // Bottom-right session/action card.
+        var actionViewport = SandboxUi.AddViewport(
+            _ui, "SessionCard", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-434f, -134f), new Vector2(-16f, -16f), 3);
+        var actions = SandboxUi.AddPanel(actionViewport, theme);
+        SandboxUi.AddOverline(actions, font, "SESSION", new Vector2(16f, 12f), new Vector2(200f, 12f));
+        SandboxUi.AddTag(actions, font, theme, "SIMULATED DEMO", new Vector2(258f, 9f), new Vector2(144f, 22f), SandboxTagTone.Info);
+        _statsLabel = SandboxUi.AddLabel(
+            actions, font, "Clicks 0  ·  Viewport 750 × 450", new Vector2(16f, 28f), new Vector2(386f, 20f), SandboxTheme.FontBody + 0.5f, SandboxTheme.TextPrimary);
+
+        SandboxUi.AddButton(actions, font, theme, "Increment Counter", new Vector2(16f, 62f), new Vector2(136f, 38f), primary: true, () =>
         {
-            Text = text,
-            Font = font,
-            FontSize = 14f,
+            _clickCount++;
+            _logger?.LogInformation($"UI button clicked: Increment Counter (clicks={_clickCount}).");
         });
-        button.SetFixedRect(position, size);
-        return button;
+        SandboxUi.AddButton(actions, font, theme, "Play Tone", new Vector2(160f, 62f), new Vector2(100f, 38f), primary: false, () =>
+        {
+            PlayTone();
+            _logger?.LogInformation("UI button clicked: Play Tone.");
+        });
+        SandboxUi.AddButton(actions, font, theme, "Toggle Label", new Vector2(268f, 62f), new Vector2(134f, 38f), primary: false, () =>
+        {
+            _worldTitleVisible = !_worldTitleVisible;
+            _worldTitleLabel?.Text = _worldTitleVisible ? "World Space Label" : string.Empty;
+            _logger?.LogInformation($"UI button clicked: Toggle Label (visible={_worldTitleVisible}).");
+        });
     }
 
     private void PlayTone()
     {
         _toneSource?.Stop();
         _toneSource?.Play();
-    }
-
-    private void AddColoredQuad(string name, Vector3 position, Vector2 size, Color color)
-    {
-        var entity = Scene.CreateEntity(name);
-        entity.Transform.LocalPosition = position;
-        var sprite = entity.AddComponent<SpriteRenderer>();
-        sprite.Size = size;
-        sprite.Color = color;
     }
 }

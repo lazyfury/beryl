@@ -131,8 +131,15 @@ Added only when the corresponding project is created in its milestone:
 | `Engine.UI` → `Engine.Core`, `Engine.Graphics`, `Engine.Input`, `Engine.Mathematics`, `Engine.Rendering`, `Engine.Text` | Phase 10 — **added** | UI layout/render/input; must not reference `Engine.Scene` |
 | `Sandbox.Game` → `Engine.Text`, `Engine.UI` | Phase 10 — **added** | `--demo=ui` world labels + anchored viewports + buttons |
 | `Engine.Editor` → `Engine.Runtime`, backends | later | Composition root for the editor |
+| `Engine.Tilemaps` as separate project | Phase 17 Step 2 (planned) | Tilemap data + Tiled JSON import/rendering; tentative refs `Assets, Graphics, Mathematics, Rendering, Scene`; **not created** |
+| `Engine.Navigation` as separate project | Phase 17 Step 3 (planned) | Pure CPU grid A*/BFS; tentative refs TBD; **not created** |
+| `Engine.Spatial` as separate project | Phase 17 Step 4 (planned) | Candidate module for 2D shape overlap/raycast + spatial hash; placement TBD; **not created** |
+| `Engine.Serialization` as separate project | Phase 17 Step 5 (planned) | Scene save/load + prefabs (path-based, no UUIDs); edges/codec boundary TBD; **not created** |
+| `Engine.Particles` as separate project | Phase 17 Step 6 (planned) | CPU particle simulation + batched rendering; tentative refs `Assets, Graphics, Mathematics, Rendering, Scene`; **not created** |
+| `Sandbox.Game` → Phase 17 modules | Phase 17 (planned) | Composition-root references added per step when the project is created |
 
-Before adding any new edge, update this document and verify acyclicity.
+None of the Phase 17 projects or edges exist yet. Creating one requires updating this document,
+`Engine.Architecture.Tests`, the solution file and the relevant ADR.
 
 ## 3. Layering Rules
 

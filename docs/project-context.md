@@ -325,7 +325,7 @@ If an architectural decision needs to change, document the reason and request ap
 
 ## 12. Current Development Phase
 
-Current status (macOS dev machine, .NET SDK 10.0.405): **377 tests pass**, build 0 warnings, format
+Current status (macOS dev machine, .NET SDK 10.0.405): **393 tests pass**, build 0 warnings, format
 checks pass, all 13 Sandbox demos smoke-exit 0.
 
 - Phase 0: Architecture definition — **done**.
@@ -338,6 +338,11 @@ checks pass, all 13 Sandbox demos smoke-exit 0.
   acceptance**.
 - Hardening/follow-up passes ADR-021 (limits/state/exception safety) and ADR-022 (performance
   caches, read-only views, dependency/architecture tests + CI) — **implemented**.
+- Phase 17 Step 0 (scene system scheduler + scene lifecycle events, ADR-026) — **implemented,
+  owner acceptance pending**; 16 new Scene tests (Scene 44, total 393); `ShowcaseDemo` migrated as
+  the first scheduler user; remaining Steps 1–11 **planned, not started**
+  (`docs/phase-17-plan.md`); Godot review findings are mapped in plan §2.1; each step requires
+  owner confirmation and ADRs before implementation.
 
 Latest milestone: Phase 16 `--demo=lighting` uses `PointLight2D`, `BoxOccluder2D`, editable
 `PolygonOccluder2D`/`Polygon2D` and `Lighting2DRenderer` (CPU-baked lightmap, hard box/polygon
@@ -347,6 +352,9 @@ Gameplay visibility sensors (`Visibility2D`, `VisibilityQuery`, `VisibilityTarge
 `VisibilitySensorSystem`, ADR-025) provide CPU stealth vision cones and light triggers with enter/exit
 events, `ComputeVisibilityPolygon` for smooth visible-area polygons and the `--demo=sensor` showcase
 (polygon fill/outline with dark occlusion shadows via `Renderer2D.DrawTriangle`); `--demo=architecture`
-adds an interactive infinite-canvas node graph of all 19 modules and 60 dependency edges. Future work remains FBO/shader
-lighting, tilemaps, particles, scene serialization, audio pooling/streaming, input/platform polish,
-glTF/advanced 3D and the editor. See `README.md` and `AGENTS.md` for the full breakdown.
+adds an interactive infinite-canvas node graph of all 19 modules and 60 dependency edges. The planned
+next work is tracked in `docs/phase-17-plan.md` (Step 0 scheduler/lifecycle implemented; next:
+render targets/post-processing, tilemaps + pathfinding, collision queries, scene serialization/
+prefabs, particles, tween/timers, Camera2D feel, audio/input depth, optional debug tooling); GPU 2D
+lighting/normal maps, scene transitions, line/trail rendering, glTF/advanced 3D and the editor
+remain later backlog. See `README.md` and `AGENTS.md` for the full breakdown.

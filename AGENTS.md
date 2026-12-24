@@ -540,7 +540,7 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   shows nodes and viewport. No engine API/dependency/package changes (reuses existing `Renderer2D`,
   `DrawTriangle`, Camera2D/TextRenderer); verified by smoke (exit 0), mouse/keyboard fit/zoom/
   selection and screenshots.
-- Current test totals on macOS dev machine: 377 passed (Core 11, Mathematics 7, Scene 28, Rendering 77,
+- Current test totals on macOS dev machine: 393 passed (Core 11, Mathematics 7, Scene 44, Rendering 77,
   Assets 55, Input 12, Animation 33, Physics 28, Audio 21, Text 23, UI 36, Procedural 21, Models 19,
   Architecture 6), build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`,
   `graybox`, `model`, `atlas`, `lighting`, `snake`, `tetris`, `sensor`, `architecture` — 13 demos;
@@ -590,6 +590,27 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   endpoints as above; `Engine.Procedural` edges `Assets, Graphics, Mathematics, Rendering, Scene`;
   `Sandbox.Game → Engine.Procedural`; no new packages/file pipeline.
 - Phase 8 asset-database/UUID proposal remains deferred (`docs/phase-8-plan.md`, ADR-012).
+- Sandbox visual style "Colorful Mission Control" (`docs/visual-design-guide.md`, adapted from
+  `Agent-Game-Style-Guide.md` v1.0): shared tokens/generated textures/helpers in
+  `Sandbox/Sandbox.Game/UI/SandboxTheme.cs`; `--demo=showcase` (default) and `--demo=ui` restyled
+  with light canvas, white 1 px-border cards, pure-color accents, primary/secondary buttons,
+  status tags (`DEMO` / `SIMULATED DEMO`), framed live world stage and no gradients/glows.
+  Sandbox-only; no engine, package or reference-edge changes. Other demos are pending rollout.
+- Phase 17 Step 0 (scene system scheduler + scene lifecycle events, ADR-026): **implemented,
+  owner acceptance pending** — `Engine.Scene` adds `SceneSystemPhase`/`SceneSystemContext`/
+  `SceneSystemCallback`/`SceneSystemHandle`/`SceneSystemScheduler` (phase/order dispatch with
+  registration tie-break, enabled/run-when-paused, mutation-safe snapshots, failure collection and
+  single/aggregate rethrow, reentrancy/argument validation) and `Scene.IsPaused` +
+  `EntityCreated`/`EntityDestroyed`/`ComponentAdded`/`ComponentRemoved` events (implicit Transform
+  excluded from component events). `ShowcaseDemo` now routes Physics (fixed) and SpriteAnimation
+  (variable) through the scheduler; 16 new Scene tests (Scene 44, total 393); no new projects,
+  packages or reference edges.
+- Phase 17 remaining steps (1–11): **planned, not started** — `docs/phase-17-plan.md` lists
+  render target/FBO + post-processing, tilemaps + Tiled JSON, grid pathfinding, shared collision/
+  spatial queries + physics query facade, scene serialization/prefabs + metadata (path-based),
+  particles, tween/timers, Camera2D feel, audio mixer/streaming/pooling, input actions/routing/
+  gamepad/text input, optional debug tooling. Godot review findings F1–F12 are mapped in plan
+  §2.1; each step requires owner confirmation and an ADR before architecture changes.
 
 ---
 

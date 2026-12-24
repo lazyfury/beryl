@@ -90,6 +90,7 @@ public sealed class Entity
             throw;
         }
 
+        Scene.NotifyComponentAdded(this, component);
         return component;
     }
 
@@ -150,7 +151,15 @@ public sealed class Entity
             return false;
         }
 
-        component.Detach();
+        try
+        {
+            component.Detach();
+        }
+        finally
+        {
+            Scene.NotifyComponentRemoved(this, component);
+        }
+
         return true;
     }
 
@@ -170,7 +179,19 @@ public sealed class Entity
         {
             var component = _components[index];
             _components.RemoveAt(index);
-            component.Detach();
+            var isTransform = ReferenceEquals(component, Transform);
+
+            try
+            {
+                component.Detach();
+            }
+            finally
+            {
+                if (!isTransform)
+                {
+                    Scene.NotifyComponentRemoved(this, component);
+                }
+            }
         }
     }
 

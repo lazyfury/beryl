@@ -67,7 +67,7 @@ Dependency direction is always downward (or sideways within the same layer when 
 | `Engine.Rendering` | Render orchestration, 2D/3D cameras and renderers, 2D lighting, CPU gameplay visibility sensors, stats. | Implemented (`Camera2D`/`Renderer2D`, Phase 11 `Camera3D`/`Mesh`/`Renderer3D`, Phase 16 `Lighting2DRenderer`, `Visibility2D`/`VisibilitySensorSystem`) |
 | `Engine.Runtime` | Coordinates engine systems, owns runtime initialization/shutdown sequence, drives frame phases through `IApplication`. | Implemented (`EngineRuntime`; no Scene/Rendering ref) |
 | `Sandbox.Game` | Composition root and 13 capability demos (including `snake`/`tetris` arcade, `sensor` stealth-visibility and `architecture` node-graph demos). | Implemented |
-| `Engine.Scene` | Scene, Entity, Component, Transform hierarchy, component lifecycle. | Implemented (Milestone 2A) |
+| `Engine.Scene` | Scene, Entity, Component, Transform hierarchy, component lifecycle events, `IsPaused`, ordered `SceneSystemScheduler`. | Implemented (Milestone 2A; scheduler/lifecycle Phase 17 Step 0) |
 | `Engine.Assets` | Asset loading, paths, handles, cache, texture assets, sprite atlases, limits; lifetime. | Implemented (Phase 4 + hardening/atlas) |
 | `Engine.Input` | Backend-agnostic input contracts and deterministic frame-state logic (`InputSystem`). | Implemented (Phase 3) |
 | `Engine.Animation` | Sprite animation clips, animator component, animation system. | Implemented (Phase 5) |
@@ -78,6 +78,12 @@ Dependency direction is always downward (or sideways within the same layer when 
 | `Engine.Procedural` | Deterministic procedural textures, prototype/graybox meshes, 2D quad helpers. | Implemented (Phase 12) |
 | `Engine.Models` | OBJ model import, `MeshAsset` GPU mesh ownership/bounds, `ObjMeshLoader`. | Implemented (Phase 13) |
 | `Editor/Engine.Editor` | Scene editor. | Future |
+
+Planned Phase 17 modules (not created yet; see [`docs/phase-17-plan.md`](../phase-17-plan.md)):
+`Engine.Tilemaps` (tilemaps + Tiled JSON), `Engine.Navigation` (grid A*/BFS), `Engine.Spatial`
+(candidate 2D overlap/raycast + spatial hash), `Engine.Serialization` (scene save/load + prefabs),
+`Engine.Particles` (CPU particles). Render targets, tweening/scheduler, Camera2D feel, audio/input
+depth and debug tooling extend existing modules first.
 
 ## 4. Key Boundaries
 
@@ -153,6 +159,7 @@ Simulation correctness must never depend on rendering frame rate.
 | [ADR-023](decisions/ADR-023-additive-blend-and-lighting-demo.md) | Additive blend mode and 2D lighting preview demo |
 | [ADR-024](decisions/ADR-024-2d-lighting-lightmap-shadows-culling.md) | 2D lighting via CPU lightmap, hard shadows and culling |
 | [ADR-025](decisions/ADR-025-2d-visibility-and-gameplay-sensors.md) | 2D gameplay visibility queries and lightweight sensors |
+| [ADR-026](decisions/ADR-026-scene-system-scheduler-and-lifecycle.md) | Scene system scheduler (`SceneSystemScheduler`) and scene/component lifecycle events |
 
 New significant decisions require a new ADR under `docs/architecture/decisions/` and owner approval before implementation.
 
