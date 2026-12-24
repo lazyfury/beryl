@@ -1,14 +1,14 @@
 # Sandbox Capability Demos
 
-Phase 8+ feature work is paused while the engine's current capabilities are exercised through
-self-contained demos in `Sandbox/Sandbox.Game/Demos`.
+Sandbox capability demos exercise the engine's current features through self-contained scenes in
+`Sandbox/Sandbox.Game/Demos`. (Phase 8 asset-database work remains paused/deferred.)
 
 ## Running
 
 ```bash
 dotnet run --project Sandbox/Sandbox.Game -- --demo=showcase
 dotnet run --project Sandbox/Sandbox.Game -- --demo=physics
-dotnet run --project Sandbox/Sandbox.Game -- --demo=stress
+dotnet run --project Sandbox/Sandbox.Game -- --demo=lighting
 ```
 
 Smoke-test any demo (no window interaction, deterministic exit):
@@ -32,9 +32,9 @@ engine runtime/window/input/asset/audio stack and exit with code 0 on smoke runs
 | `atlas` | Phase 14 Step 4 atlas/culling comparison demo: left 120 sprites with 4 separate textures vs right 120 sprites sharing 1 packed `SpriteAtlas` (`SourceRegion`), 4 offscreen sprites for culling, periodic render stats log; UI HUD | WASD/arrows pan, wheel zoom, Escape quit |
 | `lighting` | Phase 16 2D lighting (ADR-024): CPU-baked lightmap (ambient + 3 orbiting colored `PointLight2D`s + cursor light), hard shadows from `BoxOccluder2D` crates/pillars/orbs and rotating `PolygonOccluder2D` concave arrow/pentagon rocks, camera/AABB light+occluder culling, multiply composite; HUD + periodic culling/shadow-ray stats log | WASD/arrows pan, wheel zoom, cursor casts shadow-casting light, Escape quit |
 
-## Capability Evaluation Results (macOS, Apple M4, .NET 10)
+## Initial Capability Evaluation (Phase 8/9 snapshot, macOS, Apple M4, .NET 10)
 
-Automated checks:
+Automated checks at that time:
 
 - `dotnet build`: 0 warnings, 0 errors.
 - `dotnet test`: 187 passed, 0 failed (all prior engine tests unchanged).
@@ -87,11 +87,15 @@ Phase 11 added the `3d` demo (`Camera3D`, `Mesh`/`MeshRenderer`/`Renderer3D`, de
 shader) and a UI HUD overlay; see `docs/phase-11-plan.md` / ADR-016. Visual check confirmed
 perspective plane, depth-occluded lit cubes and textured cube rendering.
 
-Manual interactive checks still pending (macOS automation permission prevents synthetic input):
+Interactive verification status (updated after synthetic mouse input became available):
 
-- Physics demo: WASD/arrows move the kinematic player and push crates/balls; Space spawns bodies + tone.
-- Stress demo: camera pan/zoom while 2800 entities animate.
-- Audio: audible tone on Space in `showcase`/`physics`.
+- Verified with real mouse events: `--demo=lighting` cursor light pool/shadows follow mouse movement,
+  wheel zoom changes scale, red window close button exits with code 0; `--demo=ui` button clicks
+  (`Increment Counter`, `Play Tone`, `Toggle World Label`) update state/log; `--demo=physics` left
+  clicks spawn `SpawnBall1`/`SpawnBox2` at the cursor.
+- Still not verified interactively: WASD/arrow camera/player movement and audible audio output
+  (OpenAL initialization/playback was verified programmatically in Phase 7; tones were not audibly
+  confirmed in this pass).
 
 Phase 11 3D rendering (`--demo=3d`, accepted): perspective camera, depth-tested ground plane, rotating
 rounded dice with geometric pips, colored cubes, UI HUD.
@@ -118,7 +122,7 @@ Phase 14 Step 3 (texture atlas): `SpriteAtlasBuilder`/`SpriteAtlas` available in
 packing multiple images/regions into one batched texture; demo/benchmark integration is scheduled for
 Step 4.
 
-Phase 14 Step 4 (`--demo=atlas`, implemented; owner acceptance pending): 244 sprites total (240 visible
+Phase 14 Step 4 (`--demo=atlas`, accepted): 244 sprites total (240 visible
 + 4 offscreen). Left group uses 4 separate procedural textures; right group uses 1 packed `SpriteAtlas`
 with `SourceRegion`. Smoke log: `quads=240, culled=4, drawCalls=121, textureSwitches=120,
 largestBatch=120` (120 unbatched flushes + 1 atlas batch). Visual screenshot confirmed both groups
@@ -150,14 +154,21 @@ Phase 16 2D lighting (`--demo=lighting`, ADR-024): `PointLight2D` + `BoxOccluder
 `Lighting2DRenderer` CPU lightmap bake (default max 256px, aspect-correct; ambient + smooth radial
 lights; hard box/polygon shadow rays with AABB prefilter), `Polygon2D` + editable `PolygonOccluder2D`
 (convex/concave simple polygons; points editable via SetPoints/SetPoint/AddPoint/RemovePoint),
-camera-bounds light/occluder culling, per-light AABB pixel loops and `Lighting2DStats`;
-`BlendMode.Multiply` (`DstColor/Zero`) composites the lightmap over sprites; demo has 3 orbiting
-lights + cursor light and 13 occluders (11 boxes + rotating concave arrow & pentagon polygons), HUD
-and periodic stats log (`lights=4, occluders=13, lightmap=256x154, shadowRayTests≈62k–84k,
-avgFrame≈12 ms`). Screenshot verified colored light pools, box/polygon hard shadow wedges and ambient
-darkness. This is CPU-baked prototype quality: no FBO/render-target shader lighting, normal maps or
-soft shadows yet.
+camera-bounds light culling + occluder relevance (camera bounds or any visible shadow-casting light
+AABB), per-light AABB pixel loops and `Lighting2DStats`; `BlendMode.Multiply` (`DstColor/Zero`)
+composites the lightmap over sprites; demo has 3 orbiting lights + cursor light and 13 occluders
+(11 boxes + rotating concave arrow & pentagon polygons), HUD and periodic stats log (`lights=4,
+occluders=13, lightmap=256x154, shadowRayTests≈60k–125k, avgFrame≈12–20 ms`). Review hardening
+covered offscreen-light/occluder shadow culling, overexposure clamping, lightmap reallocation
+failure safety and blend-mode restore. Screenshot verified colored light pools, box/polygon hard
+shadow wedges and ambient darkness. This is CPU-baked prototype quality: no FBO/render-target shader
+lighting, normal maps or soft shadows yet.
 
-Next steps: owner acceptance of Phase 15/16; candidate directions: render-target/FBO GPU lighting
-pipeline, Tilemap, Camera2D feel, particles, scene serialization/prefabs, audio pooling/streaming,
-input/platform polish, glTF/advanced 3D, editor.
+Current verification (Phase 16 + review pass): **366 tests pass** (Core 11, Mathematics 7, Scene 28,
+Rendering 66, Assets 55, Input 12, Animation 33, Physics 28, Audio 21, Text 23, UI 36, Procedural 21,
+Models 19, Architecture 6), build 0 warnings, format checks pass, all 9 demo smokes exit 0; mouse
+verification listed above.
+
+Next steps: owner acceptance of Phases 12, 13, 15 and 16; candidate directions: render-target/FBO GPU
+lighting pipeline, Tilemap, Camera2D feel, particles, scene serialization/prefabs, audio
+pooling/streaming, input/platform polish, glTF/advanced 3D, editor.

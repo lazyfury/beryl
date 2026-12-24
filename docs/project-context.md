@@ -29,7 +29,7 @@ This is an educational and extensible engine project. Correct abstractions, expl
 | Object architecture | Component-Based |
 | Math library | `System.Numerics` |
 | Initial rendering | 2D |
-| Future rendering | 3D |
+| 3D support | 3D rendering foundation implemented (`Camera3D`, `Mesh`, `Renderer3D`, `Engine.Models`) |
 | Render threading | Single-threaded initially |
 | Architecture | Modular, layered |
 | Learning approach | Deep technical understanding |
@@ -83,25 +83,45 @@ Beryl/
 │   ├── Engine.Graphics.OpenGL/
 │   ├── Engine.Rendering/
 │   ├── Engine.Runtime/
-│   ├── Engine.Scene/            (future)
-│   ├── Engine.Assets/           (future)
-│   ├── Engine.Input/            (future)
-│   ├── Engine.Audio/            (future)
-│   ├── Engine.Physics/          (future)
-│   └── Engine.Animation/        (future)
+│   ├── Engine.Scene/
+│   ├── Engine.Assets/
+│   ├── Engine.Input/
+│   ├── Engine.Animation/
+│   ├── Engine.Physics/
+│   ├── Engine.Audio/
+│   ├── Engine.Audio.OpenAL/
+│   ├── Engine.Text/
+│   ├── Engine.UI/
+│   ├── Engine.Procedural/
+│   └── Engine.Models/
 │
 ├── Sandbox/
-│   └── Sandbox.Game/
+│   └── Sandbox.Game/            (composition root + 9 capability demos)
 │
 ├── Editor/
 │   └── Engine.Editor/           (future)
 │
 ├── Tests/
 │   ├── Engine.Core.Tests/
-│   └── Engine.Mathematics.Tests/
+│   ├── Engine.Mathematics.Tests/
+│   ├── Engine.Scene.Tests/
+│   ├── Engine.Rendering.Tests/
+│   ├── Engine.Assets.Tests/
+│   ├── Engine.Input.Tests/
+│   ├── Engine.Animation.Tests/
+│   ├── Engine.Physics.Tests/
+│   ├── Engine.Audio.Tests/
+│   ├── Engine.Text.Tests/
+│   ├── Engine.UI.Tests/
+│   ├── Engine.Procedural.Tests/
+│   ├── Engine.Models.Tests/
+│   └── Engine.Architecture.Tests/
 │
 ├── docs/
 │   ├── project-context.md
+│   ├── phase-1-plan.md … phase-16-plan.md
+│   ├── demos.md
+│   ├── procedural-assets.md
 │   └── architecture/
 │       ├── overview.md
 │       ├── module-dependencies.md
@@ -110,13 +130,15 @@ Beryl/
 │       └── decisions/
 │
 └── Assets/
-    ├── Textures/
-    ├── Shaders/
-    ├── Fonts/
-    └── Audio/
+    ├── Textures/                (sandbox-sprite.png, sandbox-spritesheet.png)
+    ├── Models/                  (crate.obj)
+    ├── Fonts/                   (Lato-Regular.ttf, OFL.txt)
+    ├── Audio/                   (sandbox-tone.wav)
+    └── Shaders/
 ```
 
-Projects are created incrementally. Empty future modules are not created until their milestone begins.
+Projects are created incrementally. All engine modules above exist; only `Editor/Engine.Editor` is still
+future. The authoritative reference graph is [`module-dependencies.md`](architecture/module-dependencies.md).
 
 ## 6. Module Responsibilities
 
@@ -136,74 +158,93 @@ Projects are created incrementally. Empty future modules are not created until t
 
 ### Engine.Platform
 
-- Window abstraction
-- Platform services
-- File system abstraction
-- Silk.NET Windowing implementation
-- Silk.NET Input integration (until a dedicated `Engine.Input` is introduced)
+- Window abstraction (`IPlatformWindow`) and graphics context abstraction (`IGraphicsContext`)
+- Silk.NET Windowing window/context implementation (`SilkPlatformWindow`)
+- Implements `SilkInputSource` behind `Engine.Input.IInputSource`
 
-### Engine.Input (future)
+### Engine.Input
 
-- Keyboard
-- Mouse
-- Gamepad
-- Input state abstraction
+- Keyboard/mouse contracts (`IInputState`, `IInputSource`, `IInputSystem`)
+- Frame-snapshot `InputSystem` (pressed/down/released, mouse position, scroll)
+- No project references; `Engine.Platform` implements the Silk.NET input source
 
 ### Engine.Graphics
 
-- Graphics interfaces
-- GPU resource contracts
-- Shader and buffer abstractions
-- Render targets
-- Graphics device abstraction
+- Graphics device and GPU resource contracts (shaders, buffers, textures, vertex arrays)
+- CPU-side descriptions, blend/cull state, depth-test/scissor controls
+- No render-target/framebuffer contract yet (deferred to future GPU lighting/3D work)
 
 ### Engine.Graphics.OpenGL
 
-- OpenGL 3.3 implementation
-- Context-dependent resource management
-- Buffer, texture, shader and framebuffer implementations
-- OpenGL state management
+- OpenGL 3.3 Core Profile implementation
+- Context-dependent shader/buffer/texture/VAO creation and disposal
+- OpenGL state management, diagnostics and validation
 
 ### Engine.Rendering
 
-- Render orchestration
-- Camera abstractions
-- Render queue
-- Renderer2D
-- Future Renderer3D
+- 2D/3D cameras (`Camera2D`, `Camera3D`), sprite/text mesh rendering
+- `SpriteRenderer`, `Renderer2D` (batching, culling, sorting, atlas regions, blend modes, stats)
+- 3D `Mesh`/`MeshRenderer`/`Renderer3D`, 2D lighting (`PointLight2D`, occluders, `Lighting2DRenderer`)
 
-### Engine.Scene (future)
+### Engine.Scene
 
 - Scene
 - Entity
 - Component
-- Transform
+- Transform hierarchy with cached local/world matrices
 - Component lifecycle
 
 ### Engine.Runtime
 
-- Coordinates application and engine systems
-- Owns runtime initialization and shutdown sequence
-- Coordinates scene update and rendering
+- Coordinates application lifecycle and the game loop phases
+- Initializes/stops the application via `IApplication`, advances input, clears/presents frames
+- Does not own the window, graphics device or scene
 
-### Engine.Assets (future)
+### Engine.Assets
 
-- Asset loading
-- Asset handles
-- Resource cache
-- Asset lifetime management
+- Asset paths, loading/limits, handles, reference-counted cache, deterministic disposal
+- Texture assets and `SpriteAtlas`/`SpriteAtlasBuilder`
+
+### Engine.Animation
+
+- `SpriteAnimationFrame`/`SpriteAnimationClip`, `SpriteAnimator` component, `SpriteAnimationSystem`
+
+### Engine.Physics
+
+- `Rigidbody2D`, `BoxCollider2D`/`CircleCollider2D`, `PhysicsSystem` wrapping Aether.Physics2D
+- Contacts/triggers exposed as engine `PhysicsContact` events (no Aether types in public APIs)
+
+### Engine.Audio / Engine.Audio.OpenAL
+
+- Backend-agnostic `AudioClip`, WAV loader, device/source contracts
+- OpenAL implementation (`OpenALAudioDevice`/`OpenALAudioSource`) via Silk.NET.OpenAL
+
+### Engine.Text / Engine.UI
+
+- TrueType font assets, layout, glyph-atlas `TextRenderer`, world-space `TextLabel`
+- Retained UI tree, screen-relative `UIViewport`, panels/labels/buttons/images/9-slice, pointer input
+- `UISystem` stats and layout caching; no `Engine.Scene` dependency
+
+### Engine.Procedural
+
+- Procedural 2D textures/markers, prototype 3D meshes, palette and 2D quad helpers
+
+### Engine.Models
+
+- `MeshAsset` and `ObjMeshLoader` (OBJ geometry import over `Assets`/`Graphics`/`Rendering`)
 
 ## 7. Approved Initial Implementation Choices
 
 - Windowing: `Silk.NET.Windowing`.
-- Input: `Silk.NET.Input`.
-- Component lifecycle: centrally coordinated by Engine Runtime.
-- Rendering: begin with a simple renderer, then evolve into SpriteBatch.
+- Input: `Silk.NET.Input` behind `Engine.Input` contracts.
+- Component lifecycle: components live in `Engine.Scene`; systems/demos coordinate updates.
+- Rendering: `Renderer2D` batching (with culling/sorting/atlas regions/blend modes), `Renderer3D` and
+  CPU-baked `Lighting2DRenderer` share `Engine.Graphics` contracts.
 - OpenGL context: created and owned by the platform/window integration.
 - Graphics resources: created and destroyed on the context-owning thread.
-- Game loop: variable Update + fixed timestep Update + Render + Present.
+- Game loop: event processing + fixed timestep Update + variable Update + Render + Present.
 
-## 8. Initial Milestone
+## 8. Initial Milestone (Historical Baseline)
 
 Milestone 1: Engine Core and OpenGL Window.
 
@@ -282,11 +323,22 @@ If an architectural decision needs to change, document the reason and request ap
 
 ## 12. Current Development Phase
 
-- Phase 0: Architecture definition — **done** (repository bootstrap + documentation).
-- Phase 1: Engine Core — **next**.
+Current status (macOS dev machine, .NET SDK 10.0.405): **366 tests pass**, build 0 warnings, format
+checks pass, all 9 Sandbox demos smoke-exit 0.
 
-First deliverable:
+- Phase 0: Architecture definition — **done**.
+- Milestone 1 / Phase 1 (Engine Core + OpenGL window + game loop) — **accepted**.
+- Phases 2–7, 9–11 and 14 — **accepted** (Scene/2D rendering, input, assets, sprite animation,
+  2D physics, demo feedback, text/UI, 3D foundation, 2D rendering optimization).
+- Phase 8 (asset database/UUIDs) — **paused/deferred** (proposal in `docs/phase-8-plan.md`, ADR-012).
+- Phases 12 (procedural/graybox assets), 13 (3D polish + OBJ import), 15 (UI images/9-slice/
+  optimization) and 16 (2D lighting lightmap/hard shadows/culling) — **implemented, awaiting owner
+  acceptance**.
+- Hardening/follow-up passes ADR-021 (limits/state/exception safety) and ADR-022 (performance
+  caches, read-only views, dependency/architecture tests + CI) — **implemented**.
 
-A runnable .NET 10 solution with a desktop window, OpenGL 3.3 context, basic game loop, framebuffer clearing, and orderly shutdown.
-
-Do not begin advanced rendering or gameplay features before Phase 1 passes acceptance tests.
+Latest milestone: Phase 16 `--demo=lighting` uses `PointLight2D`, `BoxOccluder2D`, editable
+`PolygonOccluder2D`/`Polygon2D` and `Lighting2DRenderer` (CPU-baked lightmap, hard box/polygon
+shadows, camera/light-AABB culling, `BlendMode.Multiply` composite). Future work remains FBO/shader
+lighting, tilemaps, particles, scene serialization, audio pooling/streaming, input/platform polish,
+glTF/advanced 3D and the editor. See `README.md` and `AGENTS.md` for the full breakdown.

@@ -2,7 +2,7 @@
 
 A modular, desktop, 2D-first custom game engine written in C# on .NET 10, built on Silk.NET with an OpenGL 3.3 Core Profile backend.
 
-> **Status — Phase 15 implemented (Steps 1–4 complete, awaiting owner acceptance).** Milestone 1 and Phases 2–12 are accepted; Phase 13 (3D polish + OBJ import) implemented/pending acceptance; Phase 14 (2D rendering optimization) accepted. Phase 15 adds UI imagery and optimization: Step 1 `UIImage` + textured `UIButton` states; Step 2 `UINineSliceImage` 9-slice widget + validated borders/regions; Step 3 UI layout dirty caching, allocation-free traversal, `UIStats` and text layout cache; Step 4 `--demo=ui` 9-slice/UIStats showcase, live/per-frame stats, screenshot and smoke QA; plus ADR-021 hardening (asset resource limits, path containment, GL state restore/validation, exception safety) and ADR-022 P1 follow-up (physics/text caches, indexed hot paths, read-only view collections, dependency tests + CI workflow) (363 tests pass, build 0 warnings, all 9 demo smokes exit 0). `--demo=lighting` now uses Phase 16 2D lighting (ADR-024: CPU lightmap, hard box/polygon shadows, culling; Multiply composite). See [`docs/phase-15-plan.md`](docs/phase-15-plan.md), [`docs/phase-14-plan.md`](docs/phase-14-plan.md), [`docs/demos.md`](docs/demos.md).
+> **Status — Phase 16 implemented (owner acceptance pending).** Milestone 1 and Phases 2–11 and 14 are accepted; Phases 12, 13, 15 and 16 are implemented and awaiting owner acceptance; Phase 8 (asset database) remains deferred. Phase 16 adds 2D lighting (`--demo=lighting`, ADR-024): CPU-baked lightmap, ambient + colored `PointLight2D`s, hard shadows from `BoxOccluder2D` and editable `PolygonOccluder2D`/`Polygon2D`, camera/light-AABB culling, `BlendMode.Multiply` composite, plus review hardening. Hardening passes ADR-021 (asset limits, path containment, GL state restore, exception safety) and ADR-022 (physics/text caches, indexed hot paths, read-only views, dependency tests + CI) are implemented. **366 tests pass**, build 0 warnings, format checks pass, all 9 demo smokes exit 0; cursor-light/zoom/window-close, UI button clicks and physics click-spawn verified with mouse automation. See [`docs/phase-16-plan.md`](docs/phase-16-plan.md), [`docs/phase-15-plan.md`](docs/phase-15-plan.md), [`docs/phase-14-plan.md`](docs/phase-14-plan.md), [`docs/demos.md`](docs/demos.md).
 
 ## Goals
 
@@ -52,19 +52,23 @@ Beryl/
 │   ├── Engine.Rendering/
 │   ├── Engine.Runtime/
 │   ├── Engine.Scene/
-│   └── Engine.Assets/
+│   ├── Engine.Assets/
+│   ├── Engine.Input/
+│   ├── Engine.Animation/
+│   ├── Engine.Physics/
+│   ├── Engine.Audio/
+│   ├── Engine.Audio.OpenAL/
+│   ├── Engine.Text/
+│   ├── Engine.UI/
+│   ├── Engine.Procedural/
+│   └── Engine.Models/
 ├── Sandbox/
-│   └── Sandbox.Game/              # composition root / sample game
-├── Tests/
-│   ├── Engine.Core.Tests/
-│   ├── Engine.Mathematics.Tests/
-│   ├── Engine.Scene.Tests/
-│   ├── Engine.Rendering.Tests/
-│   └── Engine.Assets.Tests/
-└── Assets/                        # Textures, Shaders, Fonts, Audio
+│   └── Sandbox.Game/              # composition root / sample application (9 demos)
+├── Tests/                         # 14 xUnit test projects (Engine.*.Tests)
+└── Assets/                        # Textures, Models, Fonts, Audio
 ```
 
-Future modules (`Engine.Input`, `Engine.Audio`, `Engine.Physics`, `Engine.Animation`, `Editor/Engine.Editor`) are created incrementally when their milestone begins.
+A future `Editor/Engine.Editor` module is planned; all other modules above exist.
 
 ## Prerequisites
 
@@ -90,13 +94,17 @@ dotnet test
 ## Run the Sandbox
 
 ```bash
-# interactive: opens the Milestone 1 window; close it to exit cleanly
-dotnet run --project Sandbox/Sandbox.Game
+# interactive: opens the selected demo window (default showcase); close it to exit cleanly
+dotnet run --project Sandbox/Sandbox.Game -- --demo=showcase
+dotnet run --project Sandbox/Sandbox.Game -- --demo=lighting
 
 # smoke mode: stop after N frames and exit with code 0
 # (useful for automated lifecycle verification; does not test the window close button)
-dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
+dotnet run --project Sandbox/Sandbox.Game -- --demo=physics --exit-after-frames=60
 ```
+
+Available demos: `showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`, `atlas`, `lighting`
+(see [`docs/demos.md`](docs/demos.md)).
 
 ## Documentation
 
@@ -104,8 +112,8 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 - [`docs/architecture/overview.md`](docs/architecture/overview.md) — layers, principles and module responsibilities.
 - [`docs/architecture/module-dependencies.md`](docs/architecture/module-dependencies.md) — project reference graph and rules.
 - [`docs/architecture/lifecycle.md`](docs/architecture/lifecycle.md) — initialization/shutdown order, ownership and game loop phases.
-- [`docs/architecture/rendering.md`](docs/architecture/rendering.md) — rendering layer responsibilities and Milestone 1 scope.
-- [`docs/architecture/decisions/`](docs/architecture/decisions/) — Architecture Decision Records (ADR-001…008).
+- [`docs/architecture/rendering.md`](docs/architecture/rendering.md) — rendering layers, graphics contracts and current 2D/3D/lighting/UI features.
+- [`docs/architecture/decisions/`](docs/architecture/decisions/) — Architecture Decision Records (ADR-001…024).
 - [`docs/phase-1-plan.md`](docs/phase-1-plan.md) — Phase 1 contract baseline, wave plan, and acceptance record.
 - [`docs/phase-2-plan.md`](docs/phase-2-plan.md) — Phase 2 plan: Scene foundation and 2D rendering (implemented).
 - [`docs/phase-3-plan.md`](docs/phase-3-plan.md) — Phase 3 plan: input system and interactive camera (accepted).
@@ -114,7 +122,7 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 - [`docs/phase-6-plan.md`](docs/phase-6-plan.md) — Phase 6 plan: 2D physics via wrapped Aether.Physics2D (accepted).
 - [`docs/phase-7-plan.md`](docs/phase-7-plan.md) — Phase 7 plan: audio via wrapped Silk.NET.OpenAL (accepted).
 - [`docs/phase-8-plan.md`](docs/phase-8-plan.md) — Phase 8 plan: asset database and stable asset UUID `.meta` sidecars (paused/backlog).
-- [`docs/demos.md`](docs/demos.md) — Sandbox capability demos (`--demo=showcase|physics|stress`) and capability evaluation results/gaps.
+- [`docs/demos.md`](docs/demos.md) — Sandbox capability demos and evaluation/verification notes.
 - [`docs/phase-9-plan.md`](docs/phase-9-plan.md) — Phase 9 plan: demo feedback iteration (contact events, screen-space helpers, render stats) (accepted).
 - [`docs/phase-10-plan.md`](docs/phase-10-plan.md) — Phase 10 plan: text rendering, world-space labels, and UI system with screen-relative viewports (accepted).
 - [`docs/phase-11-plan.md`](docs/phase-11-plan.md) — Phase 11 plan: 3D rendering foundation (accepted).
@@ -122,6 +130,7 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 - [`docs/phase-13-plan.md`](docs/phase-13-plan.md) — Phase 13 plan: 3D rendering polish (MSAA/culling/alpha cutoff/tiling) and OBJ model import (implemented; owner acceptance pending).
 - [`docs/phase-14-plan.md`](docs/phase-14-plan.md) — Phase 14 plan: 2D rendering optimization (accepted).
 - [`docs/phase-15-plan.md`](docs/phase-15-plan.md) — Phase 15 plan: UI images, textured buttons, 9-slice and UI system optimization (Steps 1–4 implemented; awaiting acceptance).
+- [`docs/phase-16-plan.md`](docs/phase-16-plan.md) — Phase 16 plan: 2D lighting via CPU lightmap, hard box/polygon shadows and culling (implemented; awaiting acceptance).
 - [`docs/procedural-assets.md`](docs/procedural-assets.md) — procedural texture/mesh/2D helper catalog and usage.
 - [`docs/learning/phase-1-concepts.md`](docs/learning/phase-1-concepts.md) — knowledge/concepts needed for Phase 1.
 - [`AGENTS.md`](AGENTS.md) — rules for contributors and AI agents.
@@ -132,7 +141,7 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 | --- | --- | --- |
 | 0 | Architecture definition, repository bootstrap, documentation | Done |
 | 1 | Engine Core + Platform window + OpenGL context + game loop + clear/present | Accepted on macOS |
-| 2 | Component-based Scene, Transform hierarchy, SpriteBatch 2D renderer | Implemented (2A Scene, 2B 2D renderer); 2B visual acceptance fixed and verified on macOS |
+| 2 | Component-based Scene, Transform hierarchy, `Renderer2D` batched 2D renderer | Accepted / 2B visual acceptance verified on macOS (`docs/phase-2-plan.md`) |
 | 3 | Input system and interactive camera | Accepted on macOS (`docs/phase-3-plan.md`, ADR-007) |
 | 4 | Asset system: paths, reference-counted cache/handles, texture assets | Accepted (`docs/phase-4-plan.md`, ADR-008) |
 | 5 | Sprite animation system and texture regions | Accepted (`docs/phase-5-plan.md`, ADR-009) |
@@ -144,9 +153,9 @@ dotnet run --project Sandbox/Sandbox.Game -- --exit-after-frames=30
 | 11 | 3D rendering foundation: perspective camera, meshes, depth buffer, lit material, `--demo=3d` + procedural dice | Accepted (`docs/phase-11-plan.md`, ADR-016) |
 | 12 | Procedural prototype/graybox assets: generated 2D textures, 3D graybox meshes, 2D quad helpers, `--demo=graybox` | Implemented (`docs/phase-12-plan.md`, ADR-017); automated checks + visual graybox check verified, owner acceptance pending |
 | 13 | 3D rendering polish (MSAA, culling, alpha cutoff, UV tiling, `TextureLoader` wrap) + `Engine.Models` OBJ import, `--demo=model` | Implemented (`docs/phase-13-plan.md`, ADR-018); automated checks + visual model check verified, owner acceptance pending |
-| 14 | 2D rendering optimization: camera culling, sorting/flip, texture atlas, texture-switch stats and `--demo=atlas` | Accepted (`docs/phase-14-plan.md`, ADR-019); 307 tests, all 8 demo smokes exit 0, atlas visual check verified |
-| 15 | UI images/textured button states (Step 1), 9-slice (Step 2), UI performance (Step 3), demo/docs (Step 4) | Implemented (`docs/phase-15-plan.md`, ADR-020); Steps 1–4 complete, owner acceptance pending; hardening ADR-021/022/023 implemented |
-| 16 | 2D lighting: CPU lightmap composite, colored `PointLight2D`s, hard shadows (`BoxOccluder2D` + editable `PolygonOccluder2D`/`Polygon2D`), camera/AABB light+occluder culling, `--demo=lighting` | Implemented (`docs/phase-16-plan.md`, ADR-024); owner acceptance pending; 363 tests, all 9 demo smokes exit 0, lighting screenshot verified |
+| 14 | 2D rendering optimization: camera culling, sorting/flip, texture atlas, texture-switch stats and `--demo=atlas` | Accepted (`docs/phase-14-plan.md`, ADR-019); at acceptance: 307 tests, all 8 demo smokes exit 0, atlas visual check verified |
+| 15 | UI images/textured button states (Step 1), 9-slice (Step 2), UI performance (Step 3), demo/docs (Step 4) | Implemented (`docs/phase-15-plan.md`, ADR-020); Steps 1–4 complete, owner acceptance pending; ADR-021 hardening and ADR-022 P1 follow-up implemented; ADR-023 lighting preview |
+| 16 | 2D lighting: CPU lightmap composite, colored `PointLight2D`s, hard shadows (`BoxOccluder2D` + editable `PolygonOccluder2D`/`Polygon2D`), camera/AABB light+occluder culling, `--demo=lighting` | Implemented (`docs/phase-16-plan.md`, ADR-024); owner acceptance pending; 366 tests, all 9 demo smokes exit 0, lighting screenshot + mouse verification |
 | 17+ | Remaining gaps: FBO GPU lighting, Tilemap, Camera2D feel, particles, scene serialization, audio, input/platform polish, glTF/editor | Backlog/planned |
 
 Milestone 1 is accepted only when the Sandbox builds, opens a window with an OpenGL 3.3 Core context, renders a configurable clear color through a controlled game loop, and shuts down deterministically.

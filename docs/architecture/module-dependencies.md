@@ -3,21 +3,32 @@
 This document is the authoritative description of the project reference graph.
 `AGENTS.md` states the rules; this file states the concrete edges.
 
-## 1. Current Reference Graph (Bootstrap)
+## 1. Current Reference Graph
+
+The authoritative edge list is the table in §1.1. A compact view of the current graph:
 
 ```
-                        Sandbox.Game  (composition root, Exe)
-                       /   |      |       |        \
-                      ▼    ▼      ▼       ▼         ▼
-            Engine.Core  Engine.Platform  Engine.Graphics.OpenGL  Engine.Graphics  Engine.Runtime
-                 │            │   │                  │                    │              │
-                 │            │   └──────► Engine.Core                 │              │
-                 │            ▼                                          │              │
-                 └────► Engine.Mathematics  ◄───────────────────────────┘              │
-                                                                                        │
-   Engine.Runtime ──► Engine.Core, Engine.Platform, Engine.Graphics, Engine.Input       │
-   Engine.Rendering ──► Engine.Graphics, Engine.Mathematics                             │
-   Engine.Graphics.OpenGL ──► Engine.Graphics, Engine.Platform                         │
+Sandbox.Game (composition root, Exe)
+  → all Engine.* modules + both backends (OpenGL, Audio.OpenAL) — see §1.1
+
+Layered engine edges:
+  Engine.Runtime        → Core, Platform, Graphics, Input
+  Engine.Rendering      → Graphics, Mathematics, Scene
+  Engine.Text           → Assets, Core, Graphics, Mathematics, Rendering, Scene
+  Engine.UI             → Core, Graphics, Input, Mathematics, Rendering, Text
+  Engine.Animation      → Graphics, Rendering, Scene
+  Engine.Procedural     → Assets, Graphics, Mathematics, Rendering, Scene
+  Engine.Models         → Assets, Graphics, Mathematics, Rendering
+  Engine.Physics        → Scene                                  (+ Aether.Physics2D)
+  Engine.Audio          → Assets
+  Engine.Audio.OpenAL   → Audio                                  (+ Silk.NET.OpenAL)
+  Engine.Assets         → Graphics                               (+ StbImageSharp)
+  Engine.Graphics.OpenGL→ Graphics, Platform                     (+ Silk.NET.OpenGL)
+  Engine.Platform       → Core, Input, Mathematics               (+ Silk.NET.Windowing/Input)
+  Engine.Graphics       → Core, Mathematics
+  Engine.Core           → Mathematics
+
+Leaf modules (no engine project refs): Engine.Mathematics, Engine.Scene, Engine.Input
 ```
 
 ### 1.1 Project references
@@ -31,8 +42,8 @@ This document is the authoritative description of the project reference graph.
 | `Engine.Graphics.OpenGL` | `Engine.Graphics`, `Engine.Platform` | `Silk.NET.OpenGL` |
 | `Engine.Rendering` | `Engine.Graphics`, `Engine.Mathematics`, `Engine.Scene` | — |
 | `Engine.Runtime` | `Engine.Core`, `Engine.Platform`, `Engine.Graphics`, `Engine.Input` | — |
-| `Engine.Scene` | *(none yet — adds Core/Mathematics when needed)* | — |
-| `Engine.Input` | *(none yet — uses `System.Numerics` directly)* | — |
+| `Engine.Scene` | *(none)* | — |
+| `Engine.Input` | *(none — uses `System.Numerics` directly)* | — |
 | `Engine.Assets` | `Engine.Graphics` | `StbImageSharp` |
 | `Engine.Animation` | `Engine.Graphics`, `Engine.Rendering`, `Engine.Scene` | — |
 | `Engine.Physics` | `Engine.Scene` | `Aether.Physics2D` |
@@ -137,7 +148,7 @@ Before adding any new edge, update this document and verify acyclicity.
 The bootstrap instructions proposed `Engine.Runtime → Engine.Graphics.OpenGL` and `Engine.Runtime → Engine.Scene`. The implementation deviates deliberately and per the later "Dependency Architecture" task:
 
 1. **`Engine.Runtime` does not reference `Engine.Graphics.OpenGL`.** The task requires the runtime to depend on abstractions, with `Sandbox.Game` acting as composition root. This keeps the runtime testable and backend-agnostic. If a separate bootstrap project is introduced later, the OpenGL reference moves there.
-2. **`Engine.Scene` does not exist yet.** Per "create projects incrementally", the project and its references are deferred to Phase 2.
+2. **`Engine.Scene` did not exist at bootstrap.** Per "create projects incrementally", the project and its references were deferred and added in Phase 2A (with no project references).
 3. **`Engine.Runtime` directly references `Engine.Graphics`** so it can talk to graphics contracts when coordinating render (this is an abstraction, not a backend).
 4. **`Sandbox.Game` references `Engine.Platform` and `Engine.Graphics.OpenGL`** so it can construct the window and the OpenGL backend and inject them into the runtime.
 5. **`Directory.Build.props` is the single source of truth for `TargetFramework`, `Nullable` and `ImplicitUsings`.** Individual `.csproj` files omit them.
@@ -207,6 +218,15 @@ Authority for the Phase 1 API surface is `docs/phase-1-plan.md` plus the XML-doc
   reference `Engine.Graphics` only.
 - Asset identity is `(Type, AssetPath)`; no global UUIDs were added (editor GUIDs deferred to the
   serialization/editor phase per ADR-008).
+
+### Phase 14 + Phase 16 note (2D rendering optimization and 2D lighting)
+
+- No new projects, packages or reference edges were added.
+- Phase 14 added culling/sorting/flip/atlas/statistics in `Engine.Rendering`/`Engine.Assets`.
+- Phase 16 added `Engine.Mathematics.Polygon2D`, `PointLight2D`, `BoxOccluder2D`,
+  `PolygonOccluder2D`, `Lighting2DRenderer`/`Lighting2DStats` in existing modules and
+  `BlendMode.Multiply` in `Engine.Graphics`/`Engine.Graphics.OpenGL`; `--demo=lighting` uses existing
+  `Sandbox.Game` references. Review hardening changed behavior/docs only, not the graph.
 
 ### Phase 15 note (UI images/9-slice/optimization)
 

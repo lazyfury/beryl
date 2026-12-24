@@ -13,7 +13,8 @@ Turn the additive-overlay lighting preview into a reusable engine-level 2D light
   lights and shapes sweep shadows correctly).
 - **Culling**:
   - light culling by camera-visible world bounds (offscreen lights skipped before baking),
-  - occluder culling by camera bounds and per-light world AABB,
+  - occluder culling by relevance (camera bounds or a visible shadow-casting light's world AABB)
+    and per-light world AABB,
   - pixel loop restricted to each light's screen-space bounding box (no full-canvas light loops).
 - **Diagnostics** (`Lighting2DStats`) proving culling/shadow work.
 - **Demo** `--demo=lighting` upgraded to use the engine lighting renderer, with occluder crates,
@@ -32,7 +33,7 @@ Compared alternatives:
 3. **Chosen: CPU-baked low-resolution lightmap + Multiply composite**.
    - `Lighting2DRenderer` bakes an RGBA lightmap for the camera's visible world rectangle
      (default max dimension 256, bilinear upscaled) from ambient + visible lights, with hard shadow
-     rays against occluder box edges.
+     rays against occluder box/polygon edges.
    - Uploads it to a cached texture and draws a world-space quad with `BlendMode.Multiply`
      (`DstColor, Zero`) over the already-rendered sprites, then restores `Alpha`.
    - Deterministic CPU math is unit-testable without a GPU context; zero new GPU state APIs beyond one
@@ -59,28 +60,29 @@ Compared alternatives:
   the entity transform.
 - `Lighting2DStats` readonly record struct: visible/culled light counts, visible/culled occluder
   counts, shadow ray/segment test count, lightmap dimensions.
-- `Lighting2DRenderer : IDisposable` (device + optional `MaxLightmapDimension`, default 256, capped
-  1024): `AmbientColor`, `Stats`, `Render(Renderer2D renderer, Scene scene, Camera2D camera,
+- `Lighting2DRenderer : IDisposable` (constructor `(device, maxLightmapDimension = 256)`, capped
+  1024; exposes `MaxLightmapDimension`): `AmbientColor`, `Stats`, `Render(Renderer2D renderer, Scene scene, Camera2D camera,
   float aspectRatio)` (called inside active world pass after sprites), `GetLightmapPixel(x, y)` for
-  diagnostics/tests; owns the lightmap texture, reallocates on aspect/resolution change, restores
-  `BlendMode.Alpha` after the composite.
+  diagnostics/tests; owns the lightmap texture, reallocates on aspect/resolution change (creating the
+  new texture before disposing the old one), restores `BlendMode.Alpha` after the composite.
 
 ### 3.3 Baking algorithm
 1. Resolve camera `WorldBounds2D` for aspect; choose lightmap size preserving aspect with
    `max(width, height) <= MaxLightmapDimension`.
 2. Fill float RGB accumulator with ambient RGB.
 3. Collect visible lights (`Enabled`, AABB intersects camera bounds; offscreen → culled count) with
-   world position = transform origin. Collect visible occluders from both `BoxOccluder2D` (4 corners)
-   and `PolygonOccluder2D` (N points), transformed by the entity world matrix into a reused flat point
-   buffer; world AABB intersects camera bounds, otherwise culled count.
+   world position = transform origin. Collect occluders from both `BoxOccluder2D` (4 corners) and
+   `PolygonOccluder2D` (N points), transformed by the entity world matrix into a reused flat point
+   buffer; keep occluders whose world AABB intersects camera bounds or a visible shadow-casting
+   light's radius AABB, otherwise culled count.
 4. For each visible light:
    - Compute world AABB and clip to camera pixel rectangle; per-light cull occluders whose world AABB
      does not intersect the light AABB; build candidate segment list.
    - For each pixel in that rectangle: skip outside light radius; smooth falloff
      `t = 1 - d/r; f = t*t*(3-2t)`; if `CastShadows` and candidate segments exist, first test the
-     ray against the occluder AABB (slab test) and only then test the four edges (2D cross-product
-     intersection, counting actual edge tests) and skip if blocked; accumulate
-     `light.Color * Intensity * f`.
+     ray against the occluder AABB (slab test) and only then test each occluder edge (4 for boxes,
+     N for polygons; 2D cross-product intersection, counting actual edge tests) and skip if blocked;
+     accumulate `light.Color * Intensity * f`.
 5. Clamp accumulator to [0,1], write RGBA8 lightmap pixels (row 0 = world top), update texture region;
    draw world quad with `BlendMode.Multiply`.
 
@@ -97,32 +99,46 @@ Compared alternatives:
 ## 4. Tests
 
 `Tests/Engine.Rendering.Tests`:
-- `Lighting2DRenderer_CullsOffscreenLightsAndOccluders`: visible/culled counts, lightmap size bounds,
-  composite uses Multiply then restores Alpha.
-- `Lighting2DRenderer_CastsShadowBehindOccluder`: sample lightmap behind occluder vs lit side; shadow
-  pixel near ambient, lit pixel brighter; disabling `CastShadows` brightens the shadow pixel.
-- `Lighting2DRenderer_RespectsLightRadiusAndAmbient`: outside radius stays ambient; ambient color
-  affects unlit pixels.
-- `Lighting2DRenderer_Resize...` or validation test for aspect-size changes/reallocation and argument
-  validation.
-- `Renderer2DTests.SetBlendMode_...` extended/reused for `Multiply`.
-- Component validation tests (`PointLight2D`, `BoxOccluder2D`, `PolygonOccluder2D` editing/validation).
-- `Polygon2DTests` (copy/area/edges/concave/validation) and polygon occluder shadow/culling/editing
-  tests in `Lighting2DTests`.
+- `Render_CullsOffscreenLightsAndOccluders_AndCompositesWithMultiply`: visible/culled counts,
+  lightmap size bounds, composite uses Multiply then restores Alpha.
+- `Render_CastsHardShadowBehindOccluder_AndDisablingShadowsRemovesIt`: sample lightmap behind
+  occluder vs lit side; shadow pixel near ambient, lit pixel brighter; disabling `CastShadows`
+  brightens the shadow pixel.
+- `Render_ResizesLightmapForAspectRatio_AndValidatesState`: aspect-size changes/reallocation and
+  argument validation.
+- `Renderer2DTests.SetBlendMode_FlushesCurrentBatch_AndResetsAfterEnd`: blend-mode flush/reset and
+  `Multiply` mapping.
+- Component validation tests (`Components_ValidateInputsAndDefaults`,
+  `PolygonOccluder2D_EditsPointsAndValidates`).
+- `Polygon2DTests` (copy/area/edges/concave/validation) and
+  `Render_CastsPolygonOccluderShadow_AndCullsPolygonOccluders`.
+- Review hardening tests: `Render_OffscreenLightCastsShadowFromOccluderOutsideCameraBounds`,
+  `Render_ClampsOverexposedLightToWhite`, `Render_RecoversAfterLightmapTextureCreationFailure`.
 
 ## 5. Verification (macOS, .NET SDK 10.0.405)
 
-- `dotnet build`: 0 warnings; `dotnet test`: **363 passed** (Mathematics 7 incl. 3 `Polygon2D` tests;
-  Rendering 63 incl. 6 lighting tests; architecture dependency rules pass).
+- `dotnet build`: 0 warnings; `dotnet test`: **366 passed** (Mathematics 7 incl. 3 `Polygon2D` tests;
+  Rendering 66 incl. 9 lighting tests; architecture dependency rules pass).
+- Review pass fixes: occluders outside camera bounds are retained when they intersect a visible
+  shadow-casting light's AABB (preserves shadows from offscreen lights overlapping the view);
+  `ToByte` clamps overexposed lights before integer conversion; lightmap reallocation creates the
+  new texture before disposing the old one (failure-safe); Multiply composite restores Alpha via
+  `try/finally`; `Polygon2D` rejects non-finite area from extreme coordinates; `Lighting2DStats` /
+  renderer docs cover polygon occluders. New tests: offscreen-light/offscreen-occluder shadow,
+  overexposed clamp, reallocation failure recovery.
 - `dotnet format` whitespace/style/analyzers: pass.
 - All 9 Sandbox demos smoke (`--exit-after-frames=60`/`90`) exit 0.
 - `--demo=lighting --exit-after-frames=90` log:
-  `lights=4 (culled=0), occluders=13 (culled=0), shadowRayTests≈62k–84k, lightmap=256x154,
-  avgFrame≈12 ms` (AABB slab prefilter keeps edge tests low).
+  `lights=4 (culled=0), occluders=13 (culled=0), shadowRayTests≈60k–125k, lightmap=256x154,
+  avgFrame≈12–20 ms` (AABB slab prefilter keeps edge tests low).
 - macOS screenshot verified: colored warm/cyan/magenta light pools, hard shadow wedges cast behind
   crates/pillars/orbs and the rotating concave arrow/pentagon polygon occluders, dark-blue ambient
   unlit areas, cursor light, HUD text; deterministic unit tests verify offscreen light/occluder
   culling counts, box and polygon shadow on/off pixels, and polygon point editing.
+- Interactive mouse verification: cursor light pool and its shadow wedge follow mouse movement,
+  wheel zoom changes camera scale, red window close button exits cleanly (code 0); `--demo=ui`
+  button clicks update `Clicks` and toggle the world label; `--demo=physics` left clicks spawn a
+  ball and box at the cursor.
 
 ## 6. Limitations / Future Work
 

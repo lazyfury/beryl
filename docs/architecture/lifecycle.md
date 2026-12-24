@@ -8,14 +8,26 @@ This document defines the required startup/shutdown order, resource ownership ru
 2. **Initialize platform/window** — `Engine.Platform` creates the desktop window and registers event handlers.
 3. **Create graphics context** — the window integration creates and owns the OpenGL 3.3 Core Profile context. The context must be current on the thread that will use it.
 4. **Initialize graphics backend** — `Engine.Graphics.OpenGL` binds to the active context (resolves GL entry points / validates version) and exposes a graphics device implementing `Engine.Graphics` contracts.
-5. **Initialize engine systems** — `Engine.Runtime` initializes runtime services (core systems, rendering coordinator, future scene and input systems) with the injected abstractions.
-6. **Start application** — transition to running state; application-level `OnStart` hooks run.
+5. **Initialize engine systems** — the composition root constructs `EngineRuntime` with the
+   initialized window, graphics device, application, `RuntimeOptions`, logger and optional
+   `IInputSystem` (owned by the composition root). `Run()` creates the game loop and the
+   application's `OnStart` initializes its resources (renderers, UI, assets, audio sources, demo
+   scene) while the context is current.
+6. **Start application** — transition to running state; `IApplication.OnStart` runs. Demos create
+   their renderer/text/UI/lighting GPU resources here.
 7. **Run game loop** — process events and frames until a quit request (window close or explicit exit).
-8. **Stop game systems** — runtime stops systems in reverse initialization order and releases CPU-side state.
+8. **Stop game systems** — `IApplication.OnStop` runs if `OnStart` succeeded (even when a later loop
+   phase throws); runtime releases loop state. Application/demo `Dispose` (renderers, UI/text, asset
+   handles, audio sources, physics worlds) runs next while the context is still current.
 9. **Dispose GPU resources** — all graphics resources owned by rendering/scene/backend are disposed while the context is current.
 10. **Dispose graphics backend** — backend releases its own state.
 11. **Destroy window/context** — platform destroys the context (if it owns it) and the window.
 12. **Exit application** — final cleanup; unmanaged resources released.
+
+Concrete construction order in `Sandbox/Sandbox.Game/Program.cs`: window → input source/input system
+→ graphics device → asset manager/loaders → optional audio device → demo → `SandboxApplication`
+(creates `Renderer2D`) → `EngineRuntime`, then `runtime.Run()` drives `OnStart` → game loop → `OnStop`;
+disposal is listed in §1.1.
 
 **Invariant:** no GPU resource is disposed or created after step 11 begins.
 
@@ -23,13 +35,18 @@ Shutdown must be idempotent-safe: a normal close, an exception in the loop, and 
 
 ### 1.1 Ownership split (Phase 1, ADR-004)
 
+- The concrete Sandbox teardown order in `Sandbox/Sandbox.Game/Program.cs` is:
+  `runtime.Dispose()` → `application.Dispose()` (demo resources + `Renderer2D`) → `audioDevice.Dispose()`
+  → `assetManager.Dispose()` → `inputSource.Dispose()` → `device.Dispose()` → `window.Dispose()`, with
+  each step in its own try/catch so all resources are attempted and failures aggregate into a non-zero
+  exit code.
 - **Composition root (`Sandbox.Game`)** performs steps 1–4 and 9–12 of the object lifecycle: it
   constructs and initializes the concrete window (`IPlatformWindow`) and graphics device
   (`IGraphicsDevice`), and disposes them in strict reverse order after the runtime finishes:
   `runtime.Dispose()` → `device.Dispose()` → `window.Dispose()`.
-- **`Engine.Runtime`** performs steps 5–8: initializes/stops application systems, runs the loop, and
-  invokes `IApplication.OnStart`/`OnStop` (including on failure paths). It never disposes the window or
-  graphics device.
+- **`Engine.Runtime`** performs steps 5–8: constructs/starts the game loop, invokes
+  `IApplication.OnStart`/`OnStop` (`OnStop` runs when `OnStart` completed, including on later loop
+  failure paths), and releases loop state. It never disposes the window, graphics device or application.
 - **Composition root** also owns the input source (Phase 3), the `AssetManager` (Phase 4) and the audio
   device (Phase 7). Asset handles are released by their owning application objects before
   `AssetManager.Dispose()`; the manager releases any remaining cached assets (including GPU textures)
@@ -47,8 +64,9 @@ Shutdown must be idempotent-safe: a normal close, an exception in the loop, and 
 | OpenGL context | Platform/window integration | Created in step 3, current for steps 4–10, destroyed in step 11. |
 | Graphics device / backend state | `Engine.Graphics.OpenGL` | Created in step 4, disposed in step 10. |
 | GPU resources (buffers, shaders, textures, VAOs, framebuffers) | Created and disposed by their owning graphics objects; CPU-side descriptions belong to the caller | Created/disposed between steps 4 and 9 while context is current. |
-| Runtime services / render coordinator | `Engine.Runtime` | Created in step 5, stopped in step 8. |
-| Scene entities and components | `Engine.Scene` via composition root | Updated in loop; disposed in step 8 (CPU-side); GPU handles released in step 9. |
+| Runtime services / game loop | `Engine.Runtime` (`EngineRuntime`) | Created in step 5, stopped in step 8; coordinates lifecycle only, does not own renderers. |
+| Renderers (`Renderer2D`, `Renderer3D`, `Lighting2DRenderer`), `TextRenderer`, `UISystem` | Application/demo (composition-root side) | Created during `OnStart` while context is current; disposed in application `Dispose` before device/context teardown. |
+| Scene entities and components | `Engine.Scene` via composition root/application | Updated in loop; `Scene` has no `IDisposable`; component-owned GPU resources (textures/meshes) are released by their owners before device disposal. |
 | Input source (`IInputSource`, wraps the Silk input context) | Composition root | Created after window init, advanced by the runtime through `IInputSystem.Update()`; disposed before the window/context is destroyed. |
 | Asset cache, handles and texture assets (`AssetManager`, `AssetHandle<T>`, `TextureAsset`) | Composition root creates `AssetManager`; handle owners release handles; manager owns cached assets | Created after device init; handles disposed before manager, manager disposed before input source/device/window while the context is current. |
 | Physics system/worlds (`PhysicsSystem`) | Application (or composition root) | CPU-only; stepped in `OnFixedUpdate`; `Dispose` clears tracked worlds before the application exits. |
@@ -77,16 +95,14 @@ Rules:
 `Engine.Core.GameLoop` drives the phases through the `IGameLoopHost` contract implemented by
 `Engine.Runtime`. Each iteration of the game loop runs in this order:
 
-1. **Event processing** — poll/dispatch window and input events (resize, close, keyboard/mouse), then advance the injected input system exactly once (`IInputSystem.Update()`, Phase 3 / ADR-007) so the frame's fixed and variable updates observe one consistent input snapshot. A close request sets the stop flag; the current frame still completes predictably.
-2. **Fixed update** — advance simulation in fixed increments (`fixedDeltaTime`, e.g. 1/60 s) using an accumulator. Applications invoke fixed-step systems here, for example `PhysicsSystem.Step(scene, dt)` (Phase 6):
+1. **Event processing** — `IPlatformWindow.DoEvents()` polls/dispatches window and input events (resize, close, keyboard/mouse), then the runtime advances the injected input system exactly once (`IInputSystem.Update()`, Phase 3 / ADR-007) so the frame's fixed and variable updates observe one consistent input snapshot. A close/stop request observed here stops the loop before fixed update/render for that frame. (A stop requested during `OnUpdate`, e.g. Escape or the smoke-test frame limit, still lets the current frame render/present and then stops.)
+2. **Fixed update** — advance simulation in fixed increments (`fixedDeltaTime`, e.g. 1/60 s) using an accumulator after clamping frame elapsed time to `MaxFrameDelta`. Applications invoke fixed-step systems here, for example `PhysicsSystem.Step(scene, dt)` (Phase 6):
    - `accumulator += elapsedTime`
    - while `accumulator >= fixedDeltaTime` and `steps < maxCatchUpSteps`: run fixed update, `accumulator -= fixedDeltaTime`
-   - If the catch-up cap is reached, discard or clamp excess accumulator time to avoid a runaway spiral (documented policy in Core).
-3. **Variable update** — run variable update with elapsed frame time (for non-simulation logic). The
-   application may advance eager systems here, for example `SpriteAnimationSystem.Update(scene, dt)`
-   (Phase 5); animators remain passive data/components.
-4. **Render** — clear the framebuffer (`RuntimeOptions.ClearColor`), then invoke the application render hook (`IApplication.OnRender`) which submits draw work through `Engine.Rendering` / `Engine.Graphics` contracts. World pass: sprites plus world-space labels (`TextRenderer.DrawWorldLabels`). Screen pass: UI viewports via `UISystem.Draw` (each viewport uses `Renderer2D.BeginScreen` with optional scissor clipping). Rendering may interpolate between previous/current fixed states using the accumulator remainder.
-5. **Present** — swap buffers on the window/context.
+   - If the catch-up cap is reached with backlog remaining (`accumulator >= fixedDeltaTime`), `GameLoop` discards the remaining accumulator to avoid a runaway spiral.
+3. **Variable update** — run `IApplication.OnUpdate(GameTime)` with elapsed frame time, total time, fixed-step count and interpolation alpha (for non-simulation logic). The application may advance eager systems here, for example `SpriteAnimationSystem.Update(scene, dt)` (Phase 5); animators remain passive data/components.
+4. **Render** — clear the framebuffer (`RuntimeOptions.ClearColor`), then invoke `IApplication.OnRender(GameTime)`. The Sandbox world pass uses `Renderer2D` (`Begin(camera)` with culling, `DrawSprites(scene)`, demo world hook such as (`TextRenderer.DrawWorldLabels`, 2D lighting composite), `End`); the screen pass uses `Renderer2D.BeginScreen` for UI viewports via `UISystem.Draw` (each viewport clips with scissor). 3D demos draw meshes with `Renderer3D` in `OnRender3D`. Rendering may interpolate between previous/current fixed states using the accumulator remainder.
+5. **Present** — swap buffers on the window/context (`IGraphicsDevice.Present`).
 
 Simulation correctness must not depend on rendering frame rate.
 

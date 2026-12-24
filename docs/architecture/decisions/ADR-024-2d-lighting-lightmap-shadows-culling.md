@@ -22,8 +22,9 @@ testable without a GPU context, and a clear upgrade path to a future FBO/shader 
    hardware-dependent tests. Deferred.
 2. **Keep additive overlay only** — cannot subtract light in shadow, no occlusion.
 3. **Chosen: CPU-baked low-res lightmap + Multiply composite** — deterministic, testable, supports
-   colored point lights and hard shadows from box occluders, camera/AABB culling and per-light pixel
-   bounds; reuses existing texture upload and `Renderer2D` batching with one new blend mode.
+   colored point lights and hard shadows from box and polygon occluders, camera/light-AABB culling
+   and per-light pixel bounds; reuses existing texture upload and `Renderer2D` batching with one new
+   blend mode.
 
 ## Decision
 
@@ -33,10 +34,11 @@ testable without a GPU context, and a clear upgrade path to a future FBO/shader 
   `BoxOccluder2D`, editable `PolygonOccluder2D` scene components and
   `Lighting2DRenderer`/`Lighting2DStats` in `Engine.Rendering` (no new project references/packages).
 - `Lighting2DRenderer.Render` bakes an aspect-preserving lightmap (max dimension configurable, default
-  256, cap 1024) for camera visible bounds: ambient fill, camera-bounds culling of lights/occluders,
-  per-light AABB occluder candidate culling, per-light pixel bounds, smooth radial falloff, ray/AABB
-  slab prefilter then hard segment shadow tests against box edges; uploads texture and draws a world
-  quad with Multiply, restoring Alpha.
+  256, cap 1024) for camera visible bounds: ambient fill, camera-bounds light culling, occluder
+  relevance (camera bounds or a visible shadow-casting light's AABB), per-light AABB occluder
+  candidate culling, per-light pixel bounds, smooth radial falloff, ray/AABB slab prefilter then hard
+  segment shadow tests against box/polygon edges; uploads texture and draws a world quad with
+  Multiply, restoring Alpha.
 - Upgrade `--demo=lighting`: orbiting/cursor `PointLight2D` entities, crate `BoxOccluder2D`s, HUD and
   periodic stats log (light/occluder counts, culled counts, shadow ray tests, lightmap size).
 - Tests cover culling counts, shadow occlusion on/off, radius/ambient behavior, validation/resize and
@@ -50,8 +52,12 @@ testable without a GPU context, and a clear upgrade path to a future FBO/shader 
 - Limits: CPU bake at low resolution (bilinear upscaled), hard shadows only, no normal maps/specular/
   soft shadows; polygon occluders assume simple polygons (self-intersection not validated); lightmap
   pixel cost scales with visible light screen area.
-- Verification: 363 tests pass (Mathematics 7 incl. 3 `Polygon2D` tests; Rendering 63 incl. 6 lighting
+- Verification: 366 tests pass (Mathematics 7 incl. 3 `Polygon2D` tests; Rendering 66 incl. 9 lighting
   tests), build 0 warnings, format checks pass, all 9 demo smokes exit 0; `--demo=lighting` logs
-  `lights=4, occluders=13 (11 box + 2 rotating polygon), lightmap=256x154, shadowRayTests≈62k–84k,
-  avgFrame≈12 ms`; macOS screenshot confirms moving colored light pools, box/polygon hard shadow
-  wedges, ambient darkness and HUD.
+  `lights=4, occluders=13 (11 box + 2 rotating polygon), lightmap=256x154, shadowRayTests≈60k–125k,
+  avgFrame≈12–20 ms`; macOS screenshot confirms moving colored light pools, box/polygon hard shadow
+  wedges, ambient darkness and HUD; mouse verification confirms cursor light, wheel zoom, clean
+  window-button exit, UI button clicks and physics click-spawn.
+- Review hardening: offscreen-light/offscreen-occluder shadow culling, overexposure byte clamping,
+  lightmap texture reallocation exception safety, try/finally blend restore, finite polygon area
+  validation and polygon-aware stats/renderer docs (3 new Rendering tests).

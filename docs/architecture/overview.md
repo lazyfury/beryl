@@ -36,11 +36,14 @@ This document is a map. Detailed rules live in:
 └───────────────┬───────────────────────────┬──────────────────┘
                 │                           │
 ┌───────────────▼────────────┐  ┌───────────▼──────────────────┐
-│ Abstractions               │  │ Simulation (future)           │
+│ Abstractions               │  │ Scene / content / simulation │
 │   Engine.Core              │  │   Engine.Scene                │
-│   Engine.Graphics          │  │   Engine.Assets / Physics /   │
-│   Engine.Platform          │  │   Audio / Animation           │
-│   Engine.Mathematics       │  │                               │
+│   Engine.Graphics          │  │   Engine.Assets              │
+│   Engine.Platform          │  │   Engine.Physics             │
+│   Engine.Mathematics       │  │   Engine.Audio               │
+│                            │  │   Engine.Animation           │
+│                            │  │   Engine.Text / Engine.UI    │
+│                            │  │   Engine.Procedural / Models │
 └───────────────┬────────────┘  └──────────────────────────────┘
                 │ implemented by
 ┌───────────────▼──────────────────────────────────────────────┐
@@ -56,22 +59,22 @@ Dependency direction is always downward (or sideways within the same layer when 
 
 | Module | Responsibility | Status |
 | --- | --- | --- |
-| `Engine.Mathematics` | Shared math helpers built on `System.Numerics`; no engine dependencies. | Implemented (`Color`) |
+| `Engine.Mathematics` | Shared math helpers built on `System.Numerics`; no engine dependencies. | Implemented (`Color`, `Polygon2D`) |
 | `Engine.Core` | Application lifecycle contracts, game loop, time management, logging. | Implemented |
-| `Engine.Platform` | Window abstraction, platform/OS services, Silk.NET window + context + input backend (`SilkInputSource`). | Implemented (Phase 3 adds input source) |
-| `Engine.Graphics` | Backend-independent graphics contracts: device, shaders, buffers, textures, vertex arrays, render targets. | Implemented (Phase 2B contracts) |
+| `Engine.Platform` | Window/context abstractions; Silk.NET window + OpenGL context + input source (`SilkInputSource`). | Implemented (Phase 3 input source) |
+| `Engine.Graphics` | Backend-independent graphics contracts: device, shaders, buffers, textures, vertex arrays, blend/cull/depth/scissor state. | Implemented (no render-target/framebuffer contract yet) |
 | `Engine.Graphics.OpenGL` | OpenGL 3.3 Core implementation of graphics contracts, context-dependent resources, state. | Implemented (device + shader/buffer/texture/vertex array) |
-| `Engine.Rendering` | Render orchestration, 2D/3D cameras/renderers, stats. | Implemented (`Camera2D`/`Renderer2D`, Phase 11 `Camera3D`/`Mesh`/`Renderer3D`) |
-| `Engine.Runtime` | Coordinates engine systems, owns runtime initialization/shutdown, drives frame phases. | Implemented (`EngineRuntime`, `OnRender` + input advance hooks) |
-| `Sandbox.Game` | Composition root and sample application. | Implemented (2D renderer demo) |
-| `Engine.Scene` | Scene, Entity, Component, Transform, component lifecycle. | Implemented (Milestone 2A) |
-| `Engine.Assets` | Asset loading, paths, handles, cache, texture assets, lifetime. | Implemented (Phase 4); asset database/UUID proposal deferred (`docs/phase-8-plan.md`) |
+| `Engine.Rendering` | Render orchestration, 2D/3D cameras and renderers, 2D lighting, stats. | Implemented (`Camera2D`/`Renderer2D`, Phase 11 `Camera3D`/`Mesh`/`Renderer3D`, Phase 16 `Lighting2DRenderer`) |
+| `Engine.Runtime` | Coordinates engine systems, owns runtime initialization/shutdown sequence, drives frame phases through `IApplication`. | Implemented (`EngineRuntime`; no Scene/Rendering ref) |
+| `Sandbox.Game` | Composition root and 9 capability demos. | Implemented |
+| `Engine.Scene` | Scene, Entity, Component, Transform hierarchy, component lifecycle. | Implemented (Milestone 2A) |
+| `Engine.Assets` | Asset loading, paths, handles, cache, texture assets, sprite atlases, limits; lifetime. | Implemented (Phase 4 + hardening/atlas) |
 | `Engine.Input` | Backend-agnostic input contracts and deterministic frame-state logic (`InputSystem`). | Implemented (Phase 3) |
 | `Engine.Animation` | Sprite animation clips, animator component, animation system. | Implemented (Phase 5) |
 | `Engine.Physics` | 2D rigidbodies/colliders and `PhysicsSystem` wrapping Aether.Physics2D. | Implemented (Phase 6) |
 | `Engine.Audio` / `Engine.Audio.OpenAL` | Audio clips, WAV loader, device/source contracts, OpenAL backend wrapper. | Implemented (Phase 7) |
 | `Engine.Text` | Font assets, text layout, glyph atlas/rendering, world-space `TextLabel`. | Implemented (Phase 10) |
-| `Engine.UI` | Retained UI tree, screen-relative viewports, panels/labels/buttons, input. | Implemented (Phase 10) |
+| `Engine.UI` | Retained UI tree, screen-relative viewports, panels/labels/buttons, images/9-slice, input, stats. | Implemented (Phase 10 + Phase 15) |
 | `Engine.Procedural` | Deterministic procedural textures, prototype/graybox meshes, 2D quad helpers. | Implemented (Phase 12) |
 | `Engine.Models` | OBJ model import, `MeshAsset` GPU mesh ownership/bounds, `ObjMeshLoader`. | Implemented (Phase 13) |
 | `Editor/Engine.Editor` | Scene editor. | Future |
@@ -85,7 +88,10 @@ Dependency direction is always downward (or sideways within the same layer when 
 `Engine.Graphics` contains only backend-agnostic contracts and CPU-side descriptions. `Engine.Graphics.OpenGL` contains the only code that calls OpenGL. No OpenGL handle (`uint` names, Silk.NET GL types) may leak into `Engine.Graphics`, `Engine.Rendering`, `Engine.Scene` or game code.
 
 ### 4.3 Rendering vs Scene
-`Engine.Rendering` consumes render data (draw items, cameras, transforms). `Engine.Scene` owns entity/component state. They exchange data through stable interfaces or data-transfer records; neither depends on a concrete backend. `Engine.Runtime` mediates the coordination.
+`Engine.Rendering` consumes render data (components/transforms) from `Engine.Scene` and draws through
+backend-agnostic `Engine.Graphics` contracts; `Engine.Scene` stays independent of rendering/backends.
+The composition root/application coordinates updates and render passes — `Engine.Runtime` has no
+project reference to `Engine.Scene` or `Engine.Rendering`.
 
 ### 4.4 Platform vs Graphics
 `Engine.Platform` owns the window and creates/owns the OpenGL context through the window integration. `Engine.Graphics.OpenGL` consumes the context handle exposed by Platform (via an abstraction owned by Platform/Graphics) and performs all GL work on the owning thread.
@@ -195,7 +201,7 @@ Phase 13 is **implemented** (3D rendering polish + OBJ model import; see `docs/p
 ADR-018): MSAA window option, face culling, alpha cutoff, UV tiling/offset, `TextureLoader` wrap,
 `Engine.Models` (`MeshAsset`/`ObjMeshLoader`), sample `Assets/Models/crate.obj` and `--demo=model` —
 289 tests, build 0 warnings, all seven demo smokes exit 0, visual model screenshot verified. Owner
-acceptance is pending. Phase 14 (**2D rendering optimization**, incremental per ADR-019) is in
+acceptance is pending. Phase 14 (**2D rendering optimization**, incremental per ADR-019) is
 **accepted**: camera culling/`CulledQuadCount`;
 `SortingOrder`/`FlipX`/`FlipY`/`DrawSprites(Scene)` stable sorted path; `SpriteAtlasBuilder`/
 `SpriteAtlas` deterministic shelf-packing with edge-extrusion padding; `TextureSwitchCount` stats and
@@ -210,12 +216,15 @@ Phase 16 (`--demo=lighting`, ADR-024) adds 2D lighting components (`PointLight2D
 editable `PolygonOccluder2D` + `Engine.Mathematics.Polygon2D`) and `Lighting2DRenderer` (CPU-baked
 lightmap default max 256px, smooth colored lights, hard box/polygon shadows with ray/AABB culling,
 camera/light culling, `Lighting2DStats`, `BlendMode.Multiply` composite) and upgrades the lighting
-demo with rotating concave/pentagon polygon occluders, shadows/culling HUD/stats; 363 tests, build
-0 warnings, all 9 demo smokes exit 0, screenshot verified. FBO/shader lighting/normal maps remain
-future GPU work.
+demo with rotating concave/pentagon polygon occluders, shadows/culling HUD/stats; 366 tests, build
+0 warnings, all 9 demo smokes exit 0, screenshot + mouse interaction verified. Review hardening fixed
+offscreen-light/occluder culling, overexposure clamping, lightmap reallocation exception safety and
+blend-mode restore. FBO/shader lighting/normal maps remain future GPU work.
 Hardening pass ADR-021 adds shared asset resource limits, path/symlink containment, GL binding restore
 and texture/scissor validation, component/pass exception safety and removal of the unused
 `Engine.Runtime → Engine.Rendering` reference. P1 follow-up ADR-022 adds physics/body and world-text
 layout caches, indexed hot-path traversal, read-only public collection views, architecture dependency
 tests and a GitHub Actions CI workflow.
 See `README.md` for the roadmap.
+
+Note: `docs/phase-8-plan.md` (asset database/UUID `.meta` sidecars, ADR-012) remains paused/deferred.

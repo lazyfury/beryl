@@ -10,9 +10,9 @@ Phase 14 (2D rendering optimization) was accepted by the owner. Decisions are re
 | Step | Content | Status |
 | --- | --- | --- |
 | 1 | `UIImage` widget + textured `UIButton` state textures/regions (normal/hover/pressed) + tests | **Implemented** |
-| 2 | 9-slice image widget (border insets, 9-quad rendering, validation, tests) | **Implemented — awaiting confirmation** |
-| 3 | UI system performance: layout dirty caching/single resolve, allocation-free ordered traversal, UI stats + tests | **Implemented — awaiting confirmation** |
-| 4 | Update `--demo=ui` for 9-slice/UI performance, final visual screenshot/smoke runs, Phase 15 docs/QA | **Implemented — awaiting confirmation** |
+| 2 | 9-slice image widget (border insets, 9-quad rendering, validation, tests) | **Implemented** |
+| 3 | UI system performance: layout dirty caching/single resolve, allocation-free ordered traversal, UI stats + tests | **Implemented** |
+| 4 | Update `--demo=ui` for 9-slice/UI performance, final visual screenshot/smoke runs, Phase 15 docs/QA | **Implemented** |
 
 ### Step 1 delivered
 

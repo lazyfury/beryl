@@ -406,42 +406,39 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `TextureOffset`, `CullMode`), `Renderer3D` shader/overload/culling state; new `Engine.Models`
   (`MeshAsset`, `ObjMeshLoader` OBJ geometry parser, `Assets/Models/crate.obj`), Sandbox
   `--demo=model`; 18 new Models tests + 2 new Rendering tests; ADR-018 accepted.
-- Phase 14 (2D rendering optimization, incremental): **Step 1 implemented, awaiting owner confirmation** —
-  `WorldBounds2D`, `Camera2D.GetVisibleWorldBounds(aspect)`, `Renderer2D.Begin(camera, enableCulling)`
+- Phase 14 (2D rendering optimization, incremental): **accepted** —
+  Step 1 implemented (confirmed; advanced to Step 2): `WorldBounds2D`, `Camera2D.GetVisibleWorldBounds(aspect)`, `Renderer2D.Begin(camera, enableCulling)`
   (existing `Begin(camera)` culls by default; `BeginScreen` never culls), world-AABB skip before
   batch/flush, `Renderer2DStats.CulledQuadCount`, stress log `culled`; 6 new Rendering tests (Rendering
-  48); ADR-019 accepted. Steps 2 (sorting/flip), 3 (texture atlas), 4 (stats/benchmark/docs) pending
-  owner confirmation. Future 2D backlog recorded in `docs/phase-14-plan.md`.
-- Phase 14 Step 2 (2D sorting/flip): **implemented, awaiting owner confirmation** —
+  48); ADR-019 accepted. Future 2D backlog recorded in `docs/phase-14-plan.md`.
+- Phase 14 Step 2 (2D sorting/flip): **implemented (confirmed; advanced to Step 3)** —
   `SpriteRenderer.SortingOrder` (stable insertion ties), `FlipX`/`FlipY`,
   `Renderer2D.DrawSprite(..., region, flipX, flipY)` overload, reusable-entry
   `Renderer2D.DrawSprites(Scene)` sorted draw path, Sandbox world pass uses `DrawSprites`; 5 new
-  Rendering tests (Rendering 53); Step 3 (atlas) and Step 4 (stats/benchmark) pending confirmation.
-- Phase 14 Step 3 (2D texture atlas): **implemented, awaiting owner confirmation** — `Engine.Assets`
+  Rendering tests (Rendering 53).
+- Phase 14 Step 3 (2D texture atlas): **implemented (confirmed; advanced to Step 4)** — `Engine.Assets`
   gains `SpriteAtlasBuilder` (deterministic shelf packing, edge extrusion padding, sub-region Add,
   single texture upload, capacity/validation diagnostics) and `SpriteAtlas` (owned `TextureAsset` +
-  read-only `TextureRegion` map, idempotent dispose); 6 new Assets tests (Assets 45); Step 4
-  (stats/benchmark/demo/docs) pending confirmation.
+  read-only `TextureRegion` map, idempotent dispose); 6 new Assets tests (Assets 45).
 - Phase 14 Step 4 (stats/benchmark/demo/docs): **implemented** — `Renderer2DStats.TextureSwitchCount`,
   `--demo=atlas` (4 separate textures vs 1 packed atlas + offscreen culling; logs expected
   quads=240/culled=4/drawCalls=121/textureSwitches=120), `SandboxApplication` forwards world-pass stats
   to `IDemo.OnRenderComplete` instead of UI-pass stats, stress/atlas logs include texture switches;
-  1 new Rendering test (Rendering 54); Phase 14 all steps complete, awaiting owner acceptance.
-- Phase 15 (UI images/9-slice/optimization, incremental): **Step 1 implemented, awaiting owner confirmation** —
-  `Engine.UI.UIImage` (`Texture`/`Region`/`Color`/`FlipX`/`FlipY`), textured `UIButton` state
+  1 new Rendering test (Rendering 54); Phase 14 all steps complete and accepted.
+- Phase 15 (UI images/9-slice/optimization, incremental): **implemented, owner acceptance pending** —
+  Step 1 implemented (confirmed; advanced to Step 2): `Engine.UI.UIImage` (`Texture`/`Region`/`Color`/`FlipX`/`FlipY`), textured `UIButton` state
   textures/regions (`Normal`/`Hover`/`Pressed`) with tint/fallback and solid-color default preserved,
   `UISystem` draw/`DrawQuad` flip forwarding; `--demo=ui` bottom-left panel showcases image regions,
-  FlipX and textured button frames (visual screenshot verified); 3 new UI tests (UI 21); ADR-020 accepted. Step 4
-  (UI demo/docs/QA) pending confirmation.
+  FlipX and textured button frames (visual screenshot verified); 3 new UI tests (UI 21); ADR-020 accepted.
 - Phase 14 (2D rendering optimization): **accepted** — all 4 steps implemented (culling, sorting/flip,
   texture atlas, texture-switch stats + `--demo=atlas`).
-- Phase 15 Step 2 (UI 9-slice): **implemented, awaiting owner confirmation** — `UINineSliceImage`
+- Phase 15 Step 2 (UI 9-slice): **implemented (confirmed; advanced to Step 3)** — `UINineSliceImage`
   (border insets, up to 9 quads, destination border scaling for small rects, region/tint, validation,
   solid fallback), `UISystem` draw pass `try/finally` ensuring `Renderer2D.End`, `--demo=ui` generated
   9-slice frame showcase; 3 new UI tests; review fixes added ancestor-cycle detection, viewport root
   ownership (reject duplicate/owned adds, detach on remove), and `long` border-overflow checks in
   9-slice draw; 2 more layout tests (UI 26).
-- Phase 15 Step 3 (UI performance): **implemented, awaiting owner confirmation** — `UIViewport`
+- Phase 15 Step 3 (UI performance): **implemented (confirmed; advanced to Step 4)** — `UIViewport`
   layout dirty cache + screen-size cache (`ResolveLayoutIfNeeded`; invalidation from viewport/element
   anchor+offset setters and add/remove via parent-chain root `OwnerViewport`), single resolve across
   `Update`/`Draw`; reusable stable-sorted viewport list and single-pass button collection, indexed
@@ -492,14 +489,20 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   `BoxOccluder2D`, editable `PolygonOccluder2D` (`Points`/`SetPoints`/`SetPoint`/`AddPoint`/
   `RemovePoint`, >=3 points, convex/concave), `Lighting2DStats`, `Lighting2DRenderer` (CPU-baked
   aspect-correct lightmap, default max 256px; ambient + smooth radial lights; hard box/polygon edge
-  shadows with AABB slab prefilter; camera-bounds light/occluder culling + per-light pixel/AABB
-  culling; Multiply composite then Alpha restore); `--demo=lighting` upgraded with 3 orbiting lights +
+  shadows with AABB slab prefilter; camera-bounds light culling + occluder relevance (camera or
+  visible shadow-casting light AABB) + per-light pixel/AABB culling; Multiply composite then Alpha
+  restore); `--demo=lighting` upgraded with 3 orbiting lights +
   cursor light + 11 box + 2 rotating polygon occluders (concave arrow + pentagon), HUD + 30-frame
-  stats log (`lights=4, occluders=13, lightmap=256x154, shadowRayTests≈62k–84k, avgFrame≈12 ms`);
-  5 new tests (Mathematics 7, Rendering 63; total 363); screenshot verified shadows/culling; all 9
-  demo smokes exit 0. Limits: CPU-baked hard shadows, simple polygons assumed (self-intersection not
-  validated), no FBO/shader lighting/normal maps/soft shadows yet.
-- Current test totals on macOS dev machine: 363 passed (Core 11, Mathematics 7, Scene 28, Rendering 63,
+  stats log (`lights=4, occluders=13, lightmap=256x154, shadowRayTests≈60k–125k, avgFrame≈12–20 ms`);
+  5 new tests + 3 review tests (Mathematics 7, Rendering 66; total 366); review pass fixed
+  offscreen-light shadow culling (occluders outside camera kept when intersecting a visible
+  shadow-casting light's AABB), overexposed light byte clamping, lightmap texture reallocation
+  exception safety (new texture created before old disposed), Multiply blend restore via
+  try/finally, finite polygon area validation and stale Box-only docs; screenshot + mouse verified
+  cursor light/zoom/window close, UI button clicks and physics click-spawn; all 9 demo smokes exit 0.
+  Limits: CPU-baked hard shadows, simple polygons assumed (self-intersection not validated), no
+  FBO/shader lighting/normal maps/soft shadows yet.
+- Current test totals on macOS dev machine: 366 passed (Core 11, Mathematics 7, Scene 28, Rendering 66,
   Assets 55, Input 12, Animation 33, Physics 28, Audio 21, Text 23, UI 36, Procedural 21, Models 19,
   Architecture 6), build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`,
   `graybox`, `model`, `atlas`, `lighting`; `--exit-after-frames=60`/`90`) exit code 0; visual
@@ -519,10 +522,16 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   package), `Sandbox.Game → Engine.Audio, Engine.Audio.OpenAL`, and `Tests/Engine.Audio.Tests`; added
   in 10 `Engine.Text → Assets, Core, Graphics, Mathematics, Rendering, Scene` (+ `StbTrueTypeSharp
   1.26.13`), `Engine.UI → Core, Graphics, Input, Mathematics, Rendering, Text`, `Sandbox.Game →
-  Engine.Text, Engine.UI`, and new Text/UI test projects.
-- Sandbox capability demos: `Sandbox/Sandbox.Game/Demos` adds `showcase`, `physics` and `stress` demos
-  selectable with `--demo=<name>`; smoke runs (`--exit-after-frames=60`) all exit 0, build 0 warnings;
-  results and remaining gaps recorded in `docs/demos.md`.
+  Engine.Text, Engine.UI`, and new Text/UI test projects; added in 12 `Engine.Procedural → Assets,
+  Graphics, Mathematics, Rendering, Scene`, `Sandbox.Game → Engine.Procedural` and
+  `Tests/Engine.Procedural.Tests`; added in 13 `Engine.Models → Assets, Graphics, Mathematics,
+  Rendering`, `Sandbox.Game → Engine.Models` and `Tests/Engine.Models.Tests`; Phases 14/16 added no
+  edges or packages. `Engine.Rendering` stays Animation/Text/UI-free; `Engine.Assets` stays
+  Rendering/Scene/backend-free; `Engine.Text`/`Engine.UI` have no Scene/backend refs; `Engine.Runtime`
+  has no Scene/Rendering edge.
+- Sandbox capability demos: `Sandbox/Sandbox.Game/Demos` provides `showcase`, `physics`, `stress`,
+  `ui`, `3d`, `graybox`, `model`, `atlas` and `lighting` selectable with `--demo=<name>`; smoke runs
+  (`--exit-after-frames=60`) all exit 0; results and remaining gaps recorded in `docs/demos.md`.
 - Phase 9 (demo feedback iteration): **accepted** — `Engine.Physics`
   `PhysicsContact` + `PhysicsSystem.ContactBegun`/`ContactEnded` (queued after step, deduped per fixture
   pair, sensors flagged `IsTrigger`), `Engine.Rendering.Camera2D.ScreenToWorld`/`WorldToScreen`, and
