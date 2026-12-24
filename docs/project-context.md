@@ -96,7 +96,7 @@ Beryl/
 │   └── Engine.Models/
 │
 ├── Sandbox/
-│   └── Sandbox.Game/            (composition root + 11 capability demos)
+│   └── Sandbox.Game/            (composition root + 12 capability demos)
 │
 ├── Editor/
 │   └── Engine.Editor/           (future)
@@ -122,6 +122,7 @@ Beryl/
 │   ├── phase-1-plan.md … phase-16-plan.md
 │   ├── demos.md
 │   ├── procedural-assets.md
+│   ├── sensor-visibility.md
 │   └── architecture/
 │       ├── overview.md
 │       ├── module-dependencies.md
@@ -185,6 +186,7 @@ future. The authoritative reference graph is [`module-dependencies.md`](architec
 - 2D/3D cameras (`Camera2D`, `Camera3D`), sprite/text mesh rendering
 - `SpriteRenderer`, `Renderer2D` (batching, culling, sorting, atlas regions, blend modes, stats)
 - 3D `Mesh`/`MeshRenderer`/`Renderer3D`, 2D lighting (`PointLight2D`, occluders, `Lighting2DRenderer`)
+- CPU gameplay visibility (`Visibility2D`, `VisibilitySensor2D`, `VisibilitySensorSystem`)
 
 ### Engine.Scene
 
@@ -323,8 +325,8 @@ If an architectural decision needs to change, document the reason and request ap
 
 ## 12. Current Development Phase
 
-Current status (macOS dev machine, .NET SDK 10.0.405): **366 tests pass**, build 0 warnings, format
-checks pass, all 11 Sandbox demos smoke-exit 0.
+Current status (macOS dev machine, .NET SDK 10.0.405): **377 tests pass**, build 0 warnings, format
+checks pass, all 12 Sandbox demos smoke-exit 0.
 
 - Phase 0: Architecture definition — **done**.
 - Milestone 1 / Phase 1 (Engine Core + OpenGL window + game loop) — **accepted**.
@@ -341,6 +343,9 @@ Latest milestone: Phase 16 `--demo=lighting` uses `PointLight2D`, `BoxOccluder2D
 `PolygonOccluder2D`/`Polygon2D` and `Lighting2DRenderer` (CPU-baked lightmap, hard box/polygon
 shadows, camera/light-AABB culling, `BlendMode.Multiply` composite). New screen-space arcade demos
 `--demo=snake` and `--demo=tetris` use existing `Renderer2D.BeginScreen`/`TextRenderer` APIs.
-Future work remains FBO/shader
+Gameplay visibility sensors (`Visibility2D`, `VisibilityQuery`, `VisibilityTarget2D`, `VisibilitySensor2D`,
+`VisibilitySensorSystem`, ADR-025) provide CPU stealth vision cones and light triggers with enter/exit
+events, `ComputeVisibilityPolygon` for smooth visible-area polygons and the `--demo=sensor` showcase
+(polygon fill/outline with dark occlusion shadows via `Renderer2D.DrawTriangle`). Future work remains FBO/shader
 lighting, tilemaps, particles, scene serialization, audio pooling/streaming, input/platform polish,
 glTF/advanced 3D and the editor. See `README.md` and `AGENTS.md` for the full breakdown.

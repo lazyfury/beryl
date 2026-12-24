@@ -30,6 +30,7 @@ Significant architectural decisions are recorded here. Do not silently reverse a
 | [ADR-022](ADR-022-performance-caches-and-dependency-ci.md) | Physics/text caching, read-only views and dependency CI | Accepted (P1 follow-up pass, implemented) |
 | [ADR-023](ADR-023-additive-blend-and-lighting-demo.md) | Additive blend mode and 2D lighting prototype demo | Implemented (preview/prototype) |
 | [ADR-024](ADR-024-2d-lighting-lightmap-shadows-culling.md) | 2D lighting via CPU lightmap, hard shadow occlusion and culling | Accepted (Phase 16, implemented) |
+| [ADR-025](ADR-025-2d-visibility-and-gameplay-sensors.md) | 2D gameplay visibility queries and lightweight stealth/light sensors | Accepted (visibility/sensor pass, implemented) |
 
 > **Status note:** "Accepted" in this index refers to the architectural decision record. Feature-level
 > owner acceptance is tracked in [`README.md`](../../../README.md) / phase plans; Phases 12, 13, 15 and 16

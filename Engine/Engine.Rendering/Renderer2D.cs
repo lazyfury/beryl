@@ -428,6 +428,73 @@ public sealed class Renderer2D : IDisposable
     }
 
     /// <summary>
+    /// Queues a solid-color triangle using world (or current pass) coordinates. Internally stored as
+    /// one degenerate-quad slot (four vertices; the second triangle is zero-area) so it shares
+    /// batching, flushing, blend-mode and culling rules with <see cref="DrawSprite(in Matrix4x4, Vector2, ITexture?, Color)"/>.
+    /// </summary>
+    /// <param name="a">First triangle vertex in the current pass coordinate space.</param>
+    /// <param name="b">Second triangle vertex in the current pass coordinate space.</param>
+    /// <param name="c">Third triangle vertex in the current pass coordinate space.</param>
+    /// <param name="color">Vertex color multiplied into the draw.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when any vertex component is not finite.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when called outside <see cref="Begin(Camera2D)"/> / <see cref="End"/>.</exception>
+    /// <exception cref="ObjectDisposedException">Thrown when the renderer has been disposed.</exception>
+    public void DrawTriangle(Vector2 a, Vector2 b, Vector2 c, Color color)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (!_isDrawing)
+        {
+            throw new InvalidOperationException("Begin must be called before DrawTriangle.");
+        }
+
+        if (!IsFinite(a) || !IsFinite(b) || !IsFinite(c))
+        {
+            throw new ArgumentOutOfRangeException(nameof(a), "Triangle vertices must be finite.");
+        }
+
+        if (_skipFrame)
+        {
+            return;
+        }
+
+        if (_cullingEnabled)
+        {
+            var minX = MathF.Min(a.X, MathF.Min(b.X, c.X));
+            var maxX = MathF.Max(a.X, MathF.Max(b.X, c.X));
+            var minY = MathF.Min(a.Y, MathF.Min(b.Y, c.Y));
+            var maxY = MathF.Max(a.Y, MathF.Max(b.Y, c.Y));
+
+            if (!_visibleBounds.Intersects(new WorldBounds2D(minX, minY, maxX, maxY)))
+            {
+                _statsCulledQuadCount++;
+                return;
+            }
+        }
+
+        if (_currentTexture is not null && !ReferenceEquals(_currentTexture, _whiteTexture) && _quadCount > 0)
+        {
+            _statsTextureSwitchCount++;
+            Flush();
+        }
+
+        if (_quadCount >= MaxQuadsPerBatch)
+        {
+            Flush();
+        }
+
+        _currentTexture = _whiteTexture;
+        var vertexStart = _quadCount * VerticesPerQuad;
+        var zero = Vector2.Zero;
+        _vertices[vertexStart + 0] = new SpriteVertex(new Vector3(a.X, a.Y, 0f), color, zero);
+        _vertices[vertexStart + 1] = new SpriteVertex(new Vector3(b.X, b.Y, 0f), color, zero);
+        _vertices[vertexStart + 2] = new SpriteVertex(new Vector3(c.X, c.Y, 0f), color, zero);
+        _vertices[vertexStart + 3] = _vertices[vertexStart + 2];
+        _quadCount++;
+        _statsQuadCount++;
+    }
+
+    /// <summary>
     /// Switches the blend mode used for subsequent quads in the active pass. Flushes the current batch
     /// first so already queued quads keep the previous blend mode. The mode resets to
     /// <see cref="BlendMode.Alpha"/> on <see cref="Begin(Camera2D)"/>, <see cref="Begin(Camera2D, bool)"/>,
@@ -617,6 +684,9 @@ public sealed class Renderer2D : IDisposable
 
         return indices;
     }
+
+    private static bool IsFinite(Vector2 value) =>
+        float.IsFinite(value.X) && float.IsFinite(value.Y);
 
     private void Flush()
     {

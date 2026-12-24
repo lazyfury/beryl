@@ -33,6 +33,7 @@ engine runtime/window/input/asset/audio stack and exit with code 0 on smoke runs
 | `lighting` | Phase 16 2D lighting (ADR-024): CPU-baked lightmap (ambient + 3 orbiting colored `PointLight2D`s + cursor light), hard shadows from `BoxOccluder2D` crates/pillars/orbs and rotating `PolygonOccluder2D` concave arrow/pentagon rocks, camera-bounds light culling + occluder relevance (camera bounds or visible shadow-casting light AABB), multiply composite; HUD + periodic culling/shadow-ray stats log | WASD/arrows pan, wheel zoom, cursor casts shadow-casting light, Escape quit |
 | `snake` | Screen-space arcade demo: 24×16 grid Snake with glowing pulsing food, 2-turn input queue, score-based speed ramp, deterministic food stream, ready/running/paused/game-over/won overlays, HUD + 30-frame stats log | Arrows/WASD turn, Space/Enter start, P/Space pause, R restart, Escape quit |
 | `tetris` | Screen-space arcade demo: 10×20 board with 7-bag randomizer, next-piece preview, ghost piece, rotation with wall kicks, soft/hard drop scoring, line clears and level speed ramp, ready/running/paused/game-over overlays, HUD + 30-frame stats log | Left/Right or A/D move, Up/W/X rotate CW, Z rotate CCW, Down/S soft drop, Space hard drop, P pause, R restart, Space/Enter start, Escape quit |
+| `sensor` | Gameplay visibility/stealth trigger demo (ADR-025): `VisibilitySensorSystem` scanning a rotating 95° guard vision cone (6.2u) + circular 2.8u lamp light trigger against a moving ghost `VisibilityTarget2D`; walls/crates `BoxOccluder2D` block line of sight; smooth `ComputeVisibilityPolygon` visible polygon fill/outline (dark shadow wedges behind walls via `Renderer2D.DrawTriangle`), cone/ring outlines, HUD detection status, event/30-frame logs | WASD/arrows move the ghost, Escape quit |
 
 ## Initial Capability Evaluation (Phase 8/9 snapshot, macOS, Apple M4, .NET 10)
 
@@ -100,6 +101,9 @@ Interactive verification status (updated after synthetic mouse input became avai
   `--demo=tetris` starts with Space, moves/rotates with arrows, hard-drops with Space (score and next
   piece update), pauses/resumes with P, reaches GameOver after stacking, restarts with R and exits
   with Escape. Ready/running/paused/game-over overlays for both demos checked visually.
+  `--demo=sensor` moves the ghost with held D into the guard's sweeping cone, logging
+  `Sensor 'Guard' detected 'Ghost' (...)` and `lost 'Ghost'` transitions plus HUD/ghost color
+  changes; walls/crates block the cone and the lamp trigger ring is visible; Escape exits with 0.
 - Still not verified interactively: WASD/arrow camera/player movement in the earlier non-arcade demos
   and audible audio output (OpenAL initialization/playback was verified programmatically in Phase 7;
   tones were not audibly confirmed in this pass).
@@ -179,10 +183,20 @@ board, 7-bag randomizer, next preview, ghost piece, rotation wall kicks, soft/ha
 line clears with level speed ramp and ready/running/paused/game-over overlays. Both log stats every
 30 frames and were smoke-tested + keyboard/screenshot verified.
 
-Current verification (Phase 16 + review pass + arcade demos): **366 tests pass** (Core 11,
-Mathematics 7, Scene 28, Rendering 66, Assets 55, Input 12, Animation 33, Physics 28, Audio 21,
-Text 23, UI 36, Procedural 21, Models 19, Architecture 6), build 0 warnings, format checks pass, all
-11 demo smokes exit 0; mouse/keyboard verification listed above.
+Current verification (Phase 16 + review pass + arcade demos + visibility sensors): **377 tests pass**
+(Core 11, Mathematics 7, Scene 28, Rendering 77, Assets 55, Input 12, Animation 33, Physics 28,
+Audio 21, Text 23, UI 36, Procedural 21, Models 19, Architecture 6), build 0 warnings, format checks
+pass, all 12 demo smokes exit 0; mouse/keyboard verification listed above.
+
+Gameplay visibility sensors (`--demo=sensor`, ADR-025): pure CPU `Visibility2D.TryRaycast`/
+`HasLineOfSight` queries, reusable `VisibilityQuery` snapshots, `ComputeVisibilityPolygon` (smooth
+visible-area polygons with occluder shadows), `VisibilityTarget2D` circle/box/polygon sample
+targets, `VisibilitySensor2D` range/cone/360° sensors and `VisibilitySensorSystem` deterministic
+scans with `TargetEntered`/`TargetExited` events; no graphics context or engine project/package
+changes. The demo fills each sensor's visibility polygon via `Renderer2D.DrawTriangle` over a dark
+range base: bright polygon = visible, dark wedges = wall shadows, crisp outlines around visible
+boundaries. Covered by 11 new Rendering tests (10 in `Visibility2DTests`, 1 `Renderer2D.DrawTriangle`
+batch/validation test) and the stealth demo; details in `docs/sensor-visibility.md`.
 
 Next steps: owner acceptance of Phases 12, 13, 15 and 16; candidate directions: render-target/FBO GPU
 lighting pipeline, Tilemap, Camera2D feel, particles, scene serialization/prefabs, audio

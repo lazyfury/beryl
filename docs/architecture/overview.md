@@ -64,9 +64,9 @@ Dependency direction is always downward (or sideways within the same layer when 
 | `Engine.Platform` | Window/context abstractions; Silk.NET window + OpenGL context + input source (`SilkInputSource`). | Implemented (Phase 3 input source) |
 | `Engine.Graphics` | Backend-independent graphics contracts: device, shaders, buffers, textures, vertex arrays, blend/cull/depth/scissor state. | Implemented (no render-target/framebuffer contract yet) |
 | `Engine.Graphics.OpenGL` | OpenGL 3.3 Core implementation of graphics contracts, context-dependent resources, state. | Implemented (device + shader/buffer/texture/vertex array) |
-| `Engine.Rendering` | Render orchestration, 2D/3D cameras and renderers, 2D lighting, stats. | Implemented (`Camera2D`/`Renderer2D`, Phase 11 `Camera3D`/`Mesh`/`Renderer3D`, Phase 16 `Lighting2DRenderer`) |
+| `Engine.Rendering` | Render orchestration, 2D/3D cameras and renderers, 2D lighting, CPU gameplay visibility sensors, stats. | Implemented (`Camera2D`/`Renderer2D`, Phase 11 `Camera3D`/`Mesh`/`Renderer3D`, Phase 16 `Lighting2DRenderer`, `Visibility2D`/`VisibilitySensorSystem`) |
 | `Engine.Runtime` | Coordinates engine systems, owns runtime initialization/shutdown sequence, drives frame phases through `IApplication`. | Implemented (`EngineRuntime`; no Scene/Rendering ref) |
-| `Sandbox.Game` | Composition root and 11 capability demos (including screen-space arcade demos `snake`/`tetris`). | Implemented |
+| `Sandbox.Game` | Composition root and 12 capability demos (including `snake`/`tetris` arcade and `sensor` stealth-visibility demos). | Implemented |
 | `Engine.Scene` | Scene, Entity, Component, Transform hierarchy, component lifecycle. | Implemented (Milestone 2A) |
 | `Engine.Assets` | Asset loading, paths, handles, cache, texture assets, sprite atlases, limits; lifetime. | Implemented (Phase 4 + hardening/atlas) |
 | `Engine.Input` | Backend-agnostic input contracts and deterministic frame-state logic (`InputSystem`). | Implemented (Phase 3) |
@@ -148,6 +148,11 @@ Simulation correctness must never depend on rendering frame rate.
 | [ADR-018](decisions/ADR-018-3d-polish-and-model-import.md) | 3D rendering polish and OBJ model import |
 | [ADR-019](decisions/ADR-019-2d-render-optimization.md) | 2D rendering optimization (incremental: culling/sorting/atlas/stats) |
 | [ADR-020](decisions/ADR-020-ui-images-and-optimization.md) | UI images, textured buttons, 9-slice and UI system optimization |
+| [ADR-021](decisions/ADR-021-hardening-limits-and-state.md) | Asset limits, path containment, GL state restore and exception safety |
+| [ADR-022](decisions/ADR-022-performance-caches-and-dependency-ci.md) | Physics/text caches, read-only views, dependency tests and CI |
+| [ADR-023](decisions/ADR-023-additive-blend-and-lighting-demo.md) | Additive blend mode and 2D lighting preview demo |
+| [ADR-024](decisions/ADR-024-2d-lighting-lightmap-shadows-culling.md) | 2D lighting via CPU lightmap, hard shadows and culling |
+| [ADR-025](decisions/ADR-025-2d-visibility-and-gameplay-sensors.md) | 2D gameplay visibility queries and lightweight sensors |
 
 New significant decisions require a new ADR under `docs/architecture/decisions/` and owner approval before implementation.
 
@@ -221,7 +226,11 @@ demo with rotating concave/pentagon polygon occluders, shadows/culling HUD/stats
 offscreen-light/occluder culling, overexposure clamping, lightmap reallocation exception safety and
 blend-mode restore. FBO/shader lighting/normal maps remain future GPU work. Two screen-space arcade
 demos (`--demo=snake`, `--demo=tetris`) were added afterwards with no engine/API changes; all 11 demo
-smokes exit 0.
+smokes exit 0. A CPU gameplay visibility layer (ADR-025, `docs/sensor-visibility.md`) followed:
+`Visibility2D`/`VisibilityQuery` raycast/line-of-sight plus `ComputeVisibilityPolygon`, `VisibilityTarget2D`, `VisibilitySensor2D` and
+`VisibilitySensorSystem` with enter/exit events, plus the `--demo=sensor` stealth vision/light-trigger
+demo with smooth polygon fill/outlines and dark wall-shadow regions (`Renderer2D.DrawTriangle`;
+11 new Rendering tests, total 377; all 12 demo smokes exit 0).
 Hardening pass ADR-021 adds shared asset resource limits, path/symlink containment, GL binding restore
 and texture/scissor validation, component/pass exception safety and removal of the unused
 `Engine.Runtime → Engine.Rendering` reference. P1 follow-up ADR-022 adds physics/body and world-text

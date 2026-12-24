@@ -2,7 +2,7 @@
 
 A modular, desktop, 2D-first custom game engine written in C# on .NET 10, built on Silk.NET with an OpenGL 3.3 Core Profile backend.
 
-> **Status — Phase 16 implemented (owner acceptance pending).** Milestone 1 and Phases 2–11 and 14 are accepted; Phases 12, 13, 15 and 16 are implemented and awaiting owner acceptance; Phase 8 (asset database) remains deferred. Phase 16 adds 2D lighting (`--demo=lighting`, ADR-024): CPU-baked lightmap, ambient + colored `PointLight2D`s, hard shadows from `BoxOccluder2D` and editable `PolygonOccluder2D`/`Polygon2D`, camera/light-AABB culling, `BlendMode.Multiply` composite, plus review hardening. Hardening passes ADR-021 (asset limits, path containment, GL state restore, exception safety) and ADR-022 (physics/text caches, indexed hot paths, read-only views, dependency tests + CI) are implemented. **366 tests pass**, build 0 warnings, format checks pass, all 11 demo smokes exit 0; cursor-light/zoom/window-close, UI button clicks and physics click-spawn verified with mouse automation, and the new screen-space arcade demos (`--demo=snake`, `--demo=tetris`) verified with keyboard/screenshot automation. See [`docs/phase-16-plan.md`](docs/phase-16-plan.md), [`docs/phase-15-plan.md`](docs/phase-15-plan.md), [`docs/phase-14-plan.md`](docs/phase-14-plan.md), [`docs/demos.md`](docs/demos.md).
+> **Status — Phase 16 + arcade/sensor demos implemented (owner acceptance pending).** Milestone 1 and Phases 2–11 and 14 are accepted; Phases 12, 13, 15 and 16 are implemented and awaiting owner acceptance; Phase 8 (asset database) remains deferred. Recent additions include Phase 16 2D lighting (`--demo=lighting`, ADR-024: CPU-baked lightmap, colored `PointLight2D`s, hard box/polygon shadows, camera/light-AABB culling, `BlendMode.Multiply` composite, review hardening), screen-space arcade demos (`--demo=snake`, `--demo=tetris`) and CPU gameplay visibility sensors (`Visibility2D`, `VisibilityQuery` with visibility polygon generation, `VisibilityTarget2D`, `VisibilitySensor2D`, `VisibilitySensorSystem`, ADR-025; `--demo=sensor` polygon visible-area/shadow overlay + `Renderer2D.DrawTriangle`). Hardening passes ADR-021 (asset limits, path containment, GL state restore, exception safety) and ADR-022 (physics/text caches, indexed hot paths, read-only views, dependency tests + CI) are implemented. **377 tests pass**, build 0 warnings, format checks pass, all 12 demo smokes exit 0; cursor-light/zoom/window-close, UI button clicks, physics click-spawn, arcade keyboard input and sensor detection verified via automation/screenshots. See [`docs/phase-16-plan.md`](docs/phase-16-plan.md), [`docs/sensor-visibility.md`](docs/sensor-visibility.md), [`docs/phase-15-plan.md`](docs/phase-15-plan.md), [`docs/phase-14-plan.md`](docs/phase-14-plan.md), [`docs/demos.md`](docs/demos.md).
 
 ## Goals
 
@@ -63,7 +63,7 @@ Beryl/
 │   ├── Engine.Procedural/
 │   └── Engine.Models/
 ├── Sandbox/
-│   └── Sandbox.Game/              # composition root / sample application (11 demos)
+│   └── Sandbox.Game/              # composition root / sample application (12 demos)
 ├── Tests/                         # 14 xUnit test projects (Engine.*.Tests)
 └── Assets/                        # Textures, Models, Fonts, Audio
 ```
@@ -104,7 +104,7 @@ dotnet run --project Sandbox/Sandbox.Game -- --demo=physics --exit-after-frames=
 ```
 
 Available demos: `showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`, `atlas`, `lighting`,
-`snake`, `tetris` (see [`docs/demos.md`](docs/demos.md)).
+`snake`, `tetris`, `sensor` (see [`docs/demos.md`](docs/demos.md)).
 
 ## Documentation
 
@@ -131,6 +131,7 @@ Available demos: `showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`
 - [`docs/phase-14-plan.md`](docs/phase-14-plan.md) — Phase 14 plan: 2D rendering optimization (accepted).
 - [`docs/phase-15-plan.md`](docs/phase-15-plan.md) — Phase 15 plan: UI images, textured buttons, 9-slice and UI system optimization (Steps 1–4 implemented; awaiting acceptance).
 - [`docs/phase-16-plan.md`](docs/phase-16-plan.md) — Phase 16 plan: 2D lighting via CPU lightmap, hard box/polygon shadows and culling (implemented; awaiting acceptance).
+- [`docs/sensor-visibility.md`](docs/sensor-visibility.md) — CPU 2D visibility queries and stealth/light gameplay sensor API (`Visibility2D`, `VisibilitySensor2D`, `VisibilitySensorSystem`).
 - [`docs/procedural-assets.md`](docs/procedural-assets.md) — procedural texture/mesh/2D helper catalog and usage.
 - [`docs/learning/phase-1-concepts.md`](docs/learning/phase-1-concepts.md) — knowledge/concepts needed for Phase 1.
 - [`AGENTS.md`](AGENTS.md) — rules for contributors and AI agents.
@@ -155,7 +156,8 @@ Available demos: `showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`
 | 13 | 3D rendering polish (MSAA, culling, alpha cutoff, UV tiling, `TextureLoader` wrap) + `Engine.Models` OBJ import, `--demo=model` | Implemented (`docs/phase-13-plan.md`, ADR-018); automated checks + visual model check verified, owner acceptance pending |
 | 14 | 2D rendering optimization: camera culling, sorting/flip, texture atlas, texture-switch stats and `--demo=atlas` | Accepted (`docs/phase-14-plan.md`, ADR-019); at acceptance: 307 tests, all 8 demo smokes exit 0, atlas visual check verified |
 | 15 | UI images/textured button states (Step 1), 9-slice (Step 2), UI performance (Step 3), demo/docs (Step 4) | Implemented (`docs/phase-15-plan.md`, ADR-020); Steps 1–4 complete, owner acceptance pending; ADR-021 hardening and ADR-022 P1 follow-up implemented; ADR-023 lighting preview |
-| 16 | 2D lighting: CPU lightmap composite, colored `PointLight2D`s, hard shadows (`BoxOccluder2D` + editable `PolygonOccluder2D`/`Polygon2D`), camera/AABB light+occluder culling, `--demo=lighting` | Implemented (`docs/phase-16-plan.md`, ADR-024); owner acceptance pending; 366 tests, all 9 demo smokes exit 0, lighting screenshot + mouse verification |
+| 16 | 2D lighting: CPU lightmap composite, colored `PointLight2D`s, hard shadows (`BoxOccluder2D` + editable `PolygonOccluder2D`/`Polygon2D`), camera/AABB light+occluder culling, `--demo=lighting` | Implemented (`docs/phase-16-plan.md`, ADR-024); owner acceptance pending; 366 tests at completion, all 9 demo smokes exit 0, lighting screenshot + mouse verification |
+| Sensor | CPU gameplay visibility triggers: `Visibility2D`/`VisibilityQuery` raycast, line-of-sight and `ComputeVisibilityPolygon` visibility polygons, `VisibilityTarget2D` circle/box/polygon sampling, `VisibilitySensor2D` cone/full-circle sensors with `VisibilitySensorSystem` enter/exit events, `Renderer2D.DrawTriangle`, `--demo=sensor` smooth polygon visible/shadow overlay | Implemented (`docs/sensor-visibility.md`, ADR-025); 11 new Rendering tests (total 377 at the time), all 12 demo smokes exit 0, keyboard/screenshot verification |
 | 17+ | Remaining gaps: FBO GPU lighting, Tilemap, Camera2D feel, particles, scene serialization, audio, input/platform polish, glTF/editor | Backlog/planned |
 
 Milestone 1 is accepted only when the Sandbox builds, opens a window with an OpenGL 3.3 Core context, renders a configurable clear color through a controlled game loop, and shuts down deterministically.

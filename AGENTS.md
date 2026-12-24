@@ -510,11 +510,32 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   wall kicks, soft/hard drop scoring, line clears with level speed ramp, pause/restart/overlays and
   30-frame stats log. Verified by `--exit-after-frames=60` smokes (both exit 0), automated keyboard
   input and macOS screenshots (ready/running/paused/game-over).
-- Current test totals on macOS dev machine: 366 passed (Core 11, Mathematics 7, Scene 28, Rendering 66,
+- Gameplay visibility sensors (ADR-025, `docs/sensor-visibility.md`): **implemented** — pure CPU
+  `Engine.Rendering` layer usable from update/fixed-update without a graphics context:
+  `Visibility2D.TryRaycast`/`HasLineOfSight` (AABB slab prefilter + segment/edge tests, optional
+  ignored entity), reusable snapshot `VisibilityQuery` (`Rebuild(scene)`, `TryRaycast`,
+  `HasLineOfSight`, `ComputeVisibilityPolygon` for smooth visible-area boundary polygons with
+  occluder shadows; `Visibility2D.ComputeVisibilityPolygon` convenience), `VisibilityHit2D`,
+  `VisibilityTarget2D` (`Circle`/`Box`/`Polygon` sample points),
+  `VisibilitySensor2D` (`Radius`, normalized `Direction`, `FieldOfViewDegrees` up to 360,
+  `RequireLineOfSight`, `VisibleTargets`), `VisibilityDetection`, and `VisibilitySensorSystem.Step`
+  (scene-order deterministic scans, ignores sensor/target own occluders, cleans disabled/destroyed
+  sensors/targets with exit events, raises `TargetEntered`/`TargetExited` after state updates).
+  `--demo=sensor` stealth demo: player ghost, rotating 95° guard cone (6.2u) + circular lamp trigger
+  (2.8u), box walls/crates, smooth visibility-polygon fill/outline per sensor with dark occluded
+  shadow regions (triangle fan via new `Renderer2D.DrawTriangle`, `VisibilityQuery.ComputeVisibilityPolygon`),
+  HUD/ghost detection colors and 30-frame stats log. No new projects/packages/edges; 11 new Rendering
+  tests (Rendering 77: 10 `Visibility2DTests` + `Renderer2D.DrawTriangle` batch/validation) covering
+  raycast shapes/transforms/validation, line-of-sight distance/ignore, snapshot rebuild, visibility
+  polygon cone/full-circle shadow shapes, cone/range/full-circle detection, target sampling and
+  self-occluder ignoring, enter/exit transitions and disabled/destroyed cleanup; verified by smoke
+  (exit 0), keyboard movement triggering `Sensor 'Guard' detected 'Ghost'` / lost logs and screenshots.
+- Current test totals on macOS dev machine: 377 passed (Core 11, Mathematics 7, Scene 28, Rendering 77,
   Assets 55, Input 12, Animation 33, Physics 28, Audio 21, Text 23, UI 36, Procedural 21, Models 19,
   Architecture 6), build 0 warnings; Sandbox smoke runs (`showcase`, `physics`, `stress`, `ui`, `3d`,
-  `graybox`, `model`, `atlas`, `lighting`, `snake`, `tetris` — 11 demos; `--exit-after-frames=60`/`90`)
-  exit code 0; visual UI/3D/graybox/model/atlas/lighting/arcade checks verified via macOS screenshots.
+  `graybox`, `model`, `atlas`, `lighting`, `snake`, `tetris`, `sensor` — 12 demos;
+  `--exit-after-frames=60`/`90`) exit code 0; visual UI/3D/graybox/model/atlas/lighting/arcade/sensor
+  checks verified via macOS screenshots.
 - Current edges: added in 2B `Engine.Rendering → Engine.Scene`; added in 3 `Engine.Platform →
   Engine.Input`, `Engine.Runtime → Engine.Input`, `Sandbox.Game → Engine.Input`. `Engine.Runtime` still
   has no Scene dependency (composition root owns the Scene). Added in 4 `Engine.Assets → Engine.Graphics`;
@@ -533,12 +554,12 @@ The milestone is complete only when the Sandbox application builds, starts, rend
   Engine.Text, Engine.UI`, and new Text/UI test projects; added in 12 `Engine.Procedural → Assets,
   Graphics, Mathematics, Rendering, Scene`, `Sandbox.Game → Engine.Procedural` and
   `Tests/Engine.Procedural.Tests`; added in 13 `Engine.Models → Assets, Graphics, Mathematics,
-  Rendering`, `Sandbox.Game → Engine.Models` and `Tests/Engine.Models.Tests`; Phases 14/16 added no
-  edges or packages. `Engine.Rendering` stays Animation/Text/UI-free; `Engine.Assets` stays
-  Rendering/Scene/backend-free; `Engine.Text`/`Engine.UI` have no Scene/backend refs; `Engine.Runtime`
-  has no Scene/Rendering edge.
+  Rendering`, `Sandbox.Game → Engine.Models` and `Tests/Engine.Models.Tests`; Phases 14/16, arcade
+  demos and the visibility sensor pass added no edges or packages. `Engine.Rendering` stays
+  Animation/Text/UI-free; `Engine.Assets` stays Rendering/Scene/backend-free; `Engine.Text`/`Engine.UI`
+  have no Scene/backend refs; `Engine.Runtime` has no Scene/Rendering edge.
 - Sandbox capability demos: `Sandbox/Sandbox.Game/Demos` provides `showcase`, `physics`, `stress`,
-  `ui`, `3d`, `graybox`, `model`, `atlas`, `lighting`, `snake` and `tetris` selectable with
+  `ui`, `3d`, `graybox`, `model`, `atlas`, `lighting`, `snake`, `tetris` and `sensor` selectable with
   `--demo=<name>`; smoke runs (`--exit-after-frames=60`) all exit 0; results and remaining gaps
   recorded in `docs/demos.md`.
 - Phase 9 (demo feedback iteration): **accepted** — `Engine.Physics`

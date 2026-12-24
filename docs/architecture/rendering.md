@@ -46,7 +46,7 @@ Supporting pieces:
   renderers and submits draws.
 - **Sandbox.Game** (composition root/composition side) wires the OpenGL backend into the runtime and
   demos (`showcase`, `physics`, `stress`, `ui`, `3d`, `graybox`, `model`, `atlas`, `lighting`, `snake`,
-  `tetris`). `snake` and `tetris` render screen-space grid boards plus HUD text through
+  `tetris`, `sensor`). `snake` and `tetris` render screen-space grid boards plus HUD text through
   `Renderer2D.BeginScreen` and `TextRenderer.DrawScreenLayout` (no new engine APIs).
 
 ## 2. Rendering Rules
@@ -111,7 +111,8 @@ Out of scope for Milestone 1 (now implemented in later phases where noted):
   change/capacity/`SetBlendMode`/`End`, shared 1×1 white fallback texture, region UVs (`TextureRegion`)
   with `FlipX`/`FlipY`, world-space culling by camera bounds, `DrawSprites(Scene)` stable
   `SpriteRenderer.SortingOrder` ordering, `BeginScreen` for UI/screen-space logical-pixel passes,
-  `SetBlendMode` (flushes and resets to `Alpha` on `Begin`/`End`), `Renderer2DStats` (quad count, draw
+  `SetBlendMode` (flushes and resets to `Alpha` on `Begin`/`End`), `DrawTriangle` solid-color
+  world/screen triangles (batched as degenerate-quad slots), `Renderer2DStats` (quad/slot count, draw
   calls, largest batch, culled quad count, texture switch count).
 - **Renderer3D:** depth-tested 3D pass with a default GLSL 330 core lit shader (directional light +
   ambient, textured/colored meshes), CPU-computed inverse-transpose normal matrix, per-material
@@ -124,6 +125,15 @@ Out of scope for Milestone 1 (now implemented in later phases where noted):
   ambient + smooth radial lights, hard box/polygon shadows, camera bounds light culling,
   occluder relevance against camera bounds or visible shadow-casting light AABBs, per-light pixel
   AABB loops, `BlendMode.Multiply` composite and Alpha restore.
+- **Gameplay visibility (`Engine.Rendering`, CPU-only):** `Visibility2D.TryRaycast`/`HasLineOfSight`,
+  reusable `VisibilityQuery.Rebuild` snapshot for batched raycasts plus `ComputeVisibilityPolygon`
+  (visibility polygon boundary points with occluder shadows), `VisibilityTarget2D`
+  (circle/box/polygon sample points), `VisibilitySensor2D` (radius, direction, FOV up to 360°,
+  optional line-of-sight) and `VisibilitySensorSystem` (deterministic scan + `TargetEntered`/
+  `TargetExited`), sharing `BoxOccluder2D`/`PolygonOccluder2D` geometry without a graphics context;
+  see `docs/sensor-visibility.md`. The `sensor` demo fills the visibility polygon via
+  `Renderer2D.DrawTriangle` over a dark range base so occluded areas appear as crisp polygon shadow
+  wedges and outlines the visible boundary.
 - **Text / UI / procedural:** `Engine.Text` (TrueType `FontFace`/`TrueTypeFontLoader`, `TextLayoutEngine`,
   `TextRenderer` dynamic glyph atlas + `TextLabel`); `Engine.UI` (`UIViewport`, `UIPanel`, `UILabel`,
   `UIButton` with state textures/regions, `UIImage`, `UINineSliceImage`, `UISystem` input/scissor/draw

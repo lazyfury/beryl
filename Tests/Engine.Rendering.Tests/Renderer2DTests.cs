@@ -53,6 +53,35 @@ public class Renderer2DTests
     }
 
     [Fact]
+    public void DrawTriangle_DrawsFourVertexSlot_BatchesWithSpritesAndValidates()
+    {
+        var (renderer, device) = CreateRenderer();
+
+        renderer.Begin(DefaultCamera);
+        renderer.DrawTriangle(
+            new Vector2(-0.5f, -0.5f),
+            new Vector2(0.5f, -0.5f),
+            new Vector2(0f, 0.5f),
+            Color.White);
+        renderer.DrawSprite(Matrix4x4.Identity, Vector2.One, null, Color.White);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => renderer.DrawTriangle(
+            Vector2.Zero,
+            Vector2.One,
+            new Vector2(float.NaN, 0f),
+            Color.White));
+
+        renderer.End();
+
+        Assert.Equal(new[] { 12 }, device.DrawIndexCounts);
+        Assert.Equal(8 * 36, device.Buffers[0].Updates[^1].Length);
+        Assert.Equal(2, renderer.Stats.QuadCount);
+        Assert.Throws<InvalidOperationException>(() => renderer.DrawTriangle(Vector2.Zero, Vector2.One, Vector2.One, Color.White));
+        renderer.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => renderer.DrawTriangle(Vector2.Zero, Vector2.One, Vector2.One, Color.White));
+    }
+
+    [Fact]
     public void SpritesWithSameTexture_AreBatchedIntoOneDrawCall()
     {
         var (renderer, device) = CreateRenderer();
